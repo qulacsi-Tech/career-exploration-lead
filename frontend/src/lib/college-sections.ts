@@ -11,10 +11,10 @@
  * College Info, Courses, Fees, Reviews, Admissions, Placements, Cut-Offs,
  * Rankings, Gallery, Infrastructure, Faculty, Compare, Q&A, Scholarships, News.
  *
- * Every college shows every tab, so the rail is the same shape on every college
- * page and a visitor learns it once. A section a college has no content for
- * yet renders an empty-state card on its page (see `EmptyCard`) rather than
- * the tab disappearing. URL segments predate the rename (`hostel` for
+ * The order is fixed, but a tab the college has nothing for is left out of the
+ * rail and skipped by "Next" (see lib/college-section-content). Its page still
+ * answers at its address with an empty-state card (see `EmptyCard`), so a link
+ * made earlier does not break. URL segments predate the rename (`hostel` for
  * Infrastructure, `admission-process` for Admissions, `articles` for News) and
  * are kept so existing links still resolve.
  */

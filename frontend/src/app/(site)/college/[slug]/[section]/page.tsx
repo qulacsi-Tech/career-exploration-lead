@@ -40,6 +40,7 @@ import { ReviewList } from "@/components/college/review-list";
 import { RecruiterMarquee } from "@/components/college/recruiter-marquee";
 import { PlacementBreakdownTable } from "@/components/college/placement-breakdown";
 import { CollegeSectionPage } from "@/components/college/section-page";
+import { visibleSections } from "@/lib/college-section-content";
 import { ApplyButton, CourseApplyProvider } from "@/components/college/course-apply";
 import { CourseList } from "@/components/college/course-list";
 import { RichText } from "@/components/rich-text";
@@ -58,7 +59,6 @@ import { TAB_SLUG_FOR_SECTION, collegeSections, sectionBySlug } from "@/lib/coll
 import { comparisonsFeaturing, compareUrl } from "@/lib/comparison-data";
 import { collegesBySlugs, similarColleges } from "@/lib/comparison-resolve";
 import {
-  getCollegeOrNull,
   getColleges,
   getArticles,
   getCollege,
@@ -90,7 +90,7 @@ import { findByKey, resolveByKey } from "@/lib/entity-resolve";
  */
 
 export async function generateStaticParams() {
-  /* Every college x every tab: the rail is fixed, so every tab is a page. */
+  /* Every college x every tab: each tab keeps a page at its address, even one left out of the rail for having nothing. */
   try {
     const slugs = await getCollegeSlugs();
     return slugs.flatMap((slug) =>
@@ -136,11 +136,12 @@ export default async function CollegeSectionRoute({
 
   const section = sectionBySlug(sectionSlug);
   /* Only a segment that is not a section at all 404s. A section this college
-     has nothing for renders its empty state instead — the rail is fixed. */
+     has nothing for is left out of the rail, but its address still answers with the empty state. */
   if (!section || section.slug === "") notFound();
 
   return (
     <CollegeSectionPage
+      available={await visibleSections(college)}
       college={college}
       sectionSlug={section.slug}
       heading={section.slug === "rankings" ? college.rankingsPage?.heading : reworded(college, `${section.slug}.heading`)}
