@@ -1,8 +1,8 @@
 name: CI/CD
 
-# Two environments, one server (docs/cicd-and-environments.md):
-#   push to dev  ->  checks  ->  deploy to https://dev.topcollegepath.com
-#   push to main ->  checks  ->  deploy to https://topcollegepath.com
+# CI/CD pipeline:
+#   push/PR to dev  ->  checks (dev stays on AWS / existing environment)
+#   push to main    ->  checks  ->  deploy to https://topcollegepath.com (DigitalOcean)
 # main only ever receives a merged pull request from dev. Pull requests run the checks but never
 # deploy. The deploy job runs only when every check has passed.
 
@@ -146,23 +146,23 @@ jobs:
         run: npx tsc --noEmit
 
   deploy:
-    name: Deploy to ${{ github.ref_name == 'main' && 'production' || 'dev' }}
-    # Only for a push to dev or main, and only when every check above has passed.
+    name: Deploy to production
+    # Only for a push to main, and only when every check above has passed.
     needs: [backend, frontend, deploy-files]
-    if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'dev')
+    if: github.event_name == 'push' && github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # Deploys of one branch queue up in order instead of cancelling each other halfway.
+    # Deploys queue up in order instead of cancelling each other halfway.
     concurrency:
       group: deploy-${{ github.ref_name }}
       cancel-in-progress: false
     # GitHub "Environments": the production one can require a reviewer's approval (Settings > Environments).
     environment:
-      name: ${{ github.ref_name == 'main' && 'production' || 'development' }}
-      url: ${{ github.ref_name == 'main' && 'https://topcollegepath.com' || 'https://dev.topcollegepath.com' }}
+      name: production
+      url: https://topcollegepath.com
     env:
-      TARGET_ENV: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
-      SITE: ${{ github.ref_name == 'main' && 'https://topcollegepath.com' || 'https://dev.topcollegepath.com' }}
+      TARGET_ENV: prod
+      SITE: https://topcollegepath.com
     steps:
       - name: Set up SSH
         env:

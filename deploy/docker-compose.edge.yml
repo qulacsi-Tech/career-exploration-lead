@@ -1,11 +1,9 @@
-# The public front door for BOTH environments: one Caddy on ports 80 and 443 that gets and renews
-# the HTTPS certificates and sends each domain to the right environment (see caddy/Caddyfile).
-# It lives in its own project so that deploying dev never touches it. Deployed with prod.
+# The public front door: one Caddy on ports 80 and 443 that gets and renews
+# the HTTPS certificates and sends topcollegepath.com to prod (see caddy/Caddyfile).
 #
 # Needed in deploy/.env of the prod checkout:
 #   DOMAIN        topcollegepath.com
 #   ACME_EMAIL    address Let's Encrypt can reach
-#   DEV_DOMAIN    optional, defaults to dev.<DOMAIN>
 
 name: career-edge
 
@@ -15,7 +13,6 @@ services:
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
-      DEV_DOMAIN: ${DEV_DOMAIN:-dev.${DOMAIN}}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
     ports:
       - "80:80"
