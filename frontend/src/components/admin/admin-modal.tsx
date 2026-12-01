@@ -31,13 +31,20 @@ export function AdminModal({
   children: ReactNode;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  // The latest onClose, read when Escape is pressed. Most callers pass a new function on every render (every
+  // keystroke in a form), so the effect below must not depend on it: if it did, it would tear down and set up again
+  // on each keystroke, and the teardown hands focus back to the opener, taking the cursor out of the field typed in.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
 
     // Whatever had focus when the dialog opened gets it back on close, so a keyboard user is not sent to the top of the page.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
     document.addEventListener("keydown", onKeyDown);
 
     const previous = document.body.style.overflow;
@@ -48,7 +55,7 @@ export function AdminModal({
       document.body.style.overflow = previous;
       if (opener && opener.isConnected) opener.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open || typeof document === "undefined") return null;
 

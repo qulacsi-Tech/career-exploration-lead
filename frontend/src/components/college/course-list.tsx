@@ -8,6 +8,7 @@ import { shortFee } from "@/lib/college-insights";
 import { loadMoreProgrammes, loadMoreSpecialisations, recordCourseInterest } from "@/lib/college-engage-actions";
 import { useCollegeActions } from "@/components/college/college-actions";
 import type { Course, ProgrammeGroup, ProgrammePage } from "@/lib/api";
+import { EligibilityList } from "@/components/eligibility-list";
 
 /** How many to fetch each time the visitor asks for more, or scrolls to the end of what is shown. */
 const COURSE_BATCH = 6;
@@ -36,12 +37,12 @@ function ProgrammeDetails({ course }: { course: Course }) {
           {course.mode}
         </span>
       </p>
-      {(course.eligibility || course.seats) && (
-        <p className="mt-2 text-sm text-ink-soft">
-          {course.eligibility && <span>Eligibility: {course.eligibility}</span>}
-          {course.eligibility && course.seats ? <span aria-hidden> &middot; </span> : null}
-          {course.seats ? <span>{course.seats.toLocaleString("en-IN")} seats</span> : null}
-        </p>
+      {course.seats ? <p className="mt-2 text-sm text-ink-soft">{course.seats.toLocaleString("en-IN")} seats</p> : null}
+      {course.eligibility && (
+        <div className="mt-2">
+          <p className="text-xs font-semibold text-ink-faint">Eligibility</p>
+          <EligibilityList value={course.eligibility} className="mt-1" />
+        </div>
       )}
       {course.exams.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">

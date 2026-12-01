@@ -5,7 +5,8 @@ import { Plus, Search, X } from "lucide-react";
 import { loadCourseColleges, saveCourseColleges } from "@/lib/admin-actions";
 import type { CollegeCourseRow, CourseCollegesData } from "@/lib/api";
 import { AmountField } from "@/components/admin/range-field";
-import { ChipInput, DurationField, SelectInput, TextInput } from "@/components/admin/college-editor/shared";
+import { ChipInput, DurationField, SelectInput } from "@/components/admin/college-editor/shared";
+import { EligibilityPicker } from "@/components/admin/eligibility-picker";
 
 type Offer = Record<string, CollegeCourseRow[]>;
 
@@ -158,7 +159,7 @@ export function CourseCollegesEditor({ slug, name }: { slug: string; name: strin
                         </div>
                         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                           <ChipInput id={`${id}-exams`} label="Entrance exams" value={r.exams} onChange={(v) => patchRow(c.slug, i, { exams: v })} suggestions={data.exams} max={20} strict />
-                          <TextInput id={`${id}-elig`} label="Eligibility" max={300} value={r.eligibility} onChange={(v) => patchRow(c.slug, i, { eligibility: v })} placeholder="e.g. Graduation with 50%" />
+                          <EligibilityPicker id={`${id}-elig`} value={r.eligibility} onChange={(v) => patchRow(c.slug, i, { eligibility: v })} canAddToPool />
                         </div>
                       </div>
                     );

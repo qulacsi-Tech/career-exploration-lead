@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { batchLabel } from "@/lib/batch";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -248,7 +247,12 @@ export default async function CollegeOverviewPage({
       {/* Approvals, accreditations and rankings, straight under About. */}
       {((college.approvals ?? []).length > 0 || (college.allRankings ?? []).length > 0) && (
         <section aria-label="Approvals, accreditations and rankings" className="overflow-hidden rounded-2xl border border-brand/30 bg-gradient-to-br from-brand-soft via-surface to-surface shadow-sm">
-          <div className="grid divide-y divide-brand/15 md:grid-cols-2 md:divide-x md:divide-y-0">
+          {/* Side by side only when both have something; one alone takes the full width, with no empty half. */}
+          <div
+            className={`grid divide-y divide-brand/15 ${
+              (college.approvals ?? []).length > 0 && (college.allRankings ?? []).length > 0 ? "md:grid-cols-2 md:divide-x md:divide-y-0" : ""
+            }`}
+          >
             {(college.approvals ?? []).length > 0 && (
               <div className="p-6">
                 <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink">

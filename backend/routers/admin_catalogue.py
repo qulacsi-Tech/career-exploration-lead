@@ -500,7 +500,7 @@ class CollegeCourseRow(BaseModel):
     mode: Literal["Full Time", "Part Time", "Weekend", "Online", "Distance"] = "Full Time"
     fees: str = Field(min_length=1, max_length=200)
     exams: list[str] = Field(default_factory=list, max_length=20)
-    eligibility: str = Field(default="", max_length=300)
+    eligibility: str = Field(default="", max_length=2000)
     seats: Optional[int] = Field(default=None, ge=1, le=100000)
     model_config = ConfigDict(extra="forbid")
 

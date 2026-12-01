@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { CollegeDetail as College } from "@/lib/api";
-import { collegeSections, sectionHref } from "@/lib/college-sections";
+import { collegeSections, sectionHref, type CollegeSection } from "@/lib/college-sections";
 import { PageSearch } from "@/components/college/page-search";
 import { collegeKey } from "@/lib/entity-url";
 
@@ -25,15 +25,17 @@ export function CollegeSectionPage({
   heading,
   description,
   children,
+  available = collegeSections,
 }: {
   college: College;
   sectionSlug: string;
+  /** The tabs this college shows, in order: "Next" goes to the next of these, skipping tabs with nothing in them. */
+  available?: CollegeSection[];
   /** Written in the admin for this page; empty means the usual wording. */
   heading?: string;
   description?: string;
   children: React.ReactNode;
 }) {
-  const available = collegeSections;
   const index = available.findIndex((section) => section.slug === sectionSlug);
   const section = available[index];
   const next = index >= 0 ? available[index + 1] : undefined;

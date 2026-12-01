@@ -1,8 +1,8 @@
-import { adminGetCatalogue, adminGetFields } from "@/lib/api";
+import { adminGetCatalogue, adminGetEligibility, adminGetFields } from "@/lib/api";
 import { withAdminToken } from "@/lib/admin-session";
 import { CatalogueAdmin, type CatalogueTab } from "@/components/admin/catalogue-admin";
 
-const TABS: CatalogueTab[] = ["categories", "courses", "specialisations"];
+const TABS: CatalogueTab[] = ["categories", "courses", "specialisations", "eligibility"];
 
 /*
   Server component: the three lists a college is described with, read through the admin API
@@ -11,9 +11,9 @@ const TABS: CatalogueTab[] = ["categories", "courses", "specialisations"];
 */
 export default async function AdminCataloguePage({ searchParams }: PageProps<"/admin/catalogue">) {
   const { tab } = await searchParams;
-  const [categories, { courses, specialisations }] = await withAdminToken((token) =>
-    Promise.all([adminGetFields(token), adminGetCatalogue(token)]),
+  const [categories, { courses, specialisations }, eligibility] = await withAdminToken((token) =>
+    Promise.all([adminGetFields(token), adminGetCatalogue(token), adminGetEligibility(token)]),
   );
   const initialTab = TABS.find((t) => t === tab) ?? "categories";
-  return <CatalogueAdmin categories={categories} courses={courses} specialisations={specialisations} initialTab={initialTab} />;
+  return <CatalogueAdmin categories={categories} courses={courses} specialisations={specialisations} eligibility={eligibility} initialTab={initialTab} />;
 }

@@ -6,7 +6,8 @@ import { faqsOf, monogram, packageHeadline, shortNameOf, taglineOf } from "@/lib
 import { getCollege } from "@/lib/api";
 import { collegeKey } from "@/lib/entity-url";
 import { findByKey } from "@/lib/entity-resolve";
-import { collegeSections, sectionHref } from "@/lib/college-sections";
+import { sectionHref } from "@/lib/college-sections";
+import { visibleSections } from "@/lib/college-section-content";
 
 /**
  * Chrome shared by every one of a college's pages: the masthead and the tab
@@ -34,8 +35,8 @@ export default async function CollegeLayout({
   const college = await findByKey(key, getCollege);
   if (!college) notFound();
 
-  /* The same fixed rail on every college — see lib/college-sections. */
-  const sections = collegeSections.map((section) => ({
+  /* The rail in the usual order, without the tabs this college has nothing for (lib/college-section-content). */
+  const sections = (await visibleSections(college)).map((section) => ({
     slug: section.slug,
     label: section.label,
     href: sectionHref(collegeKey(college), section.slug),

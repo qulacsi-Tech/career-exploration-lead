@@ -46,10 +46,9 @@ INDIA_DISTRICTS: dict[str, list[str]] = {
     'Dadra and Nagar Haveli and Daman and Diu': [
         'Dadra and Nagar Haveli', 'Daman', 'Diu',
     ],
+    # Delhi is one city here, not its eleven districts (migration 078).
     'Delhi': [
-        'Central Delhi', 'East Delhi', 'New Delhi', 'North Delhi', 'North East Delhi',
-        'North West Delhi', 'Shahdara', 'South Delhi', 'South East Delhi', 'South West Delhi',
-        'West Delhi',
+        'Delhi',
     ],
     'Goa': [
         'North Goa', 'South Goa',
@@ -81,8 +80,9 @@ INDIA_DISTRICTS: dict[str, list[str]] = {
         'Pakur', 'Palamu', 'Ramgarh', 'Ranchi', 'Sahebganj', 'Seraikela Kharsawan', 'Simdega',
         'West Singhbhum',
     ],
+    # Bengaluru is one city here, not the Bengaluru Urban and Bengaluru Rural districts (migration 077).
     'Karnataka': [
-        'Bagalkot', 'Ballari', 'Belagavi', 'Bengaluru Rural', 'Bengaluru Urban', 'Bidar',
+        'Bagalkot', 'Ballari', 'Belagavi', 'Bengaluru', 'Bidar',
         'Chamarajanagar', 'Chikkaballapur', 'Chikkamagaluru', 'Chitradurga', 'Dakshina Kannada',
         'Davanagere', 'Dharwad', 'Gadag', 'Hassan', 'Haveri', 'Kalaburagi', 'Kodagu', 'Kolar',
         'Koppal', 'Mandya', 'Mysuru', 'Raichur', 'Ramanagara', 'Shivamogga', 'Tumakuru', 'Udupi',
@@ -108,10 +108,11 @@ INDIA_DISTRICTS: dict[str, list[str]] = {
         'Sehore', 'Seoni', 'Shahdol', 'Shajapur', 'Sheopur', 'Shivpuri', 'Sidhi', 'Singrauli',
         'Tikamgarh', 'Ujjain', 'Umaria', 'Vidisha',
     ],
+    # Mumbai is one city here, not Mumbai City and Mumbai Suburban (migration 078).
     'Maharashtra': [
         'Ahmednagar', 'Akola', 'Amravati', 'Aurangabad', 'Beed', 'Bhandara', 'Buldhana',
         'Chandrapur', 'Dhule', 'Gadchiroli', 'Gondia', 'Hingoli', 'Jalgaon', 'Jalna', 'Kolhapur',
-        'Latur', 'Mumbai City', 'Mumbai Suburban', 'Nagpur', 'Nanded', 'Nandurbar', 'Nashik',
+        'Latur', 'Mumbai', 'Nagpur', 'Nanded', 'Nandurbar', 'Nashik',
         'Osmanabad', 'Palghar', 'Parbhani', 'Pune', 'Raigad', 'Ratnagiri', 'Sangli', 'Satara',
         'Sindhudurg', 'Solapur', 'Thane', 'Wardha', 'Washim', 'Yavatmal',
     ],

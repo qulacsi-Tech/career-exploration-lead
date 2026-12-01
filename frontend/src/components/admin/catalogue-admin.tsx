@@ -1,33 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import type { AdminCourse, AdminField, AdminSpecialisation } from "@/lib/api";
+import type { AdminCourse, AdminEligibilityLine, AdminField, AdminSpecialisation } from "@/lib/api";
 import { CategoriesAdmin } from "@/components/admin/categories-admin";
 import { CoursesAdmin } from "@/components/admin/courses-admin";
 import { SpecialisationsAdmin } from "@/components/admin/specialisations-admin";
+import { EligibilityAdmin } from "@/components/admin/eligibility-admin";
 
-export type CatalogueTab = "categories" | "courses" | "specialisations";
+export type CatalogueTab = "categories" | "courses" | "specialisations" | "eligibility";
 
 const TABS: { id: CatalogueTab; label: string; example: string }[] = [
   { id: "categories", label: "Categories", example: "Engineering, Management, Medical" },
   { id: "courses", label: "Courses", example: "B.Tech, B.E., MBA, BBA" },
   { id: "specialisations", label: "Specialisations", example: "Computer Science, Mechanical, Finance, Marketing" },
+  { id: "eligibility", label: "Eligibility", example: "10+2 with PCM, Graduation with 50%" },
 ];
 
 /**
- * The three lists the college form picks from, on one page and each independent of the others:
- * Category, Course, Specialisation. Which tab is open lives in the address (?tab=), so a link
+ * The lists the college form picks from, on one page and each independent of the others:
+ * Category, Course, Specialisation, and the reusable Eligibility lines. Which tab is open lives in the address (?tab=), so a link
  * or a reload lands where it was.
  */
 export function CatalogueAdmin({
   categories,
   courses,
   specialisations,
+  eligibility,
   initialTab,
 }: {
   categories: AdminField[];
   courses: AdminCourse[];
   specialisations: AdminSpecialisation[];
+  eligibility: AdminEligibilityLine[];
   initialTab: CatalogueTab;
 }) {
   const [active, setActive] = useState<CatalogueTab>(initialTab);
@@ -35,6 +39,7 @@ export function CatalogueAdmin({
     categories: categories.length,
     courses: courses.length,
     specialisations: specialisations.length,
+    eligibility: eligibility.length,
   };
 
   const select = (id: CatalogueTab) => {
@@ -44,7 +49,7 @@ export function CatalogueAdmin({
 
   return (
     <div className="space-y-6">
-      <div role="tablist" aria-label="Catalogue lists" className="grid gap-3 sm:grid-cols-3">
+      <div role="tablist" aria-label="Catalogue lists" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -68,6 +73,7 @@ export function CatalogueAdmin({
       {active === "categories" && <CategoriesAdmin categories={categories} courses={courses} />}
       {active === "courses" && <CoursesAdmin courses={courses} streams={categories.map((c) => c.name)} specialisations={specialisations} />}
       {active === "specialisations" && <SpecialisationsAdmin specialisations={specialisations} courses={courses} />}
+      {active === "eligibility" && <EligibilityAdmin lines={eligibility} categories={categories.map((c) => c.name)} />}
     </div>
   );
 }

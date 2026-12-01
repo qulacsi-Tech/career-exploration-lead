@@ -51,7 +51,8 @@ class CourseRow(BaseModel):
     mode: Literal["Full Time", "Part Time", "Weekend", "Online", "Distance"] = "Full Time"
     fees: str = Field(min_length=1, max_length=200)
     exams: list[str] = Field(default_factory=list, max_length=20)
-    eligibility: str = Field(default="", max_length=300)
+    # One line per requirement, picked from the eligibility pool or typed.
+    eligibility: str = Field(default="", max_length=2000)
     seats: Optional[int] = Field(default=None, ge=1, le=100000)
     # Also taught online: its own length (days, months or years) and fees. Both are required when offered.
     onlineOffered: bool = False
@@ -381,6 +382,7 @@ async def pools(_admin: AdminPayload, db: DbSession):
     from models.exam import Exam
     from models.home_field import HomeField
     from models.specialisation import Specialisation
+    from routers.admin_eligibility import pool as eligibility_pool
 
     fields = (await db.execute(select(HomeField.name).order_by(HomeField.name))).scalars().all()
     streams = sorted({*fields, *(await db.execute(select(College.stream).distinct())).scalars().all()} - {""})
@@ -421,6 +423,8 @@ async def pools(_admin: AdminPayload, db: DbSession):
             ],
             "approvals": approvals,
             "tags": tags,
+            # The common eligibility lines, offered as checkboxes on each course.
+            "eligibility": await eligibility_pool(db),
             "states": sorted(INDIA_DISTRICTS),
             "districts": {state: sorted(places) for state, places in INDIA_DISTRICTS.items()},
         }
