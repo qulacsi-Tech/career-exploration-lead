@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -21,7 +21,8 @@ class Course(Base):
     mode = Column(String(100), nullable=False)
     fees = Column(String(200), nullable=False)
     exams = Column(JSONB, nullable=False, default=list)
-    eligibility = Column(String(300), nullable=False, default="", server_default="")
+    # One line per requirement: the lines picked from the eligibility pool (models/eligibility.py) and any typed here.
+    eligibility = Column(Text, nullable=False, default="", server_default="")
     seats = Column(Integer, nullable=True)
     # Also taught online, with its own length and fees. Empty when it is not.
     online_offered = Column(Boolean, nullable=False, default=False, server_default="false")

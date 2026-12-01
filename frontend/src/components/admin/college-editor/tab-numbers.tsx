@@ -13,6 +13,7 @@ import { packageProblem } from "@/lib/college-rules";
 import { CategoryTicks, CourseTicks, type CoursePick } from "@/components/admin/college-editor/course-picker";
 import { batchLabel } from "@/lib/batch";
 import { RecruiterPicker } from "@/components/admin/college-editor/recruiter-picker";
+import { EligibilityPicker } from "@/components/admin/eligibility-picker";
 import { AddButton, Card, ChipInput, DurationField, EmptyNote, Labelled, NumberInput, Row, SelectInput, TextInput, inputCls, move } from "@/components/admin/college-editor/shared";
 
 /*
@@ -42,7 +43,7 @@ function Step({ n, title, children }: { n: number; title: string; children?: Rea
   );
 }
 
-export function CoursesTab({ record, update, pools }: EditorProps) {
+export function CoursesTab({ record, update, pools, mode }: EditorProps) {
   const rows = record.courses;
   const set = (list: RecordCourse[]) => update((r) => ({ ...r, courses: list }));
   const patch = (i: number, change: Partial<RecordCourse>) => set(rows.map((c, n) => (n === i ? { ...c, ...change } : c)));
@@ -156,9 +157,17 @@ export function CoursesTab({ record, update, pools }: EditorProps) {
                     </summary>
                     <div className="grid grid-cols-1 gap-4 border-t border-line p-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                       <ChipInput id={`co-${i}-exams`} label="Entrance exams" value={c.exams} onChange={(v) => patch(i, { exams: v })} suggestions={pools.exams} max={20} strict />
-                      <div className="space-y-4">
-                        <TextInput id={`co-${i}-elig`} label="Eligibility" max={300} value={c.eligibility} onChange={(v) => patch(i, { eligibility: v })} placeholder="e.g. Graduation with 50%" />
-                        <NumberInput id={`co-${i}-seats`} label="Seats" min={1} max={100000} value={c.seats} onChange={(v) => patch(i, { seats: v })} />
+                      <NumberInput id={`co-${i}-seats`} label="Seats" min={1} max={100000} value={c.seats} onChange={(v) => patch(i, { seats: v })} />
+                      {/* Ticked from the common list (Catalogue > Eligibility) for the course's categories; anything else can be typed. */}
+                      <div className="lg:col-span-2">
+                        <EligibilityPicker
+                          id={`co-${i}-elig`}
+                          value={c.eligibility}
+                          onChange={(v) => patch(i, { eligibility: v })}
+                          pool={pools.eligibility ?? []}
+                          categories={pools.courseStreams[c.name] ?? record.streams}
+                          canAddToPool={mode === "full"}
+                        />
                       </div>
                     </div>
                   </details>

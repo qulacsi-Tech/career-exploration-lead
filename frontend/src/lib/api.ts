@@ -2990,7 +2990,20 @@ export type CollegePools = {
   states: string[];
   /** The districts of each state, for the City picker. */
   districts: Record<string, string[]>;
+  /** The common eligibility lines, offered as checkboxes on each course (Catalogue > Eligibility). */
+  eligibility?: EligibilityLine[];
 };
+
+/** A reusable eligibility line. `categories` empty: offered for every course; otherwise for courses in those categories. */
+export type EligibilityLine = { text: string; categories: string[] };
+export type AdminEligibilityLine = EligibilityLine & { id: string; usedBy: number };
+
+export const adminGetEligibility = (token: string) => adminRequest<AdminEligibilityLine[]>(token, "GET", "/admin/eligibility");
+export const adminAddEligibility = (token: string, texts: string[], categories: string[] = []) =>
+  adminRequest<{ items: AdminEligibilityLine[]; message: string }>(token, "POST", "/admin/eligibility", { texts, categories });
+export const adminUpdateEligibility = (token: string, id: string, body: { text?: string; categories?: string[] }) =>
+  adminRequest<{ message: string }>(token, "PATCH", `/admin/eligibility/${encodeURIComponent(id)}`, body);
+export const adminDeleteEligibility = (token: string, ids: string[]) => adminRequest<{ message: string; deleted: number }>(token, "POST", "/admin/eligibility/delete", { ids });
 
 export async function adminGetCollegeRecord(token: string, slug: string): Promise<LoadedCollegeRecord> {
   return adminRequest<LoadedCollegeRecord>(token, "GET", `/admin/colleges/${encodeURIComponent(slug)}/record`);

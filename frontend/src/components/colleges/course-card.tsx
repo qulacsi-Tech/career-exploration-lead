@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Building2, Clock, GraduationCap, IndianRupee, ListChecks, Sparkles } from "lucide-react";
 import type { CourseCatalogue } from "@/lib/api";
+import { EligibilityList } from "@/components/eligibility-list";
 
 /**
  * A row on the /courses listing, built like the college listing card: a bar down the left edge that grows
@@ -102,7 +103,17 @@ export function CourseCard({ course, activeSpecialisation }: { course: CourseCat
                   {extra > 0 && <span className="font-medium text-brand">, +{extra}</span>}
                 </Stat>
               )}
-              {course.eligibility && <Stat icon={ListChecks} label="Eligibility">{course.eligibility}</Stat>}
+              {course.eligibility && (
+                <div className="col-span-2 min-w-0 @2xl:col-span-1">
+                  <dt className="inline-flex items-center gap-1 text-xs text-ink-faint">
+                    <ListChecks className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                    Eligibility
+                  </dt>
+                  <dd className="mt-1 font-medium">
+                    <EligibilityList value={course.eligibility} compact limit={2} />
+                  </dd>
+                </div>
+              )}
             </dl>
 
             <div className="flex shrink-0 items-center gap-2">

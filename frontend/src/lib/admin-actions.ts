@@ -50,6 +50,10 @@ import {
   type CourseCollegesData,
   adminSetDefaultPriorities,
   adminSetExamPriorities,
+  adminGetEligibility,
+  adminAddEligibility,
+  adminUpdateEligibility,
+  adminDeleteEligibility,
   adminSetMenuPriorities,
   adminRankHolder,
   type PriorityRow,
@@ -2061,4 +2065,42 @@ export async function sendTeamMessage(
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) redirect("/login");
     return { error: err instanceof ApiError ? err.message : "Could not send the message. Try again." };
   }
+}
+
+// ── Eligibility pool (Catalogue > Eligibility) ───────────────────────────────
+
+/** The common eligibility lines, for the course forms that are not handed them with the college editor's pools. */
+export async function loadEligibilityPool(): Promise<import("@/lib/api").EligibilityLine[]> {
+  const token = await requireAdminToken();
+  try {
+    return (await adminGetEligibility(token)).map(({ text, categories }) => ({ text, categories }));
+  } catch {
+    return [];
+  }
+}
+
+/** Adds lines to the pool from a course form ("also add to the common list"). Lines already there are left as they are. */
+export async function addEligibilityLines(texts: string[], categories: string[] = []): Promise<{ ok: true } | { error: string }> {
+  const result = await attempt("/admin/catalogue", (token) => adminAddEligibility(token, texts, categories));
+  return "ok" in result ? { ok: true } : result;
+}
+
+/** The Eligibility tab's Add: one line per name typed, with the categories ticked (none: every course). */
+export async function createEligibility(_prev: AdminActionResult | undefined, form: FormData): Promise<AdminActionResult> {
+  const texts = typedNames(form);
+  if (texts.length === 0) return { error: "Write at least one eligibility line." };
+  return attempt("/admin/catalogue", (token) => adminAddEligibility(token, texts, ticked(form, "categories")));
+}
+
+/** Saves a line's words and categories. New words replace the old ones on every course that picked the line. */
+export async function saveEligibility(id: string, form: FormData): Promise<AdminActionResult> {
+  const result = await attempt("/admin/catalogue", (token) =>
+    adminUpdateEligibility(token, id, { text: String(form.get("name") ?? "").trim(), categories: ticked(form, "categories") })
+  );
+  if ("ok" in result) revalidatePath("/college/[slug]", "layout");
+  return result;
+}
+
+export async function deleteEligibility(ids: string[]): Promise<AdminActionResult> {
+  return attempt("/admin/catalogue", (token) => adminDeleteEligibility(token, ids));
 }

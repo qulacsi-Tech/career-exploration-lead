@@ -7,6 +7,7 @@ import { ListingCard } from "@/components/colleges/listing-card";
 import { ApiError, getColleges, getCourse, getCourseSlugs, getCourses, getExams } from "@/lib/api";
 import { ActionButton } from "@/components/college/college-actions";
 import { examKey } from "@/lib/entity-url";
+import { EligibilityList } from "@/components/eligibility-list";
 
 export async function generateStaticParams() {
   try {
@@ -193,7 +194,7 @@ export default async function CourseDetailPage({
           </Section>
 
           <Section id="eligibility" title="Eligibility">
-            <p className="max-w-3xl text-sm leading-relaxed text-ink-soft">{course.eligibility ?? "—"}</p>
+            {course.eligibility ? <EligibilityList value={course.eligibility} className="max-w-3xl" /> : <p className="text-sm text-ink-soft">—</p>}
             {course.modes.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-ink-faint">Modes</span>

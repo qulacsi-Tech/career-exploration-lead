@@ -7,7 +7,8 @@ import { BookOpenCheck, Search } from "lucide-react";
 import { saveCourseInfo } from "@/lib/admin-actions";
 import type { AdminCourse, CourseInfo } from "@/lib/api";
 import { AdminModal } from "@/components/admin/admin-modal";
-import { ChipInput, DurationField, NumberInput, TextArea, TextInput } from "@/components/admin/college-editor/shared";
+import { ChipInput, DurationField, NumberInput, TextInput } from "@/components/admin/college-editor/shared";
+import { EligibilityPicker } from "@/components/admin/eligibility-picker";
 
 const MODES = ["Full Time", "Part Time", "Weekend", "Online", "Distance"];
 
@@ -151,7 +152,7 @@ function CourseInfoDialog({ courses, exams, onClose }: { courses: AdminCourse[];
               </div>
               <ChipInput id={`ci-${slug}-modes`} label="Study modes" value={draft.modes} onChange={(v) => set({ modes: v })} suggestions={MODES} max={5} strict hint="Shown beside the category on the card." />
               <ChipInput id={`ci-${slug}-exams`} label="Exams accepted" value={draft.examsAccepted} onChange={(v) => set({ examsAccepted: v })} suggestions={exams} max={30} strict hint="Entrance exams from the exam directory." />
-              <TextArea id={`ci-${slug}-elig`} label="Eligibility" max={4000} rows={3} value={draft.eligibility} onChange={(v) => set({ eligibility: v })} hint="e.g. Graduation with 50% marks." />
+              <EligibilityPicker id={`ci-${slug}-elig`} value={draft.eligibility} onChange={(v) => set({ eligibility: v })} categories={course.streams} canAddToPool />
             </div>
           )}
         </div>
