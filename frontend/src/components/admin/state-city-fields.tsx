@@ -7,8 +7,8 @@ import type { IndiaGeo } from "@/lib/api";
   State and city as two dropdowns: pick a state, then one of its districts. Same idea as the
   location form on the homepage panel.
 
-  A college's city is often not a district's name (Bengaluru is in the Bengaluru Urban district,
-  and a hub such as Delhi NCR spans several), so the city list ends with "Other, type it" and a
+  A college's city is often not a district's name (a hub such as Delhi NCR spans several; Bengaluru
+  is listed once, as the city, not as its Urban and Rural districts), so the city list ends with "Other, type it" and a
   text box. Whatever is chosen or typed goes out as the ordinary `state` and `city` fields.
 
   Without the lists (the API could not give them) both fall back to plain text boxes, as before.
