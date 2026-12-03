@@ -8,7 +8,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict
 
-from schemas.college_detail import AlertItem, ArticleItem, Faculty, Faq, GalleryItem, MediaItem, Seo, VideoItem
+from schemas.college_detail import AdditionalFee, AlertItem, ArticleItem, Faculty, Faq, GalleryItem, MediaItem, Seo, VideoItem
 
 
 # ── Sub-resource schemas ──────────────────────────────────────────────────────
@@ -152,6 +152,8 @@ class CollegeListSchema(BaseModel):
     # The college's logo and brochure, from its page record. Empty: none uploaded.
     logo: str = ""
     brochureUrl: str = ""
+    # Taking applications right now (set in the admin's College Info).
+    admissionsOpen: bool = False
     # A banner per ranking list (by its slug) for the Rankings tab, uploaded in the admin.
     rankingBanners: dict[str, str] = {}
     # Awards the college has won, for its Rankings tab and overview.
@@ -202,6 +204,7 @@ class CollegeDetailSchema(CollegeListSchema):
     # When the record was last saved (ISO date).
     updatedAt: str = ""
     faculty: Faculty = Faculty()
+    additionalFees: List[AdditionalFee] = []
     faqs: List[Faq] = []
     similarSlugs: List[str] = []
     seo: Seo = Seo()

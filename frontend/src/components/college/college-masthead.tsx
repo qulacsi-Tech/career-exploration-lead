@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AdmissionsOpenBadge } from "@/components/college/admissions-badge";
 import Image from "next/image";
 import { mediaUrl } from "@/lib/media";
 import Link from "next/link";
@@ -122,6 +123,7 @@ export function CollegeMasthead({
   mediaCount,
   sections,
   updatedOn,
+  admissionsOpen = false,
 }: {
   slug: string;
   /** Full name — the banner's alt text and the condensed bar. */
@@ -153,6 +155,8 @@ export function CollegeMasthead({
   sections: MastheadSection[];
   /** Pre-formatted on the server, so client and static HTML agree. */
   updatedOn: string;
+  /** Taking applications now: the "Admissions open" badge by the title and in the compact bar. */
+  admissionsOpen?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
   const pathname = usePathname();
@@ -273,6 +277,7 @@ export function CollegeMasthead({
             transition={{ duration: 0.6, delay: 0.15 }}
             className="min-w-0"
           >
+            {admissionsOpen && <AdmissionsOpenBadge className="mb-2" />}
             <h1 className="font-display text-xl font-bold leading-snug tracking-tight text-ink sm:text-[1.375rem]">
               {title}
             </h1>
@@ -408,6 +413,7 @@ export function CollegeMasthead({
                     <span aria-hidden>&bull;</span>
                     <Stars score={rating} className="h-3.5 w-3.5" />
                     <span>{reviewCount.toLocaleString("en-IN")}</span>
+                    {admissionsOpen && <AdmissionsOpenBadge size="sm" className="ml-1 hidden sm:inline-flex" />}
                   </p>
                 </div>
                 <ActionButton

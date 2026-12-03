@@ -71,6 +71,7 @@ export function cleanRecord(r: CollegeRecord): CollegeRecord {
       faculty: { ...d.faculty, members: d.faculty.members.filter((m) => !empty(m.name, m.designation, m.department, m.qualification)) },
       // An entry that adjusts a generated question stays even with no text (it may just switch the question off).
       faqs: d.faqs.filter((f) => f.auto || !empty(f.question, f.answer)),
+      additionalFees: (d.additionalFees ?? []).filter((f) => !empty(f.label, f.amount, f.note)),
       alerts: d.alerts.filter((a) => !empty(a.title, a.link)),
       articles: d.articles.filter((a) => !empty(a.title, a.summary, a.body)),
       media: d.media.filter((m) => !empty(m.title, m.publication, m.link)),
@@ -155,6 +156,17 @@ export function problemsByTab(record: CollegeRecord): Record<TabId, string[]> {
     const key = `${c.name.trim().toLowerCase()}|${c.specialisation.trim().toLowerCase()}`;
     if (c.name.trim() && names.has(key)) out.courses.push(`${label} is listed more than once.`);
     names.add(key);
+  });
+  const charges = new Set<string>();
+  (d.additionalFees ?? []).forEach((f, i) => {
+    if (empty(f.label, f.amount, f.note)) return; // a row added and never typed in is dropped on save
+    const label = f.label.trim() || `Additional charge ${i + 1}`;
+    if (f.label.trim().length < 2) out.courses.push(`${label}: name the charge (e.g. Hostel).`);
+    if (!f.amount.trim()) out.courses.push(`${label}: the amount is required.`);
+    else if (!/^₹\d+(\.\d+)?(K|L|Cr)$/.test(f.amount.trim())) out.courses.push(`${label}: give the amount in K, L or Cr.`);
+    const key = f.label.trim().toLowerCase();
+    if (key && charges.has(key)) out.courses.push(`Additional charges: ${label} is listed more than once.`);
+    charges.add(key);
   });
 
   // Reviews

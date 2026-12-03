@@ -165,7 +165,52 @@
       }
      ]
     }
-   }
+   },
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹85K",
+     "period": "per year",
+     "note": "Separate blocks for men and women, 24x7 security",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹48K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹22K",
+     "period": "per year",
+     "note": "College buses on 12 city routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹15K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹20K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹4K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ],
+   "admissionsOpen": true
   }
  },
  "horizon-school-of-business": {
@@ -207,7 +252,51 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹85K",
+     "period": "per year",
+     "note": "Triple sharing; single rooms on request",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹45K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹22K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹10K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹4K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ]
   }
  },
  "eastwind-institute-of-management": {
@@ -264,7 +353,51 @@
       }
      ]
     }
-   }
+   },
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹85K",
+     "period": "per year",
+     "note": "Triple sharing; single rooms on request",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹45K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹18K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹15K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹20K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ]
   }
  },
  "kaveri-institute-of-technology": {
@@ -364,7 +497,59 @@
       }
      ]
     }
-   }
+   },
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹85K",
+     "period": "per year",
+     "note": "Triple sharing; single rooms on request",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹48K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹18K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹6.5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    },
+    {
+     "label": "Library & lab",
+     "amount": "₹15K",
+     "period": "per year",
+     "note": "Lab consumables and library access",
+     "optional": false
+    }
+   ],
+   "admissionsOpen": true
   }
  },
  "northgate-college-of-engineering": {
@@ -406,7 +591,58 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹1.4L",
+     "period": "per year",
+     "note": "Twin sharing, AC rooms with attached bath",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹48K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹18K",
+     "period": "per year",
+     "note": "College buses on 12 city routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹10K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹20K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹4K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    },
+    {
+     "label": "Library & lab",
+     "amount": "₹15K",
+     "period": "per year",
+     "note": "Lab consumables and library access",
+     "optional": false
+    }
+   ]
   }
  },
  "sanjeevani-medical-college": {
@@ -448,7 +684,59 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹1.25L",
+     "period": "per year",
+     "note": "Triple sharing; single rooms on request",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹48K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹22K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹4K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    },
+    {
+     "label": "Library & lab",
+     "amount": "₹12K",
+     "period": "per year",
+     "note": "Lab consumables and library access",
+     "optional": false
+    }
+   ],
+   "admissionsOpen": true
   }
  },
  "meridian-institute-of-medical-sciences": {
@@ -490,7 +778,58 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹1.1L",
+     "period": "per year",
+     "note": "Triple sharing; single rooms on request",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹52K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹25K",
+     "period": "per year",
+     "note": "College buses on 12 city routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    },
+    {
+     "label": "Library & lab",
+     "amount": "₹15K",
+     "period": "per year",
+     "note": "Lab consumables and library access",
+     "optional": false
+    }
+   ]
   }
  },
  "kr-mangalam-university": {
@@ -537,7 +876,51 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹95K",
+     "period": "per year",
+     "note": "Separate blocks for men and women, 24x7 security",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹45K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹25K",
+     "period": "per year",
+     "note": "College buses on 12 city routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹10K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹4K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ]
   }
  },
  "ashwattha-business-school": {
@@ -584,7 +967,52 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹85K",
+     "period": "per year",
+     "note": "Separate blocks for men and women, 24x7 security",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹48K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹25K",
+     "period": "per year",
+     "note": "College buses on 12 city routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹10K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹6.5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ],
+   "admissionsOpen": true
   }
  },
  "vantage-school-of-management": {
@@ -626,7 +1054,51 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹1.25L",
+     "period": "per year",
+     "note": "Separate blocks for men and women, 24x7 security",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹60K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹22K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹15K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹10K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ]
   }
  },
  "cascade-institute-of-technology": {
@@ -673,7 +1145,58 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹85K",
+     "period": "per year",
+     "note": "Twin sharing, AC rooms with attached bath",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹45K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹18K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹15K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹20K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    },
+    {
+     "label": "Library & lab",
+     "amount": "₹20K",
+     "period": "per year",
+     "note": "Lab consumables and library access",
+     "optional": false
+    }
+   ]
   }
  },
  "silverleaf-college-of-commerce": {
@@ -720,7 +1243,52 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹95K",
+     "period": "per year",
+     "note": "Triple sharing; single rooms on request",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹48K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹22K",
+     "period": "per year",
+     "note": "College buses on 12 city routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹15K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹10K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹4K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ],
+   "admissionsOpen": true
   }
  },
  "meridian-school-of-business": {
@@ -762,7 +1330,51 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹1.4L",
+     "period": "per year",
+     "note": "Separate blocks for men and women, 24x7 security",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹45K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹18K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹15K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹20K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ]
   }
  },
  "sahyadri-institute-of-management": {
@@ -804,7 +1416,51 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹95K",
+     "period": "per year",
+     "note": "Triple sharing; single rooms on request",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹60K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹25K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹10K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹6.5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ]
   }
  },
  "greenfield-school-of-management": {
@@ -846,7 +1502,51 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹95K",
+     "period": "per year",
+     "note": "Twin sharing, AC rooms with attached bath",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹60K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹22K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹15K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹20K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹6.5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ]
   }
  },
  "orchid-institute-of-business-studies": {
@@ -888,7 +1588,51 @@
    "media": [],
    "alerts": [],
    "articles": [],
-   "tabs": {}
+   "tabs": {},
+   "additionalFees": [
+    {
+     "label": "Hostel",
+     "amount": "₹1.4L",
+     "period": "per year",
+     "note": "Separate blocks for men and women, 24x7 security",
+     "optional": true
+    },
+    {
+     "label": "Mess / Canteen",
+     "amount": "₹52K",
+     "period": "per year",
+     "note": "Four meals a day, veg and non-veg",
+     "optional": true
+    },
+    {
+     "label": "Transport",
+     "amount": "₹22K",
+     "period": "per year",
+     "note": "Bus pass covers all routes",
+     "optional": true
+    },
+    {
+     "label": "Admission fee",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Paid once, at admission",
+     "optional": false
+    },
+    {
+     "label": "Caution deposit",
+     "amount": "₹25K",
+     "period": "one-time",
+     "note": "Refundable at the end of the course",
+     "optional": false
+    },
+    {
+     "label": "Examination fee",
+     "amount": "₹6.5K",
+     "period": "per semester",
+     "note": "",
+     "optional": false
+    }
+   ]
   }
  }
 }

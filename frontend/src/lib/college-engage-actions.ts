@@ -2,11 +2,11 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { cookies } from "next/headers";
-import { ApiError, getCollegeQuestions, getProgrammesPage, getSpecialisationsPage, getExams, getHomeData, getIndiaGeo, getMe, getReviewVotes, postHelpful, postReviewVote, postQuestion, postReview, putReview, getMyReviews, getReviewReplies, postReviewReply, postReplyVote, deleteReviewReply, submitLead, updateMe, type CollegeQuestion, type Course, type IndiaGeo, type ProgrammePage, type MyReview, type ReviewInput, type ReviewReplyItem, type ReviewVotes } from "@/lib/api";
+import { ApiError, getCollegeQuestions, getProgrammesPage, getSpecialisationsPage, getExams, getHomeData, getIndiaGeo, getMe, getReviewVotes, postHelpful, postReviewVote, postQuestion, postReview, putReview, getMyReviews, getReviewReplies, postReviewReply, postReplyVote, deleteReviewReply, submitGuestApplication, submitLead, updateMe, type CollegeQuestion, type Course, type IndiaGeo, type ProgrammePage, type MyReview, type ReviewInput, type ReviewReplyItem, type ReviewVotes } from "@/lib/api";
 import { CONSENT_COOKIE, VISITOR_COOKIE } from "@/lib/analytics-cookies";
 import { getUserToken } from "@/lib/user-session";
 import { canUsePanel } from "@/lib/roles";
-import { phoneProblem, stripPhone } from "@/lib/field-rules";
+import { emailProblem, nameProblem, phoneProblem, stripPhone } from "@/lib/field-rules";
 
 /**
  * What a signed-in student can do on a college's pages: write a review, ask a question, ask a counsellor.
@@ -410,6 +410,43 @@ export async function submitCollegeLead(slug: string, input: CollegeLeadInput): 
     );
     revalidatePath("/account", "layout");
     return { ok: true, message: LEAD_THANKS[input.kind] };
+  } catch {
+    return { ok: false, message: "We could not send that just now. Please try again." };
+  }
+}
+
+export type GuestApplyInput = { name: string; email: string; phone: string; programme?: string; sourceUrl?: string };
+export type GuestApplyResult = { ok: true; message: string } | { ok: false; message: string; accountExists?: boolean; field?: "name" | "email" | "phone" };
+
+/**
+ * An application from a visitor who is not signed in. Their details are kept as an account (they are not told it
+ * is a sign-up; registering later with the same email completes it) and the application is stored as a lead.
+ */
+export async function applyAsGuest(slug: string, input: GuestApplyInput): Promise<GuestApplyResult> {
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  const phone = stripPhone(input.phone);
+  const problem =
+    (nameProblem(name) && { field: "name" as const, message: nameProblem(name)! }) ||
+    (emailProblem(email) && { field: "email" as const, message: emailProblem(email)! }) ||
+    (phoneProblem(phone, true) && { field: "phone" as const, message: phoneProblem(phone, true)! });
+  if (problem) return { ok: false, ...problem };
+  if (!slug) return { ok: false, message: "Choose a college to apply to." };
+
+  const jar = await cookies();
+  const visitorId = jar.get(CONSENT_COOKIE)?.value === "granted" ? jar.get(VISITOR_COOKIE)?.value : undefined;
+  try {
+    const result = await submitGuestApplication({
+      name,
+      email,
+      phone,
+      collegeSlug: slug,
+      programName: input.programme?.slice(0, 200) || undefined,
+      sourceUrl: input.sourceUrl,
+      consent: true,
+      visitorId,
+    });
+    return result.ok ? { ok: true, message: LEAD_THANKS.apply } : result;
   } catch {
     return { ok: false, message: "We could not send that just now. Please try again." };
   }

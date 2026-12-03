@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
-import { CheckCircle2, Download, Loader2, Star, X } from "lucide-react";
+import { CheckCircle2, Download, Loader2, Mail, PartyPopper, PhoneCall, Star, UserCheck, X, FileCheck2 } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { signInInline, signUpInline, type SessionUser } from "@/lib/auth-actions";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -11,7 +12,7 @@ import { emailProblem, identifierProblem, mobileDigits, nameProblem, passwordPro
 import { PasswordResetFlow } from "@/components/auth/password-reset-flow";
 import { useRouter } from "next/navigation";
 import type { MyReview } from "@/lib/api";
-import { getProfileChoices, saveProfileDetails, submitCollegeLead, submitCollegeQuery, submitReview, updateReview, type ProfileChoices } from "@/lib/college-engage-actions";
+import { applyAsGuest, getProfileChoices, saveProfileDetails, submitCollegeLead, submitCollegeQuery, submitReview, updateReview, type ProfileChoices } from "@/lib/college-engage-actions";
 import { StateCityFields } from "@/components/admin/state-city-fields";
 
 /**
@@ -778,6 +779,154 @@ export function LeadModal({
         </form>
       )}
     </Shell>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+   Apply without signing in
+ * ------------------------------------------------------------------ */
+
+/**
+ * Apply Now for a visitor who is not signed in: name, email, mobile and the programme, nothing else. The details
+ * are kept as an account behind the scenes (registering later with the same email completes it), so nothing here
+ * says "sign up". An email that already has an account is told so, and offered sign-in, which comes back to the
+ * signed-in application form.
+ */
+export function GuestApplyModal({
+  slug,
+  collegeName,
+  programmes,
+  programme: initialProgramme,
+  onSignIn,
+  onClose,
+}: {
+  slug: string;
+  collegeName: string;
+  programmes: string[];
+  programme?: string;
+  /** The email has an account: sign in, then carry on with the application for this programme. */
+  onSignIn: (programme?: string) => void;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [programme, setProgramme] = useState(initialProgramme ?? programmes[0] ?? "");
+  const [errors, setErrors] = useState<{ name?: string; email?: string; phone?: string }>({});
+  const [error, setError] = useState<string | null>(null);
+  const [existing, setExisting] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [pending, start] = useTransition();
+
+  const check = () => {
+    const next = { name: nameProblem(name) ?? undefined, email: emailProblem(email) ?? undefined, phone: phoneProblem(phone, true) ?? undefined };
+    setErrors(next);
+    return !next.name && !next.email && !next.phone;
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!check()) return;
+    start(async () => {
+      const result = await applyAsGuest(slug, { name, email, phone, programme: programme || undefined, sourceUrl: typeof window !== "undefined" ? window.location.pathname : undefined });
+      if (result.ok) return setDone(true);
+      if (result.accountExists) return setExisting(email.trim().toLowerCase());
+      if (result.field) return setErrors({ [result.field]: result.message });
+      setError(result.message);
+    });
+  };
+
+  if (done) return <ApplicationThanks name={name} collegeName={collegeName} programme={programme} email={email.trim().toLowerCase()} onClose={onClose} />;
+
+  return (
+    <BrandedShell title={collegeName ? `Apply to ${collegeName}` : "Apply now"} subtitle="Takes under a minute. A counsellor guides you from here." wide onClose={onClose}>
+      {existing ? (
+        <div className="py-2 text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand"><UserCheck className="h-7 w-7" /></span>
+          <p className="mt-3 font-display text-lg font-bold text-ink">You already have an account</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            <strong className="text-ink">{existing}</strong> is already registered with us. Sign in and we will take you straight back to your application.
+          </p>
+          <button type="button" onClick={() => onSignIn(programme || undefined)} className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark">
+            Sign in to apply
+          </button>
+          <button type="button" onClick={() => setExisting(null)} className="mt-2 text-sm font-semibold text-ink-soft underline-offset-2 hover:text-brand hover:underline">
+            Use a different email
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={submit} noValidate className="space-y-3.5">
+          <Field id="ga-name" label="Full name" error={errors.name}>
+            <input id="ga-name" autoComplete="name" value={name} maxLength={80} onChange={(e) => { setName(e.target.value); setErrors((x) => ({ ...x, name: undefined })); }} placeholder="Your full name" aria-invalid={!!errors.name} className={fieldClass(errors.name)} />
+          </Field>
+          <Field id="ga-email" label="Email" error={errors.email}>
+            <input id="ga-email" type="email" autoComplete="email" value={email} maxLength={254} onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: undefined })); }} placeholder="you@example.com" aria-invalid={!!errors.email} className={fieldClass(errors.email)} />
+          </Field>
+          <Field id="ga-phone" label="Mobile number" error={errors.phone}>
+            <input id="ga-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} maxLength={18} onChange={(e) => { setPhone(mobileDigits(e.target.value)); setErrors((x) => ({ ...x, phone: undefined })); }} placeholder="10-digit mobile number" aria-invalid={!!errors.phone} className={fieldClass(errors.phone)} />
+          </Field>
+          <Field id="ga-programme" label="Course">
+            <select id="ga-programme" value={programme} onChange={(e) => setProgramme(e.target.value)} className={fieldClass()}>
+              {programmes.length === 0 && <option value="">Not sure yet</option>}
+              {programmes.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </Field>
+          {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-sm text-red-800">{error}</p>}
+          <SubmitButton busy={pending} label="Apply now" busyLabel="Sending your application…" />
+          <p className="text-center text-[11px] leading-snug text-ink-faint">
+            By applying you agree that our counsellors and {collegeName || "the college"} may contact you about admission. See our <Link href="/privacy" className="underline hover:text-brand">privacy policy</Link>.
+          </p>
+        </form>
+      )}
+    </BrandedShell>
+  );
+}
+
+/** The thank-you after an application: warm, and clear about what happens next. */
+function ApplicationThanks({ name, collegeName, programme, email, onClose }: { name: string; collegeName: string; programme: string; email: string; onClose: () => void }) {
+  const reduceMotion = useReducedMotion();
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  const steps = [
+    { icon: PhoneCall, text: "A counsellor calls you within 24 hours to talk it through." },
+    { icon: FileCheck2, text: "We help you with the documents, fees and deadlines." },
+    { icon: Mail, text: `Updates come to ${email}.` },
+  ];
+  return (
+    <BrandedShell title="Application received" wide onClose={onClose}>
+      <div className="text-center">
+        <motion.span
+          initial={reduceMotion ? false : { scale: 0.4, rotate: -20, opacity: 0 }}
+          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 14 }}
+          className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-brand to-gold text-white shadow-lg"
+        >
+          <PartyPopper className="h-8 w-8" />
+        </motion.span>
+        <p className="mt-4 font-display text-xl font-extrabold text-ink">Thank you{first ? `, ${first}` : ""}! 🎉</p>
+        <p className="mt-1.5 text-sm text-ink-soft">
+          Your application{programme ? <> for <strong className="text-ink">{programme}</strong></> : null}
+          {collegeName ? <> at <strong className="text-ink">{collegeName}</strong></> : null} is in. You have taken the first step.
+        </p>
+      </div>
+      <ol className="mt-5 space-y-2.5">
+        {steps.map(({ icon: Icon, text }, i) => (
+          <motion.li
+            key={text}
+            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25 + i * 0.12 }}
+            className="flex items-start gap-3 rounded-xl bg-bg-alt px-3.5 py-3 text-left text-sm text-ink"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon className="h-4 w-4" /></span>
+            <span className="pt-1.5">{text}</span>
+          </motion.li>
+        ))}
+      </ol>
+      <button type="button" onClick={onClose} className="mt-5 w-full rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark">
+        Done
+      </button>
+    </BrandedShell>
   );
 }
 

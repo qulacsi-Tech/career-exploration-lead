@@ -6,7 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from repositories.lead import LeadRepository, NewsletterRepository
 from repositories.user import UserRepository
-from schemas.lead import LeadCreateSchema, LeadResponseSchema, NewsletterResponseSchema
+from core.exceptions import AppException, NotFoundError
+from models.user import is_unclaimed
+from schemas.lead import GuestApplySchema, LeadCreateSchema, LeadResponseSchema, NewsletterResponseSchema
 
 THANKS = "Thank you! We will call you within 24 hours."
 
@@ -47,6 +49,58 @@ class LeadService:
         )
         await self._tell_college(lead, data)
         return LeadResponseSchema(id=str(lead.id), message=THANKS)
+
+    async def guest_apply(self, data: GuestApplySchema) -> LeadResponseSchema:
+        """An application from someone who is not signed in.
+
+        Their details become an account, quietly and with no password (the "application" kind: registering with the
+        same email later completes it), and the application is stored as a lead on it, like a signed-in student's.
+        An email that already belongs to a real account is refused, so its owner signs in and applies from it.
+        """
+        from sqlalchemy import select
+
+        from models.college import College
+
+        college = (await self.repo.db.execute(select(College.slug).where(College.slug == data.collegeSlug, College.status == "published"))).scalar_one_or_none()
+        if college is None:
+            raise NotFoundError("College")
+        email = str(data.email).strip().lower()
+        users = UserRepository(self.repo.db)
+        user = await users.find_by_email(email)
+        if user is not None and not is_unclaimed(user):
+            raise AppException(409, "ACCOUNT_EXISTS", "You already have an account with this email. Sign in to apply.")
+        if user is None:
+            user = await users.create(
+                name=data.name,
+                email=email,
+                password_hash=None,
+                phone=data.phone,
+                marketing_consent=data.consent,
+                auth_provider="application",
+            )
+        else:
+            # A newsletter or earlier application account: fill in what it was missing.
+            changed = False
+            if not user.phone:
+                user.phone, changed = data.phone, True
+            if user.auth_provider == "newsletter" and user.name == email.split("@")[0][:200]:
+                user.name, changed = data.name, True
+            if changed:
+                await users.save(user)
+        lead = LeadCreateSchema(
+            name=data.name,
+            phone=data.phone,
+            email=email,
+            collegeSlug=data.collegeSlug,
+            type="enquiry",
+            message=f"Application{f': For {data.programName}' if data.programName else ''}",
+            programName=data.programName,
+            source="college-apply",
+            sourceUrl=data.sourceUrl,
+            consent=data.consent,
+            visitorId=data.visitorId,
+        )
+        return await self.create_lead(lead, user.id)
 
     async def _tell_platform(self, lead, data: LeadCreateSchema) -> None:
         """The platform team hears of every new enquiry, application, callback and brochure request. Never fails the lead."""

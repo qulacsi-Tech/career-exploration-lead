@@ -20,6 +20,14 @@ ADMIN_ROLES = (UserRole.ADMIN, UserRole.SUPER_ADMIN)
 # Everyone who can open the admin panel. A college admin sees only their own college there.
 PANEL_ROLES = (*ADMIN_ROLES, UserRole.COLLEGE_ADMIN)
 
+# Accounts the site made on someone's behalf, with no password: when they subscribed to the newsletter, or applied
+# to a college without signing in. Registering with the same email completes one (see AuthService.register).
+UNCLAIMED_PROVIDERS = ("newsletter", "application")
+
+
+def is_unclaimed(user) -> bool:
+    return user.auth_provider in UNCLAIMED_PROVIDERS and not user.password_hash and not user.google_sub
+
 
 class User(Base):
     __tablename__ = "users"

@@ -2,7 +2,7 @@ import { batchLabel } from "@/lib/batch";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowRight, MessageSquarePlus } from "lucide-react";
+import { ArrowRight, BedDouble, BookOpen, Bus, ClipboardList, FileText, FlaskConical, MessageSquarePlus, Receipt, ShieldCheck, Shirt, UtensilsCrossed, Wifi, type LucideIcon } from "lucide-react";
 import { ComparisonTable } from "@/components/comparison-table";
 import { CutoffCards } from "@/components/college/cutoff-cards";
 import {
@@ -340,6 +340,78 @@ async function Courses({ college }: { college: College }) {
   );
 }
 
+/** One bar per programme: a course offered with several specialisations is one row, its fees shown as a range. */
+function programmeFeeRows(courses: College["courses"]) {
+  const groups = new Map<string, { name: string; fees: { text: string; lakh: number | null }[] }>();
+  for (const course of courses) {
+    const key = course.name.trim().toLowerCase();
+    const group = groups.get(key) ?? { name: course.name.trim(), fees: [] };
+    group.fees.push({ text: course.fees, lakh: lakhValue(course.fees) });
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map(({ name, fees }) => {
+      const known = fees.filter((f) => f.lakh !== null).sort((a, b) => (a.lakh ?? 0) - (b.lakh ?? 0));
+      const low = known[0];
+      const high = known[known.length - 1];
+      const display = !high ? shortFee(fees[0].text) : low.lakh === high.lakh ? shortFee(high.text) : `${shortFee(low.text)} – ${shortFee(high.text)}`;
+      return { name, display, lakh: high?.lakh ?? null };
+    })
+    .sort((a, b) => (b.lakh ?? 0) - (a.lakh ?? 0));
+}
+
+const PERIOD_TEXT: Record<string, string> = { "per year": "per year", "per semester": "per semester", "per month": "per month", "one-time": "one-time", "full course": "for the full course" };
+
+/** An icon that says what a charge is for, from its name. */
+function chargeIcon(label: string): LucideIcon {
+  const l = label.toLowerCase();
+  if (/hostel|room|accommodation|boarding/.test(l)) return BedDouble;
+  if (/mess|canteen|food|meal|dining/.test(l)) return UtensilsCrossed;
+  if (/transport|bus|travel/.test(l)) return Bus;
+  if (/deposit|caution|security|refund/.test(l)) return ShieldCheck;
+  if (/admission|registration|enrol/.test(l)) return ClipboardList;
+  if (/exam/.test(l)) return FileText;
+  if (/lab/.test(l)) return FlaskConical;
+  if (/library|book/.test(l)) return BookOpen;
+  if (/uniform|kit/.test(l)) return Shirt;
+  if (/internet|wi-?fi/.test(l)) return Wifi;
+  return Receipt;
+}
+
+function AdditionalCharges({ fees }: { fees: College["additionalFees"] }) {
+  return (
+    <div className="mt-8 border-t border-line pt-6">
+      <h3 className="font-display text-lg font-bold text-ink">Additional charges</h3>
+      <p className="mt-1 text-sm text-ink-soft">On top of the programme fees above, as published by the college.</p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {fees.map((fee) => {
+          const Icon = chargeIcon(fee.label);
+          return (
+            <li key={fee.label} className="flex gap-4 rounded-xl border border-brand/30 bg-brand-soft p-4">
+              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-brand text-white">
+                <Icon className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <p className="font-semibold text-ink">{fee.label}</p>
+                  <p className="font-display text-xl font-extrabold text-brand-ink">{shortFee(fee.amount)}</p>
+                </div>
+                <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+                  <span>{PERIOD_TEXT[fee.period] ?? fee.period}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${fee.optional ? "bg-surface text-ink-soft ring-1 ring-line" : "bg-brand-ink text-white"}`}>
+                    {fee.optional ? "Optional" : "Mandatory"}
+                  </span>
+                </p>
+                {fee.note && <p className="mt-2 text-sm text-ink-soft">{fee.note}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function Fees({ college }: { college: College }) {
   if (college.courses.length === 0) {
     return (
@@ -350,20 +422,22 @@ function Fees({ college }: { college: College }) {
       />
     );
   }
-  const rows = college.courses
+  const priced = college.courses
     .map((course) => ({ course, lakh: lakhValue(course.fees) }))
     .sort((a, b) => (b.lakh ?? 0) - (a.lakh ?? 0));
+  const lowest = priced[priced.length - 1];
+  const highest = priced[0];
+  const rows = programmeFeeRows(college.courses);
   const maxFee = Math.max(...rows.map((row) => row.lakh ?? 0), 1);
-  const lowest = rows[rows.length - 1];
-  const highest = rows[0];
+  const charges = college.additionalFees ?? [];
 
   return (
     <>
       <DetailCard>
         <div className="grid gap-8 sm:grid-cols-3">
           <BigFigure label="Fee range" value={college.feesRange} note="Total, across all programmes" />
-          <BigFigure label="Lowest" value={shortFee(lowest.course.fees)} note={lowest.course.name} />
-          <BigFigure label="Highest" value={shortFee(highest.course.fees)} note={highest.course.name} />
+          <BigFigure label="Lowest" value={shortFee(lowest.course.fees)} note={programmeTitle(lowest.course)} />
+          <BigFigure label="Highest" value={shortFee(highest.course.fees)} note={programmeTitle(highest.course)} />
         </div>
       </DetailCard>
 
@@ -371,16 +445,17 @@ function Fees({ college }: { college: College }) {
         title={pageText(college, "fees.total")}
         footer={
           <p className="text-sm text-ink-soft">
-            Total programme fees as published by the college. Hostel and mess charges are covered
-            under Infrastructure.
+            {charges.length > 0
+              ? "Total programme fees as published by the college. Hostel, mess and other charges are listed under Fee Structure."
+              : "Total programme fees as published by the college. Hostel and mess charges are covered under Infrastructure."}
           </p>
         }
       >
         <MeterList
-          rows={rows.map(({ course, lakh }) => ({
-            label: course.name,
-            display: shortFee(course.fees),
-            fraction: lakh === null ? null : lakh / maxFee,
+          rows={rows.map((row) => ({
+            label: row.name,
+            display: row.display,
+            fraction: row.lakh === null ? null : row.lakh / maxFee,
           }))}
         />
       </DetailCard>
@@ -432,6 +507,7 @@ function Fees({ college }: { college: College }) {
             </tbody>
           </table>
         </div>
+        {charges.length > 0 && <AdditionalCharges fees={charges} />}
       </DetailCard>
     </>
   );

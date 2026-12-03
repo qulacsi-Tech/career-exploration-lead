@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdmissionsOpenBadge } from "@/components/college/admissions-badge";
 import { ArrowRight, Award, BookOpen, Download, Eye, Flame, GraduationCap, IndianRupee, MapPin, Medal, Sparkles, Star, Trophy } from "lucide-react";
 import type { College } from "@/lib/api";
 import { mediaUrl } from "@/lib/media";
@@ -189,11 +190,12 @@ export function ListingCard({
                 </span>
               </div>
 
-              {badges && (badges.featured || badges.topRated || badges.mostViewed) && (
+              {(college.admissionsOpen || (badges && (badges.featured || badges.topRated || badges.mostViewed))) && (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {badges.featured && <Pill icon={Sparkles} tone="gold">Featured</Pill>}
-                  {badges.topRated && <Pill icon={Flame} tone="brand">Top rated</Pill>}
-                  {badges.mostViewed && <Pill icon={Eye} tone="green">Most viewed</Pill>}
+                  {college.admissionsOpen && <AdmissionsOpenBadge size="sm" />}
+                  {badges?.featured && <Pill icon={Sparkles} tone="gold">Featured</Pill>}
+                  {badges?.topRated && <Pill icon={Flame} tone="brand">Top rated</Pill>}
+                  {badges?.mostViewed && <Pill icon={Eye} tone="green">Most viewed</Pill>}
                 </div>
               )}
 
