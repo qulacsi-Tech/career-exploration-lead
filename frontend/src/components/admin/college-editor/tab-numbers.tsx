@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { scoreProblem } from "@/lib/college-rules";
-import type { CollegeRankings, PlacementBreakdown, RankingListHead, RecordCourse, RecordCutoff, RecordPlacement } from "@/lib/api";
+import { FEE_PERIODS, type AdditionalFee, type CollegeRankings, type PlacementBreakdown, type RankingListHead, type RecordCourse, type RecordCutoff, type RecordPlacement } from "@/lib/api";
 import { checkRankHolder, loadCollegeRankings, pinCollegeRanking, removeCollegeRanking, setCollegeRanking } from "@/lib/admin-actions";
 import { AmountField } from "@/components/admin/range-field";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
@@ -62,6 +62,7 @@ export function CoursesTab({ record, update, pools, mode }: EditorProps) {
   const missing = rows.filter((c) => !c.duration.trim() || !c.fees.trim() || onlineIncomplete(c)).length;
 
   return (
+    <div className="space-y-5">
     <Card title="Courses and fees" description="Work down the three steps. The Courses and Fees tabs of the college page are built from this.">
       <section className="space-y-3">
         <Step n={1} title="Choose the categories">The college can sit under more than one. The courses in step 2 follow what is ticked here.</Step>
@@ -177,6 +178,89 @@ export function CoursesTab({ record, update, pools, mode }: EditorProps) {
           </ul>
         )}
       </section>
+    </Card>
+    <AdditionalFeesCard record={record} update={update} />
+    </div>
+  );
+}
+
+// ── Additional charges ───────────────────────────────────────────────────────
+
+/** The charges most colleges list, offered as one-click starting points. */
+const COMMON_CHARGES: Pick<AdditionalFee, "label" | "period" | "optional">[] = [
+  { label: "Hostel", period: "per year", optional: true },
+  { label: "Mess / Canteen", period: "per year", optional: true },
+  { label: "Transport", period: "per year", optional: true },
+  { label: "Admission fee", period: "one-time", optional: false },
+  { label: "Caution deposit", period: "one-time", optional: false },
+  { label: "Examination fee", period: "per semester", optional: false },
+  { label: "Library & lab", period: "per year", optional: false },
+];
+
+const PERIOD_LABELS: Record<string, string> = { "per year": "Per year", "per semester": "Per semester", "per month": "Per month", "one-time": "One-time", "full course": "For the full course" };
+
+function AdditionalFeesCard({ record, update }: Pick<EditorProps, "record" | "update">) {
+  const fees = record.detail.additionalFees ?? [];
+  // Bumped when rows are moved or removed, so each amount field starts again from its row's value.
+  const [layout, setLayout] = useState(0);
+  const set = (list: AdditionalFee[], relayout = false) => {
+    if (relayout) setLayout((n) => n + 1);
+    update((r) => ({ ...r, detail: { ...r.detail, additionalFees: list } }));
+  };
+  const patch = (i: number, change: Partial<AdditionalFee>) => set(fees.map((f, n) => (n === i ? { ...f, ...change } : f)));
+  const add = (preset?: (typeof COMMON_CHARGES)[number]) =>
+    set([...fees, { label: preset?.label ?? "", amount: "", period: preset?.period ?? "per year", note: "", optional: preset?.optional ?? false }]);
+  const taken = new Set(fees.map((f) => f.label.trim().toLowerCase()));
+  const suggestions = COMMON_CHARGES.filter((c) => !taken.has(c.label.toLowerCase()));
+
+  return (
+    <Card
+      title="Additional charges"
+      description="Charges on top of the programme fees: hostel, mess or canteen, transport, deposits. Shown highlighted under Fee Structure on the Fees tab, in this order."
+      actions={<AddButton onClick={() => add()} disabled={fees.length >= 20}>Add a charge</AddButton>}
+    >
+      {suggestions.length > 0 && fees.length < 20 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-ink-soft">Quick add:</span>
+          {suggestions.map((c) => (
+            <button key={c.label} type="button" onClick={() => add(c)} className="rounded-full border border-line bg-bg px-3 py-1 text-xs text-ink-soft hover:border-brand hover:text-brand">
+              + {c.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {fees.length === 0 ? (
+        <EmptyNote>No additional charges yet. The Fees tab shows only the programme fees until one is added.</EmptyNote>
+      ) : (
+        <ul className="space-y-3">
+          {fees.map((f, i) => (
+            <Row
+              key={`${layout}-${i}`}
+              title={f.label || `Charge ${i + 1}`}
+              index={i}
+              count={fees.length}
+              onMove={(d) => set(move(fees, i, d), true)}
+              onRemove={() => set(fees.filter((_, n) => n !== i), true)}
+            >
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <TextInput id={`af-${i}-label`} label="Charge" required max={80} value={f.label} onChange={(v) => patch(i, { label: v })} placeholder="e.g. Hostel" />
+                <AmountField id={`af-${i}-amount`} label="Amount" joined units={["K", "L", "Cr"]} value={f.amount} onChange={(v) => patch(i, { amount: v })} hint="Required. In thousand (K), lakh (L) or crore (Cr)." />
+                <SelectInput id={`af-${i}-period`} label="Charged" value={f.period} onChange={(v) => patch(i, { period: v as AdditionalFee["period"] })} options={[...FEE_PERIODS]} labels={PERIOD_LABELS} />
+              </div>
+              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-end">
+                <TextInput id={`af-${i}-note`} label="Note (optional)" max={200} value={f.note} onChange={(v) => patch(i, { note: v })} placeholder="e.g. Twin sharing, AC rooms" />
+                <label className="flex cursor-pointer items-start gap-2 pb-2 text-sm text-ink">
+                  <input type="checkbox" checked={f.optional} onChange={(e) => patch(i, { optional: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[var(--color-brand)]" />
+                  <span>
+                    Optional
+                    <span className="block text-xs text-ink-faint">Paid only by students who take it up.</span>
+                  </span>
+                </label>
+              </div>
+            </Row>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

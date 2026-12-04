@@ -57,6 +57,7 @@ def _to_list_schema(college: College) -> CollegeListSchema:
         viewCount=college.view_count or 0,
         logo=page_record.get("logo") or "",
         brochureUrl=page_record.get("brochureUrl") or "",
+        admissionsOpen=page_record.get("admissionsOpen") is True,
         rankingBanners=page_record.get("rankingBanners") or {},
         awards=[a for a in (page_record.get("awards") or []) if isinstance(a, dict)],
         rankingsPage=page_record.get("rankingsPage") if isinstance(page_record.get("rankingsPage"), dict) else {},
@@ -69,7 +70,8 @@ def _to_list_schema(college: College) -> CollegeListSchema:
         ownership=college.ownership.value if hasattr(college.ownership, "value") else str(college.ownership),
         stream=college.stream,
         ranking=RankingSchema(
-            authority=college.ranking_authority or "NIRF",
+            # No ranking stored: empty, and the site shows N/A. Never assumed to be NIRF.
+            authority=college.ranking_authority or "",
             rank=college.ranking_rank or 0,
         ),
         rating=round(college.rating, 1),
@@ -241,6 +243,7 @@ def _to_detail_schema(college: College) -> CollegeDetailSchema:
         locality=extra.locality,
         updatedAt=college.updated_at.date().isoformat() if college.updated_at else "",
         faculty=extra.faculty,
+        additionalFees=extra.additionalFees,
         faqs=extra.faqs,
         similarSlugs=extra.similarSlugs,
         seo=extra.seo,

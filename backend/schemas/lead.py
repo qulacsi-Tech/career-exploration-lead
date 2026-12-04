@@ -72,6 +72,31 @@ class LeadCreateSchema(BaseModel):
         return v
 
 
+class GuestApplySchema(BaseModel):
+    """An application from someone who is not signed in: their details, and the college and programme."""
+
+    name: str
+    email: EmailStr
+    phone: str
+    collegeSlug: str
+    programName: Optional[str] = None
+    sourceUrl: Optional[str] = None
+    consent: bool = False
+    visitorId: Optional[str] = None
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    _name = field_validator("name")(LeadCreateSchema.validate_name.__func__)
+    _phone = field_validator("phone")(LeadCreateSchema.validate_phone.__func__)
+    _url = field_validator("sourceUrl")(LeadCreateSchema.trim_url.__func__)
+    _visitor = field_validator("visitorId")(LeadCreateSchema.valid_visitor.__func__)
+
+    @field_validator("programName")
+    @classmethod
+    def trim_programme(cls, v: Optional[str]) -> Optional[str]:
+        return v.strip()[:200] if v and v.strip() else None
+
+
 class LeadResponseSchema(BaseModel):
     id: str
     message: str

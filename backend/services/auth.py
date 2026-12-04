@@ -9,7 +9,7 @@ from core.exceptions import AppException, ConflictError, ForbiddenError, NotFoun
 from data.india_districts import INDIA_DISTRICTS
 from core.security import create_access_token, hash_password, verify_password
 from models.college import College
-from models.user import User
+from models.user import User, is_unclaimed
 from repositories.lead import LeadRepository
 from repositories.user import UserRepository
 from schemas.auth import (
@@ -80,8 +80,9 @@ class AuthService:
     async def register(self, data: RegisterSchema) -> AuthResponseSchema:
         email = str(data.email).lower()
         existing = await self.repo.find_by_email(email)
-        if existing and existing.auth_provider == "newsletter" and not existing.password_hash and not existing.google_sub:
-            # The account was made when this address subscribed to the newsletter. Registering completes it.
+        if existing and is_unclaimed(existing):
+            # The account was made when this address subscribed to the newsletter or applied without signing in.
+            # Registering completes it.
             existing.name = data.name
             existing.password_hash = hash_password(data.password)
             existing.auth_provider = "password"
@@ -115,7 +116,7 @@ class AuthService:
             minutes = max(1, int((user.locked_until - now).total_seconds() // 60) + 1)
             raise AppException(429, "TOO_MANY_ATTEMPTS", f"Too many failed sign-in attempts. Try again in {minutes} minute{'s' if minutes != 1 else ''}.")
         if user and not user.password_hash:
-            if user.auth_provider == "newsletter":
+            if is_unclaimed(user):
                 raise UnauthorizedError("This account has no password yet. Use “Forgot password” to set one, or register with this email.")
             raise UnauthorizedError("This account uses Google sign-in. Choose “Continue with Google”.")
         if not user or not verify_password(data.password, user.password_hash):

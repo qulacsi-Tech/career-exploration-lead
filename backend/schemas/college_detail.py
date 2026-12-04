@@ -252,6 +252,37 @@ class ArticleItem(BaseModel):
         return check_not_future(value, "The date", NEWS_YEAR_MIN)
 
 
+FEE_PERIODS = ("per year", "per semester", "per month", "one-time", "full course")
+_AMOUNT = re.compile(r"^₹\d+(\.\d+)?(K|L|Cr)$")
+
+
+class AdditionalFee(BaseModel):
+    """A charge on top of the programme fees (hostel, mess, transport, a caution deposit), shown on the Fees tab."""
+
+    label: str = Field(min_length=2, max_length=80)
+    # "₹85K", "₹1.2L": the same shape as a programme's fees.
+    amount: str = Field(min_length=2, max_length=20)
+    period: Literal[FEE_PERIODS] = "per year"  # type: ignore[valid-type]
+    # "Twin sharing, AC", "Refundable at the end of the course".
+    note: str = Field(default="", max_length=200)
+    # Paid only by students who take it up (hostel, transport). False: every student pays it.
+    optional: bool = False
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("label", "note")
+    @classmethod
+    def _trim(cls, value: str) -> str:
+        return " ".join(value.split())
+
+    @field_validator("amount")
+    @classmethod
+    def _amount(cls, value: str) -> str:
+        value = value.strip()
+        if not _AMOUNT.match(value):
+            raise ValueError("the amount must be a figure in K, L or Cr, such as ₹85K")
+        return value
+
+
 TAB_ICONS = ("grad", "award", "building", "book", "star", "trophy", "users", "target", "sparkles", "shield")
 
 
@@ -296,9 +327,13 @@ class CollegeDetail(BaseModel):
     # Pictures and videos under each written tab, by the tab's slug.
     tabMedia: dict[str, list[TabMediaItem]] = Field(default_factory=dict)
     rankingBanners: dict[str, str] = Field(default_factory=dict, max_length=40)
+    # Taking applications right now: "Admissions open" on its cards and page.
+    admissionsOpen: bool = False
     # A link to the brochure. Empty: the Brochure button opens the enquiry form.
     brochureUrl: str = Field(default="", max_length=300, pattern=r"^(/[^\s]*|https://[^\s]+)?$")
     faculty: Faculty = Field(default_factory=Faculty)
+    # Charges beyond the programme fees (hostel, mess, transport), listed on the Fees tab in this order.
+    additionalFees: list[AdditionalFee] = Field(default_factory=list, max_length=20)
     faqs: list[Faq] = Field(default_factory=list, max_length=30)
     # Colleges pinned as similar. Empty: the nearest by stream and rank.
     similarSlugs: list[str] = Field(default_factory=list, max_length=8)
@@ -378,6 +413,16 @@ class CollegeDetail(BaseModel):
     def _unique_similar(self):
         if len(set(self.similarSlugs)) != len(self.similarSlugs):
             raise ValueError("similarSlugs: a college appears more than once")
+        return self
+
+    @model_validator(mode="after")
+    def _unique_fees(self):
+        seen: set[str] = set()
+        for fee in self.additionalFees:
+            key = fee.label.lower()
+            if key in seen:
+                raise ValueError(f"Additional charges: '{fee.label}' is listed more than once.")
+            seen.add(key)
         return self
 
     @model_validator(mode="after")

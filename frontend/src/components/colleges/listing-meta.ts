@@ -1,4 +1,5 @@
 import type { College } from "@/lib/api";
+import { rankText } from "@/lib/college-insights";
 
 /**
  * The words around the college listing, worked out from what is on the page
@@ -85,7 +86,7 @@ export function listingFaqs(title: string, colleges: College[], total: number) {
     question: `How many ${name} are listed?`,
     answer:
       `${total.toLocaleString("en-IN")} ${total === 1 ? "college is" : "colleges are"} listed.` +
-      (ranked[0] ? ` The highest ranked is ${ranked[0].name} (#${ranked[0].ranking.rank} ${ranked[0].ranking.authority}).` : ""),
+      (ranked[0] ? ` The highest ranked is ${ranked[0].name} (${rankText(ranked[0].ranking)}).` : ""),
   });
 
   const rated = colleges.filter((c) => c.reviewCount > 0).sort((a, b) => b.rating - a.rating).slice(0, 3);
@@ -145,7 +146,7 @@ export function listingIntro(title: string, colleges: College[], total: number):
 
   const lead = [
     first,
-    ranked.length > 0 ? `Top of the list: ${list(ranked.map((c) => `${c.name} (#${c.ranking.rank} ${c.ranking.authority})`))}.` : "",
+    ranked.length > 0 ? `Top of the list: ${list(ranked.map((c) => `${c.name} (${rankText(c.ranking)})`))}.` : "",
     cities.length > 0 ? `Most are in ${list(cities)}.` : "",
   ].filter(Boolean).join(" ");
 

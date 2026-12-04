@@ -24,25 +24,33 @@ export function GalleryTab({ record, update }: EditorProps) {
   const patch = (i: number, change: Partial<CollegeGalleryItem>) => set(photos.map((p, n) => (n === i ? { ...p, ...change } : p)));
   const fileRef = useRef<HTMLInputElement>(null);
   const [notes, setNotes] = useState<string[]>([]);
+  // Pictures kept, but smaller than recommended.
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
 
   const upload = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const chosen = [...files].slice(0, MAX_PHOTOS - photos.length);
     setNotes([]);
+    setWarnings([]);
     startTransition(async () => {
       const added: CollegeGalleryItem[] = [];
       const problems: string[] = [];
+      const small: string[] = [];
       for (const file of chosen) {
         const form = new FormData();
         form.append("kind", "gallery");
         form.append("file", file);
         const result = await uploadHomeImage(form);
         if ("error" in result) problems.push(`${file.name}: ${result.error}`);
-        else added.push({ src: result.url, alt: "", name: "", highlight: false });
+        else {
+          added.push({ src: result.url, alt: "", name: "", highlight: false });
+          if (result.warning) small.push(`${file.name}: ${result.warning}`);
+        }
       }
       if (added.length > 0) update((r) => ({ ...r, detail: { ...r.detail, gallery: [...r.detail.gallery, ...added] } }));
       setNotes(problems);
+      setWarnings(small);
       if (fileRef.current) fileRef.current.value = "";
     });
   };
@@ -54,11 +62,18 @@ export function GalleryTab({ record, update }: EditorProps) {
       actions={
         <label className={`rounded-lg border border-brand px-4 py-2 text-sm font-semibold text-brand ${photos.length >= MAX_PHOTOS || pending ? "cursor-not-allowed opacity-40" : "cursor-pointer hover:bg-brand hover:text-white"}`}>
           {pending ? "Uploading…" : "Upload photos"}
-          <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" disabled={photos.length >= MAX_PHOTOS || pending} className="sr-only" onChange={(e) => upload(e.target.files)} />
+          <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={photos.length >= MAX_PHOTOS || pending} className="sr-only" onChange={(e) => upload(e.target.files)} />
         </label>
       }
     >
-      <p className="text-xs text-ink-faint">{photos.length} of {MAX_PHOTOS} · JPG, PNG, WebP or GIF, up to 4 MB, at least 800 × 450 px</p>
+      <p className="text-xs text-ink-faint">{photos.length} of {MAX_PHOTOS} · JPG, PNG or WebP, up to 4 MB, ideally at least 800 × 450 px (smaller ones upload with a warning)</p>
+      {warnings.length > 0 && (
+        <ul role="status" className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          {warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
       {notes.length > 0 && (
         <ul role="alert" className="space-y-1 text-xs text-red-700">
           {notes.map((n) => (

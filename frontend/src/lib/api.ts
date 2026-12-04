@@ -225,6 +225,8 @@ export type College = {
   /** The college's logo and its brochure link. Empty: none uploaded. */
   logo?: string;
   brochureUrl?: string;
+  /** Taking applications right now: "Admissions open" on its cards and page. Set in the admin's College Info. */
+  admissionsOpen?: boolean;
   /** The listing badges, ticked in the admin, and how many times the page has been viewed. */
   isFeatured?: boolean;
   isTopRated?: boolean;
@@ -473,6 +475,12 @@ export async function getHomeData(): Promise<HomeData> {
  */
 export type FacultyMember = { name: string; designation: string; department: string; qualification: string; /** A round photo; empty shows initials. */ photo?: string };
 export type CollegeFaculty = { count: number | null; studentRatio: string; phdPercent: number | null; members: FacultyMember[] };
+export const FEE_PERIODS = ["per year", "per semester", "per month", "one-time", "full course"] as const;
+/**
+ * A charge on top of the programme fees (hostel, mess, transport, a caution deposit), shown on the Fees tab.
+ * `amount` is written like a programme's fees ("₹85K", "₹1.2L"). `optional`: paid only by students who take it up.
+ */
+export type AdditionalFee = { label: string; amount: string; period: (typeof FEE_PERIODS)[number]; note: string; optional: boolean };
 /**
  * A question and answer on a college's Q&A tab. One the editor wrote has a question and an answer. One with `auto`
  * set (the key of a question the site writes itself: courses, exams, placements, cutoffs, approved, reviews)
@@ -516,6 +524,8 @@ export type CollegeDetail = Omit<College, "ratingBreakdown" | "placement" | "cut
   /** When the record was last saved (ISO date). */
   updatedAt: string;
   faculty: CollegeFaculty;
+  /** Charges beyond the programme fees, in the order shown. */
+  additionalFees: AdditionalFee[];
   faqs: CollegeFaq[];
   /** Colleges pinned as similar. Empty: the nearest by stream and rank. */
   similarSlugs: string[];
@@ -686,8 +696,10 @@ function withCollegeDefaults(raw: Partial<CollegeDetail> & Pick<CollegeDetail, "
     rankingBanners: raw.rankingBanners ?? {},
     awards: raw.awards ?? [],
     brochureUrl: raw.brochureUrl ?? "",
+    admissionsOpen: raw.admissionsOpen ?? false,
     updatedAt: raw.updatedAt ?? "",
     faculty: raw.faculty ?? { count: null, studentRatio: "", phdPercent: null, members: [] },
+    additionalFees: raw.additionalFees ?? [],
     faqs: raw.faqs ?? [],
     similarSlugs: raw.similarSlugs ?? [],
     seo: raw.seo ?? { metaTitle: "", metaDescription: "" },
@@ -861,6 +873,33 @@ export async function submitLead(
   const json = await res.json().catch(() => null);
   if (!json?.success) throw new Error(json?.error?.message ?? "Failed to submit");
   return json.data;
+}
+
+export type GuestApplication = {
+  name: string;
+  email: string;
+  phone: string;
+  collegeSlug: string;
+  programName?: string;
+  sourceUrl?: string;
+  consent: boolean;
+  visitorId?: string;
+};
+
+/**
+ * Apply to a college without signing in. The details quietly become an account. An email that already has an
+ * account is refused with `accountExists`, so the visitor signs in and applies from it.
+ */
+export async function submitGuestApplication(data: GuestApplication): Promise<{ ok: true; message: string } | { ok: false; message: string; accountExists?: boolean }> {
+  const res = await fetch(`${API_BASE}/leads/apply`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    cache: "no-store",
+  });
+  const json = await res.json().catch(() => null);
+  if (json?.success) return { ok: true, message: json.data.message };
+  return { ok: false, message: json?.error?.message ?? "We could not send that just now. Please try again.", accountExists: json?.error?.code === "ACCOUNT_EXISTS" };
 }
 
 /** Subscribe to the newsletter. */
@@ -2164,7 +2203,7 @@ export async function adminUploadImage(token: string, kind: "hero" | "banner" | 
     body: form,
   });
   const json = (await res.json().catch(() => null)) as
-    | { success: true; data: { url: string; width: number; height: number } }
+    | { success: true; data: { url: string; width: number; height: number; /** Smaller than recommended, but kept (college editor pictures). */ warning?: string } }
     | { success: false; error?: { message?: string } }
     | null;
   if (!res.ok || !json || json.success !== true) {
@@ -2924,7 +2963,10 @@ export type RecordDetail = {
   pageText?: Record<string, string>;
   tabMedia?: Record<string, TabMediaItem[]>;
   brochureUrl: string;
+  admissionsOpen?: boolean;
   faculty: CollegeFaculty;
+  /** Charges beyond the programme fees, in the order shown. */
+  additionalFees: AdditionalFee[];
   faqs: CollegeFaq[];
   similarSlugs: string[];
   seo: { metaTitle: string; metaDescription: string };
@@ -3298,7 +3340,18 @@ export async function getNavMenuConfig(menu: NavMenuName = "colleges"): Promise<
 }
 
 /** The five figures on a course's card. Empty means not shown. */
-export type CourseInfo = { duration: string; averageFees: string; examsAccepted: string[]; modes: string[]; eligibility: string; priority: number | null };
+export type CourseInfo = {
+  duration: string;
+  averageFees: string;
+  examsAccepted: string[];
+  modes: string[];
+  eligibility: string;
+  priority: number | null;
+  /** The course page's heading and About section. Left out: unchanged. */
+  fullName?: string;
+  level?: AdminCourse["level"];
+  about?: string;
+};
 
 export async function adminPutCourseInfo(token: string, slug: string, info: CourseInfo) {
   return adminRequest<{ message: string }>(token, "PUT", `/admin/courses/${encodeURIComponent(slug)}/info`, info);

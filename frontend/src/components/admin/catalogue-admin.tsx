@@ -26,12 +26,15 @@ export function CatalogueAdmin({
   courses,
   specialisations,
   eligibility,
+  exams = [],
   initialTab,
 }: {
   categories: AdminField[];
   courses: AdminCourse[];
   specialisations: AdminSpecialisation[];
   eligibility: AdminEligibilityLine[];
+  /** Exam names a course page can list. */
+  exams?: string[];
   initialTab: CatalogueTab;
 }) {
   const [active, setActive] = useState<CatalogueTab>(initialTab);
@@ -71,7 +74,7 @@ export function CatalogueAdmin({
       </div>
 
       {active === "categories" && <CategoriesAdmin categories={categories} courses={courses} />}
-      {active === "courses" && <CoursesAdmin courses={courses} streams={categories.map((c) => c.name)} specialisations={specialisations} />}
+      {active === "courses" && <CoursesAdmin courses={courses} streams={categories.map((c) => c.name)} specialisations={specialisations} exams={exams} />}
       {active === "specialisations" && <SpecialisationsAdmin specialisations={specialisations} courses={courses} />}
       {active === "eligibility" && <EligibilityAdmin lines={eligibility} categories={categories.map((c) => c.name)} />}
     </div>

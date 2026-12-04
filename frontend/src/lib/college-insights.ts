@@ -28,6 +28,17 @@ export function lakhValue(amount: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** Whether the college has a ranking to show: a rank above 0. Without one the site says N/A. */
+export function isRanked(ranking: { rank: number } | null | undefined): boolean {
+  return !!ranking && ranking.rank > 0;
+}
+
+/** "#12 NIRF", "#12" when no authority was given, or "N/A" when the college has no ranking. */
+export function rankText(ranking: { rank: number; authority?: string } | null | undefined): string {
+  if (!ranking || !isRanked(ranking)) return "N/A";
+  return `#${ranking.rank}${ranking.authority?.trim() ? ` ${ranking.authority.trim()}` : ""}`;
+}
+
 /** "B.Tech · Computer Science": a programme is a course and, when it has one, its specialisation. Unique per college, so it also serves as a list key. */
 export function programmeTitle(course: { name: string; specialisation?: string }): string {
   return course.specialisation ? `${course.name} · ${course.specialisation}` : course.name;
@@ -175,7 +186,7 @@ export function generatedFaqs(college: College): GeneratedFaq[] {
     question: `Is ${college.name} approved and ranked?`,
     answer: `Yes. It is a ${college.ownership.toLowerCase()} institution established in ${college.established}, approved by ${college.approvals.join(
       " and ",
-    )}, and ranked #${college.ranking.rank} by ${college.ranking.authority}.`,
+    )}${isRanked(college.ranking) ? `, and ranked ${rankText(college.ranking)}` : ". It does not have a published ranking yet"}.`,
   });
 
   const best = [...college.ratingBreakdown].sort((a, b) => b.score - a.score)[0];

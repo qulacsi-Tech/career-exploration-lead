@@ -8,7 +8,7 @@ from sqlalchemy import delete, func, select
 
 from core.dependencies import AdminPayload, DbSession
 from models.newsletter import NewsletterSubscriber
-from models.user import User
+from models.user import UNCLAIMED_PROVIDERS, User
 from core.exceptions import NotFoundError, ValidationError
 from schemas.common import ListResponse, Meta, SuccessResponse
 
@@ -45,7 +45,7 @@ async def list_subscribers(
     for sub, name, password_hash, google_sub, provider in rows:
         if name is None:
             account = "none"
-        elif provider == "newsletter" and not password_hash and not google_sub:
+        elif provider in UNCLAIMED_PROVIDERS and not password_hash and not google_sub:
             account = "subscriber"  # made when they subscribed; no password yet
         else:
             account = "registered"

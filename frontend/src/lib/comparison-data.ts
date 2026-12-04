@@ -22,6 +22,7 @@
  */
 
 import type { College } from "@/lib/api";
+import { isRanked, rankText } from "@/lib/college-insights";
 
 /** The maximum a comparison table stays readable at. */
 export const MAX_COMPARE = 3;
@@ -79,8 +80,8 @@ export const compareRows: CompareRow[] = [
   {
     key: "ranking",
     label: "Ranking",
-    value: (c) => `#${c.ranking.rank} ${c.ranking.authority}`,
-    better: lowestWins((c) => c.ranking.rank),
+    value: (c) => rankText(c.ranking),
+    better: lowestWins((c) => (isRanked(c.ranking) ? c.ranking.rank : Number.POSITIVE_INFINITY)),
   },
   {
     key: "rating",

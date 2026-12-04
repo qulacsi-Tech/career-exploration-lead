@@ -8,6 +8,7 @@ from core.exceptions import AppException, ForbiddenError
 from models.user import PANEL_ROLES, User
 from schemas.common import SuccessResponse
 from schemas.lead import (
+    GuestApplySchema,
     LeadCreateSchema,
     LeadResponseSchema,
     NewsletterResponseSchema,
@@ -43,6 +44,15 @@ async def create_lead(data: LeadCreateSchema, db: DbSession, user_id: CurrentUse
         raise ForbiddenError("Admin accounts cannot send enquiries. Use a student account.")
     svc = LeadService(db)
     result = await svc.create_lead(data, user_id)
+    return SuccessResponse[LeadResponseSchema](data=result)
+
+
+@router.post("/leads/apply", response_model=SuccessResponse[LeadResponseSchema], status_code=201)
+async def guest_apply(data: GuestApplySchema, request: Request, db: DbSession):
+    """Apply to a college without signing in. The details become an account; an email with a real account is refused."""
+    if _too_many(request.client.host if request.client else "unknown"):
+        raise AppException(429, "TOO_MANY_REQUESTS", "Too many attempts. Please try again in a few minutes.")
+    result = await LeadService(db).guest_apply(data)
     return SuccessResponse[LeadResponseSchema](data=result)
 
 

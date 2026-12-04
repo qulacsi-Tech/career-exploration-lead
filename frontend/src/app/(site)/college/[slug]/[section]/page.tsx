@@ -2,7 +2,7 @@ import { batchLabel } from "@/lib/batch";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowRight, MessageSquarePlus } from "lucide-react";
+import { ArrowRight, BedDouble, BookOpen, Bus, ClipboardList, FileText, FlaskConical, GraduationCap, MessageSquarePlus, Trophy, Receipt, ShieldCheck, Shirt, UtensilsCrossed, Wifi, type LucideIcon } from "lucide-react";
 import { ComparisonTable } from "@/components/comparison-table";
 import { CutoffCards } from "@/components/college/cutoff-cards";
 import {
@@ -52,10 +52,10 @@ import { splitByHeadings } from "@/lib/rich-text-sections";
 import { DEFAULT_TAB_ICON } from "@/lib/tab-icons";
 import { Chip } from "@/components/ui/chip";
 import { DEFAULT_RANKINGS_PAGE, type RankingsPageConfig, type RankingsSection } from "@/lib/api";
-import { faqsOf, isRealPackage, longDate, lakhValue, overallScore, percentOf, rankingTable, shortFee, programmeTitle, cutoffLabel, cutoffProgramme } from "@/lib/college-insights";
+import { faqsOf, isRealPackage, longDate, lakhValue, overallScore, percentOf, rankingTable, shortFee, programmeTitle, cutoffLabel, cutoffProgramme, isRanked, rankText } from "@/lib/college-insights";
 import { plural } from "@/lib/college-rules";
 import { mediaUrl } from "@/lib/media";
-import { TAB_SLUG_FOR_SECTION, collegeSections, sectionBySlug } from "@/lib/college-sections";
+import { TAB_SLUG_FOR_SECTION, collegeSections, sectionBySlug, sectionHref } from "@/lib/college-sections";
 import { comparisonsFeaturing, compareUrl } from "@/lib/comparison-data";
 import { collegesBySlugs, similarColleges } from "@/lib/comparison-resolve";
 import {
@@ -147,7 +147,7 @@ export default async function CollegeSectionRoute({
       heading={section.slug === "rankings" ? college.rankingsPage?.heading : reworded(college, `${section.slug}.heading`)}
       description={section.slug === "rankings" ? college.rankingsPage?.description : reworded(college, `${section.slug}.description`)}
     >
-      <SectionBody college={college} sectionSlug={section.slug} />
+      <SectionBody college={college} sectionSlug={section.slug} available={(await visibleSections(college)).map((s) => s.slug)} />
     </CollegeSectionPage>
   );
 }
@@ -163,22 +163,27 @@ const RICH_TEXT_ICON: Record<string, IconName> = {
   "admission-process": "grad",
 };
 
-function SectionBody({ college, sectionSlug }: { college: College; sectionSlug: string }) {
+/** The address of another tab of this college, or undefined when that tab has nothing to show (so no link leads to an empty page). */
+function tabLink(college: College, available: string[], slug: string): string | undefined {
+  return available.includes(slug) ? sectionHref(collegeKey(college), slug) : undefined;
+}
+
+function SectionBody({ college, sectionSlug, available }: { college: College; sectionSlug: string; available: string[] }) {
   switch (sectionSlug) {
     case "courses":
       return <Courses college={college} />;
     case "fees":
-      return <Fees college={college} />;
+      return <Fees college={college} scholarshipsHref={tabLink(college, available, "scholarships")} />;
     case "faculty":
       return <Faculty college={college} />;
     case "reviews":
-      return <Reviews college={college} />;
+      return <Reviews college={college} rankingsHref={tabLink(college, available, "rankings")} />;
     case "placements":
       return <Placements college={college} />;
     case "cutoffs":
       return <Cutoffs college={college} />;
     case "rankings":
-      return <Rankings college={college} />;
+      return <Rankings college={college} reviewsHref={tabLink(college, available, "reviews")} />;
     case "gallery":
       return <Gallery college={college} />;
     case "compare":
@@ -340,7 +345,79 @@ async function Courses({ college }: { college: College }) {
   );
 }
 
-function Fees({ college }: { college: College }) {
+/** One bar per programme: a course offered with several specialisations is one row, its fees shown as a range. */
+function programmeFeeRows(courses: College["courses"]) {
+  const groups = new Map<string, { name: string; fees: { text: string; lakh: number | null }[] }>();
+  for (const course of courses) {
+    const key = course.name.trim().toLowerCase();
+    const group = groups.get(key) ?? { name: course.name.trim(), fees: [] };
+    group.fees.push({ text: course.fees, lakh: lakhValue(course.fees) });
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map(({ name, fees }) => {
+      const known = fees.filter((f) => f.lakh !== null).sort((a, b) => (a.lakh ?? 0) - (b.lakh ?? 0));
+      const low = known[0];
+      const high = known[known.length - 1];
+      const display = !high ? shortFee(fees[0].text) : low.lakh === high.lakh ? shortFee(high.text) : `${shortFee(low.text)} – ${shortFee(high.text)}`;
+      return { name, display, lakh: high?.lakh ?? null };
+    })
+    .sort((a, b) => (b.lakh ?? 0) - (a.lakh ?? 0));
+}
+
+const PERIOD_TEXT: Record<string, string> = { "per year": "per year", "per semester": "per semester", "per month": "per month", "one-time": "one-time", "full course": "for the full course" };
+
+/** An icon that says what a charge is for, from its name. */
+function chargeIcon(label: string): LucideIcon {
+  const l = label.toLowerCase();
+  if (/hostel|room|accommodation|boarding/.test(l)) return BedDouble;
+  if (/mess|canteen|food|meal|dining/.test(l)) return UtensilsCrossed;
+  if (/transport|bus|travel/.test(l)) return Bus;
+  if (/deposit|caution|security|refund/.test(l)) return ShieldCheck;
+  if (/admission|registration|enrol/.test(l)) return ClipboardList;
+  if (/exam/.test(l)) return FileText;
+  if (/lab/.test(l)) return FlaskConical;
+  if (/library|book/.test(l)) return BookOpen;
+  if (/uniform|kit/.test(l)) return Shirt;
+  if (/internet|wi-?fi/.test(l)) return Wifi;
+  return Receipt;
+}
+
+function AdditionalCharges({ fees }: { fees: College["additionalFees"] }) {
+  return (
+    <div className="mt-8 border-t border-line pt-6">
+      <h3 className="font-display text-lg font-bold text-ink">Additional charges</h3>
+      <p className="mt-1 text-sm text-ink-soft">On top of the programme fees above, as published by the college.</p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {fees.map((fee) => {
+          const Icon = chargeIcon(fee.label);
+          return (
+            <li key={fee.label} className="flex gap-4 rounded-xl border border-brand/30 bg-brand-soft p-4">
+              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-brand text-white">
+                <Icon className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <p className="font-semibold text-ink">{fee.label}</p>
+                  <p className="font-display text-xl font-extrabold text-brand-ink">{shortFee(fee.amount)}</p>
+                </div>
+                <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+                  <span>{PERIOD_TEXT[fee.period] ?? fee.period}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${fee.optional ? "bg-surface text-ink-soft ring-1 ring-line" : "bg-brand-ink text-white"}`}>
+                    {fee.optional ? "Optional" : "Mandatory"}
+                  </span>
+                </p>
+                {fee.note && <p className="mt-2 text-sm text-ink-soft">{fee.note}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function Fees({ college, scholarshipsHref }: { college: College; scholarshipsHref?: string }) {
   if (college.courses.length === 0) {
     return (
       <EmptyCard
@@ -350,37 +427,57 @@ function Fees({ college }: { college: College }) {
       />
     );
   }
-  const rows = college.courses
+  const priced = college.courses
     .map((course) => ({ course, lakh: lakhValue(course.fees) }))
     .sort((a, b) => (b.lakh ?? 0) - (a.lakh ?? 0));
+  const lowest = priced[priced.length - 1];
+  const highest = priced[0];
+  const rows = programmeFeeRows(college.courses);
   const maxFee = Math.max(...rows.map((row) => row.lakh ?? 0), 1);
-  const lowest = rows[rows.length - 1];
-  const highest = rows[0];
+  const charges = college.additionalFees ?? [];
 
   return (
     <>
       <DetailCard>
         <div className="grid gap-8 sm:grid-cols-3">
           <BigFigure label="Fee range" value={college.feesRange} note="Total, across all programmes" />
-          <BigFigure label="Lowest" value={shortFee(lowest.course.fees)} note={lowest.course.name} />
-          <BigFigure label="Highest" value={shortFee(highest.course.fees)} note={highest.course.name} />
+          <BigFigure label="Lowest" value={shortFee(lowest.course.fees)} note={programmeTitle(lowest.course)} />
+          <BigFigure label="Highest" value={shortFee(highest.course.fees)} note={programmeTitle(highest.course)} />
         </div>
+        {scholarshipsHref && (
+          <Link
+            href={scholarshipsHref}
+            className="group/sch mt-8 flex items-center gap-4 rounded-xl border border-gold/40 bg-gradient-to-r from-gold-soft to-bg-alt px-4 py-3.5 transition hover:border-gold hover:shadow-sm"
+          >
+            <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-gold text-white">
+              <GraduationCap className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">Scholarships can bring these fees down</span>
+              <span className="block text-sm text-ink-soft">See the scholarships {college.shortName || college.name} offers, who can apply and how.</span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand">
+              View scholarships <ArrowRight className="h-4 w-4 transition group-hover/sch:translate-x-0.5" />
+            </span>
+          </Link>
+        )}
       </DetailCard>
 
       <DetailCard
         title={pageText(college, "fees.total")}
         footer={
           <p className="text-sm text-ink-soft">
-            Total programme fees as published by the college. Hostel and mess charges are covered
-            under Infrastructure.
+            {charges.length > 0
+              ? "Total programme fees as published by the college. Hostel, mess and other charges are listed under Fee Structure."
+              : "Total programme fees as published by the college. Hostel and mess charges are covered under Infrastructure."}
           </p>
         }
       >
         <MeterList
-          rows={rows.map(({ course, lakh }) => ({
-            label: course.name,
-            display: shortFee(course.fees),
-            fraction: lakh === null ? null : lakh / maxFee,
+          rows={rows.map((row) => ({
+            label: row.name,
+            display: row.display,
+            fraction: row.lakh === null ? null : row.lakh / maxFee,
           }))}
         />
       </DetailCard>
@@ -432,6 +529,7 @@ function Fees({ college }: { college: College }) {
             </tbody>
           </table>
         </div>
+        {charges.length > 0 && <AdditionalCharges fees={charges} />}
       </DetailCard>
     </>
   );
@@ -489,7 +587,7 @@ function Faculty({ college }: { college: College }) {
   );
 }
 
-function Reviews({ college }: { college: College }) {
+function Reviews({ college, rankingsHref }: { college: College; rankingsHref?: string }) {
   if (college.reviews.length === 0) {
     return (
       <EmptyCard
@@ -515,6 +613,16 @@ function Reviews({ college }: { college: College }) {
             <p className="mt-2 text-sm text-ink-soft">
               {plural(college.reviewCount, "student review")}
             </p>
+            {rankingsHref && (
+              <Link
+                href={rankingsHref}
+                className="mt-4 inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand-soft/60 px-3.5 py-1.5 text-sm font-semibold text-brand-ink transition hover:border-brand hover:bg-brand hover:text-white"
+              >
+                <Trophy className="h-4 w-4" aria-hidden="true" />
+                {isRanked(college.ranking) ? `Ranked ${rankText(college.ranking)}` : "See its rankings"}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
           <div>
             <ColumnLabel>{pageText(college, "reviews.category")}</ColumnLabel>
@@ -687,7 +795,7 @@ function Cutoffs({ college }: { college: College }) {
   );
 }
 
-async function Rankings({ college }: { college: College }) {
+async function Rankings({ college, reviewsHref }: { college: College; reviewsHref?: string }) {
   const cfg: RankingsPageConfig = { ...DEFAULT_RANKINGS_PAGE, ...(college.rankingsPage ?? {}) };
   const held = college.allRankings ?? [];
 
@@ -724,9 +832,15 @@ async function Rankings({ college }: { college: College }) {
               <div>
                 <p className="text-base text-ink">{cfg.ratingLabel || "Student rating"}</p>
                 <div className="mt-2 flex items-center gap-3">
-                  <ScoreBadge score={college.rating} size="lg" />
-                  <Stars score={college.rating} className="h-5 w-5" />
+                  <ScoreBadge score={overallScore(college)} size="lg" />
+                  <Stars score={overallScore(college)} className="h-5 w-5" />
                 </div>
+                {reviewsHref && (
+                  <Link href={reviewsHref} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
+                    From {plural(college.reviewCount, "student review")}: read them
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             )}
           </div>
@@ -764,7 +878,7 @@ async function Rankings({ college }: { college: College }) {
 
     compare:
       cfg.showCompare && peers.length > 0 ? (
-        <DetailCard key="compare" title={cfg.compareTitle || `${college.ranking.authority} Rank Among ${college.stream} Peers`}>
+        <DetailCard key="compare" title={cfg.compareTitle || `${college.ranking.authority ? `${college.ranking.authority} ` : ""}Rank Among ${college.stream} Peers`}>
           <p className="mb-5 text-sm text-ink-soft">{cfg.compareDescription || "Longer bars rank higher. Bars are drawn relative to the best-ranked college shown."}</p>
           <RankComparison currentSlug={college.slug} peers={peers.map((row) => ({ slug: row.slug, name: row.name, rank: row.ranking.rank }))} />
         </DetailCard>

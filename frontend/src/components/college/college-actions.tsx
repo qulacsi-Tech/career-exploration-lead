@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSessionUser, type SessionUser } from "@/lib/auth-actions";
 import type { MyReview } from "@/lib/api";
-import { AdminNoticeModal, AuthModal, LeadModal, ProfileModal, QueryModal, ReviewModal, profileIncomplete } from "@/components/college/college-action-modals";
+import { AdminNoticeModal, AuthModal, GuestApplyModal, LeadModal, ProfileModal, QueryModal, ReviewModal, profileIncomplete } from "@/components/college/college-action-modals";
 import { SESSION_CHANGED_EVENT } from "@/lib/user-session-cookie";
 import { canUsePanel } from "@/lib/roles";
 
@@ -15,7 +15,8 @@ import { canUsePanel } from "@/lib/roles";
  * One provider sits on the college layout and every button below it asks the provider to start an action.
  * The provider checks the session: a signed-in student gets the dialog they asked for; anyone else gets
  * the sign-in / create-account dialog first, and is returned to the dialog they asked for once they are
- * in. Nothing can be sent without an account, and the visitor never leaves the page.
+ * in. The visitor never leaves the page. Apply Now is the exception: a visitor who is not signed in gets a short
+ * form (name, email, mobile, course) instead, and their details quietly become an account.
  */
 
 export type ActionKind = "review" | "query" | "counsellor" | "callback" | "apply" | "brochure";
@@ -37,6 +38,8 @@ type Stage =
   | { step: "auth"; then?: ActionKind; options?: ActionOptions; /** For a one-off action such as "helpful": what to say, and what to do once signed in. */ reason?: string; resume?: () => void; allowAdmin?: boolean }
   | { step: "profile"; then: ActionKind; options?: ActionOptions; user: SessionUser }
   | { step: "form"; kind: ActionKind; options?: ActionOptions; user: SessionUser }
+  /** Apply Now from a visitor who is not signed in: the short form, no sign-in first. */
+  | { step: "guest-apply"; options?: ActionOptions }
   /** Signed in as an admin: reviews, questions, applications and the rest are for student accounts. */
   | { step: "admin" }
   | null;
@@ -75,12 +78,14 @@ export function CollegeActions({ slug, name, courses, programmes = [], brochureU
       setBusy(true);
       try {
         const user = await getSessionUser();
-        setStage(!user ? { step: "auth", then: kind, options } : canUsePanel(user.role) ? { step: "admin" } : profileIncomplete(user) ? { step: "profile", then: kind, options, user } : { step: "form", kind, options, user });
+        // Applying to a college needs no sign-in: the short form takes the visitor's details instead.
+        const guestApply = !user && kind === "apply" && !!(options?.collegeSlug ?? slug);
+        setStage(guestApply ? { step: "guest-apply", options } : !user ? { step: "auth", then: kind, options } : canUsePanel(user.role) ? { step: "admin" } : profileIncomplete(user) ? { step: "profile", then: kind, options, user } : { step: "form", kind, options, user });
       } finally {
         setBusy(false);
       }
     },
-    [],
+    [slug],
   );
 
   const ensureSignedIn = useCallback(async (reason: string, resume: () => void, options?: { allowAdmin?: boolean }) => {
@@ -132,6 +137,17 @@ export function CollegeActions({ slug, name, courses, programmes = [], brochureU
       {children}
       {stage?.step === "auth" && <AuthModal reason={stage.reason ?? REASON[stage.then ?? "query"]} onAuthed={onAuthed} onDone={afterAuth} onClose={close} />}
       {stage?.step === "admin" && <AdminNoticeModal onClose={close} />}
+      {stage?.step === "guest-apply" && (
+        <GuestApplyModal
+          slug={stage.options?.collegeSlug ?? slug}
+          collegeName={stage.options?.collegeName ?? name}
+          programmes={stage.options?.collegeSlug ? [] : programmes}
+          programme={stage.options?.programme}
+          // The email has an account: sign in, then the signed-in application form opens for the same course.
+          onSignIn={(programme) => setStage({ step: "auth", then: "apply", options: { ...stage.options, programme } })}
+          onClose={close}
+        />
+      )}
       {stage?.step === "profile" && <ProfileModal user={stage.user} onDone={afterProfile} onClose={close} />}
       {stage?.step === "form" && stage.kind === "review" && <ReviewModal slug={slug} collegeName={name} courses={courses} user={stage.user} existing={stage.options?.editReview ?? null} onClose={close} />}
       {stage?.step === "form" && (stage.kind === "query" || stage.kind === "counsellor") && <QueryModal kind={stage.kind} slug={slug} collegeName={name} user={stage.user} onClose={close} />}

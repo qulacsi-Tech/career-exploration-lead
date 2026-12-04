@@ -449,6 +449,10 @@ class CourseInfoBody(BaseModel):
     eligibility: str = Field(default="", max_length=4000)
     # 1 is shown first; each number belongs to one course. Empty: after the courses that have one.
     priority: Optional[int] = Field(default=None, ge=1, le=100000)
+    # The course page's heading and About section. Left out: unchanged (the Navigation dialog sends none of them).
+    fullName: Optional[str] = Field(default=None, max_length=500)
+    level: Optional[Literal["UG", "PG", "Diploma", "Doctorate", ""]] = None
+    about: Optional[str] = Field(default=None, max_length=4000)
     model_config = ConfigDict(extra="forbid")
 
     @field_validator("duration")
@@ -464,7 +468,8 @@ class CourseInfoBody(BaseModel):
 
 @router.put("/courses/{slug}/info", response_model=SuccessResponse[dict])
 async def admin_set_course_info(slug: str, _admin: AdminPayload, db: DbSession, body: dict):
-    """Replaces the five figures of a course's card. Anything left empty is cleared and not shown."""
+    """Replaces the figures of a course's card and page. Anything left empty is cleared and not shown.
+    The full name, level and about text change only when they are sent."""
     data = _validate(CourseInfoBody, body)
     course = await _course_by_slug(db, slug)
 
@@ -479,6 +484,16 @@ async def admin_set_course_info(slug: str, _admin: AdminPayload, db: DbSession, 
         holder = (await db.execute(select(CourseCatalogue.name).where(CourseCatalogue.priority == data.priority, CourseCatalogue.id != course.id))).scalars().first()
         if holder is not None:
             raise ValidationError(f"priority: {data.priority} is already given to {holder}. Each priority belongs to one course.")
+
+    if data.level is not None and data.level != course.level:
+        await _reject_duplicate(db, course.name, data.level, course.id)
+    if data.fullName is not None:
+        # Empty: the short name stands in, as when the course was created.
+        course.full_name = " ".join(data.fullName.split()) or course.name
+    if data.level is not None:
+        course.level = data.level
+    if data.about is not None:
+        course.about = data.about.strip() or None
 
     course.priority = data.priority
     course.duration = data.duration

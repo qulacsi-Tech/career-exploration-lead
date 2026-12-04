@@ -80,6 +80,7 @@ export default async function CollegeLayout({
         logo={college.logo || undefined}
         monogram={monogram(college.name)}
         brochureHref={college.brochureUrl || "/enquiry"}
+        admissionsOpen={!!college.admissionsOpen}
         mediaCount={{
           photos: college.gallery.length,
           videos: college.videos.length,

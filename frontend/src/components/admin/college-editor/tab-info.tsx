@@ -26,6 +26,30 @@ const BADGES = [
   { key: "isMostViewed", label: "Most viewed", hint: "A page many visitors open." },
 ] as const;
 
+/** Whether the college is taking applications now. On: "Admissions open" on its cards and its page. */
+function AdmissionsSwitch({ open, onChange }: { open: boolean; onChange: (open: boolean) => void }) {
+  return (
+    <div className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 md:col-span-2 ${open ? "border-emerald-300 bg-emerald-50" : "border-line bg-bg-alt"}`}>
+      <div>
+        <p id="ci-admissions-label" className="text-sm font-semibold text-ink">Accepting applications now</p>
+        <p className="text-xs text-ink-faint">
+          {open ? "On: “Admissions open” shows on this college's page and on its cards in the listings." : "Off: no admissions badge is shown. Turn it on while the college is taking applications."}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={open}
+        aria-labelledby="ci-admissions-label"
+        onClick={() => onChange(!open)}
+        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${open ? "bg-emerald-600" : "bg-line"}`}
+      >
+        <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${open ? "translate-x-6" : "translate-x-1"}`} />
+      </button>
+    </div>
+  );
+}
+
 /** College Info: who the college is, what the masthead shows, and its photos. */
 export function InfoTab({ record, update, pools, slug, mode = "full" }: EditorProps) {
   const set = <K extends keyof CollegeRecord>(key: K, value: CollegeRecord[K]) => update((r) => ({ ...r, [key]: value }));
@@ -50,6 +74,7 @@ export function InfoTab({ record, update, pools, slug, mode = "full" }: EditorPr
               <SelectInput id="ci-ownership" label="Ownership" required value={record.ownership} onChange={(v) => set("ownership", v as CollegeRecord["ownership"])} options={["Private", "Government", "Deemed"]} />
               <div className="md:col-span-2"><CategoryTicks value={record.streams} options={pools.streams} onChange={(next) => update((r) => ({ ...r, streams: next, stream: next[0] ?? "" }))} /></div>
               <NumberInput id="ci-established" label="Established" min={YEAR_MIN} max={YEAR} value={record.established} onChange={(v) => set("established", v)} placeholder="e.g. 1998" hint="The year it was founded." />
+              <AdmissionsSwitch open={!!record.detail.admissionsOpen} onChange={(v) => detail({ admissionsOpen: v })} />
             </div>
           </Card>
 
