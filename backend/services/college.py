@@ -70,7 +70,8 @@ def _to_list_schema(college: College) -> CollegeListSchema:
         ownership=college.ownership.value if hasattr(college.ownership, "value") else str(college.ownership),
         stream=college.stream,
         ranking=RankingSchema(
-            authority=college.ranking_authority or "NIRF",
+            # No ranking stored: empty, and the site shows N/A. Never assumed to be NIRF.
+            authority=college.ranking_authority or "",
             rank=college.ranking_rank or 0,
         ),
         rating=round(college.rating, 1),

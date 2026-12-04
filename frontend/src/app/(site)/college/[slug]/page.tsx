@@ -33,6 +33,8 @@ import {
 } from "@/lib/college-insights";
 import { plural } from "@/lib/college-rules";
 import { sectionHref } from "@/lib/college-sections";
+import { visibleSections } from "@/lib/college-section-content";
+import { TabGlimpse } from "@/components/college/tab-glimpse";
 import { getCollege, getCollegeSlugs, getHomeData, getLocations, getSimilarColleges } from "@/lib/api";
 import type { College, CollegeDetail } from "@/lib/api";
 import { CollegeEnquiryModal } from "@/components/college/college-enquiry-modal";
@@ -158,6 +160,9 @@ export default async function CollegeOverviewPage({
         {college.name} Overview
       </h2>
 
+      {/* Every other tab's headline figure, each a link to its tab. */}
+      <TabGlimpse college={college} sections={await visibleSections(college)} />
+
       {/* What's new */}
       {alerts.length > 0 && (
         <DetailCard
@@ -204,8 +209,8 @@ export default async function CollegeOverviewPage({
             {/* Each figure keeps its place when missing, so the card never collapses into a blank white box. */}
             <IconStat
               icon="trophy"
-              value={college.ranking.rank > 0 ? `#${college.ranking.rank}` : null}
-              label={college.ranking.rank > 0 ? `${college.ranking.authority} ${college.stream} ranking` : "Ranking"}
+              value={college.ranking.rank > 0 ? `#${college.ranking.rank}` : "N/A"}
+              label={college.ranking.rank > 0 ? `${[college.ranking.authority, college.stream].filter(Boolean).join(" ")} ranking` : "Ranking"}
             />
             <IconStat icon="rupee" value={college.feesRange || null} label="Total fees, all programmes" />
             <IconStat

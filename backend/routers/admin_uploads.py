@@ -63,6 +63,11 @@ MIN_SIZE = {
 }
 
 
+# The pictures of the college editor. For these the minimum is advice: a smaller picture is stored, and the answer
+# carries a warning the editor shows, so a college is never stuck without a photo it has.
+SOFT_MINIMUM = {"college", "logo", "gallery", "ranking_banner", "award", "faculty_photo", "recruiter_logo"}
+
+
 @router.post("", response_model=SuccessResponse[dict], status_code=201)
 async def upload_image(
     _admin: AdminPayload,
@@ -88,10 +93,13 @@ async def upload_image(
         raise ValidationError("Use a JPG, PNG, WebP or GIF image." if kind == "practice" else "Use a JPG, PNG or WebP image.")
 
     min_w, min_h = MIN_SIZE[kind]
+    warning = ""
     if width < min_w or height < min_h:
-        raise ValidationError(
-            f"Image is {width} × {height} px. The minimum is {min_w} × {min_h} px."
-        )
+        if kind not in SOFT_MINIMUM:
+            raise ValidationError(
+                f"Image is {width} × {height} px. The minimum is {min_w} × {min_h} px."
+            )
+        warning = f"This picture is {width} × {height} px, smaller than the recommended {min_w} × {min_h} px, so it may look blurry."
 
     folder = Path(settings.UPLOAD_DIR)
     folder.mkdir(parents=True, exist_ok=True)
@@ -99,5 +107,5 @@ async def upload_image(
     (folder / name).write_bytes(raw)
 
     return SuccessResponse[dict](
-        data={"url": f"/api/uploads/{name}", "width": width, "height": height}
+        data={"url": f"/api/uploads/{name}", "width": width, "height": height, **({"warning": warning} if warning else {})}
     )

@@ -211,6 +211,12 @@ const SLOTS: Record<Slot["kind"], Slot> = {
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
+/**
+ * The college editor's pictures. For these the minimum size is advice: a smaller picture still uploads, with a
+ * warning, so a college is never stuck without a photo it has. The server agrees (SOFT_MINIMUM in admin_uploads.py).
+ */
+export const SOFT_MINIMUM_KINDS: ReadonlySet<string> = new Set(["college", "logo", "gallery", "ranking_banner", "award", "faculty_photo", "recruiter_logo"]);
+
 type Note = { kind: "ok" | "warn" | "error"; text: string };
 
 function readSize(file: File): Promise<{ width: number; height: number }> {
@@ -272,20 +278,23 @@ export function ImageUploadField({
       setNote({ kind: "error", text: "That file could not be read as an image." });
       return;
     }
-    if (size.width < minW || size.height < minH) {
-      const short = [
-        size.width < minW && `Width ${size.width} px is below the ${minW} px minimum`,
-        size.height < minH && `Height ${size.height} px is below the ${minH} px minimum`,
-      ].filter(Boolean).join(". ");
+    const soft = SOFT_MINIMUM_KINDS.has(kind);
+    const small = size.width < minW || size.height < minH;
+    const short = [
+      size.width < minW && `Width ${size.width} px is below the recommended ${minW} px`,
+      size.height < minH && `Height ${size.height} px is below the recommended ${minH} px`,
+    ].filter(Boolean).join(". ");
+    if (small && !soft) {
       setNote({ kind: "error", text: `${short}. It would look blurry; ${recW} × ${recH} px is ideal.` });
       return;
     }
 
     const ratioOff = Math.abs(size.width / size.height / (recW / recH) - 1);
     const warn =
-      ratioOff > 0.25
-        ? `The shape differs from the ideal ${recW} × ${recH} px, so the picture will be cropped to fit. Check the preview after saving.`
-        : null;
+      [
+        small && `${short}, so it may look blurry. ${recW} × ${recH} px is ideal.`,
+        ratioOff > 0.25 && `The shape differs from the ideal ${recW} × ${recH} px, so the picture will be cropped to fit. Check the preview after saving.`,
+      ].filter(Boolean).join(" ") || null;
 
     const form = new FormData();
     form.append("kind", kind);
@@ -316,7 +325,7 @@ export function ImageUploadField({
 
       <div className="rounded-lg border border-line bg-bg-alt px-4 py-3 text-xs text-ink-soft">
         <p className="font-semibold text-ink">
-          Ideal size {recW} × {recH} px · at least {minW} × {minH} px · JPG, PNG or WebP · up to {MAX_MB} MB
+          Ideal size {recW} × {recH} px · {SOFT_MINIMUM_KINDS.has(kind) ? "recommended" : ""} at least {minW} × {minH} px · JPG, PNG or WebP · up to {MAX_MB} MB
         </p>
         <ul className="mt-2 list-disc space-y-1 pl-4">
           {slot.notes.map((n) => (

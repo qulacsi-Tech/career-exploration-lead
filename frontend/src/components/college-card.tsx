@@ -6,6 +6,7 @@ import { mediaUrl } from "@/lib/media";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { CompareToggle } from "@/components/compare-tray";
 import { collegeKey } from "@/lib/entity-url";
+import { rankText } from "@/lib/college-insights";
 
 /**
  * A college in a listing.
@@ -66,7 +67,7 @@ export function CollegeCard({ college }: { college: College }) {
               </Link>
               {Boolean(college.ranking?.rank && college.ranking.rank > 0) && (
                 <Chip tone="gold">
-                  #{college.ranking.rank} {college.ranking.authority}
+                  {rankText(college.ranking)}
                 </Chip>
               )}
             </div>

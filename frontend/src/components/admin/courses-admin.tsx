@@ -7,13 +7,14 @@ import { AdminSubsection } from "@/components/admin/admin-section";
 import { ResourceAdmin, FieldGrid } from "@/components/admin/resource-admin";
 import { TextField, Field, NamesInput, ParentPicker } from "@/components/admin/admin-fields";
 import { CourseCollegesEditor } from "@/components/admin/course-colleges-editor";
+import { CoursePageEditor } from "@/components/admin/course-page-editor";
 
 /**
  * The second level: B.Tech, B.E., MBA, BBA. A course is a name and the categories it sits under;
  * fees, duration and eligibility are entered per college, on the college form or in this course's Colleges tab. A course can sit
  * under several categories, and a college that picks one of them is offered this course.
  */
-export function CoursesAdmin({ courses, streams, specialisations = [] }: { courses: AdminCourse[]; streams: string[]; specialisations?: AdminSpecialisation[] }) {
+export function CoursesAdmin({ courses, streams, specialisations = [], exams = [] }: { courses: AdminCourse[]; streams: string[]; specialisations?: AdminSpecialisation[]; /** Exam names the course page can list. */ exams?: string[] }) {
   const options = streams.map((name) => ({ value: name, label: name }));
   const picker = (defaults: string[]) => (
     <ParentPicker
@@ -53,6 +54,12 @@ export function CoursesAdmin({ courses, streams, specialisations = [] }: { cours
             <Field label="Categories" value={course.streams.join(", ") || "—"} />
             <Field label="Availability" value={DELIVERY_LABEL[course.delivery ?? "offline"]} />
             <Field label="Colleges offering" value={course.shownCount.toLocaleString("en-IN")} />
+            <Field label="Full name" value={course.fullName || "—"} />
+            <Field label="Level" value={course.level || "—"} />
+            <Field label="Duration" value={course.duration || "—"} />
+            <Field label="Average fees" value={course.averageFees || "—"} />
+            <Field label="Modes" value={course.modes.join(", ") || "—"} />
+            <Field label="About" value={course.about ? "Written" : "—"} />
           </dl>
         </AdminSubsection>
       )}
@@ -73,6 +80,11 @@ export function CoursesAdmin({ courses, streams, specialisations = [] }: { cours
               />
             </FieldGrid>
           ),
+        },
+        {
+          id: "page",
+          label: "Course page",
+          render: (course) => <CoursePageEditor course={course} exams={exams} />,
         },
         {
           id: "colleges",

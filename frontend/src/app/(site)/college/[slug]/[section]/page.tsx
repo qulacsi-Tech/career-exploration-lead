@@ -2,7 +2,7 @@ import { batchLabel } from "@/lib/batch";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowRight, BedDouble, BookOpen, Bus, ClipboardList, FileText, FlaskConical, MessageSquarePlus, Receipt, ShieldCheck, Shirt, UtensilsCrossed, Wifi, type LucideIcon } from "lucide-react";
+import { ArrowRight, BedDouble, BookOpen, Bus, ClipboardList, FileText, FlaskConical, GraduationCap, MessageSquarePlus, Trophy, Receipt, ShieldCheck, Shirt, UtensilsCrossed, Wifi, type LucideIcon } from "lucide-react";
 import { ComparisonTable } from "@/components/comparison-table";
 import { CutoffCards } from "@/components/college/cutoff-cards";
 import {
@@ -52,10 +52,10 @@ import { splitByHeadings } from "@/lib/rich-text-sections";
 import { DEFAULT_TAB_ICON } from "@/lib/tab-icons";
 import { Chip } from "@/components/ui/chip";
 import { DEFAULT_RANKINGS_PAGE, type RankingsPageConfig, type RankingsSection } from "@/lib/api";
-import { faqsOf, isRealPackage, longDate, lakhValue, overallScore, percentOf, rankingTable, shortFee, programmeTitle, cutoffLabel, cutoffProgramme } from "@/lib/college-insights";
+import { faqsOf, isRealPackage, longDate, lakhValue, overallScore, percentOf, rankingTable, shortFee, programmeTitle, cutoffLabel, cutoffProgramme, isRanked, rankText } from "@/lib/college-insights";
 import { plural } from "@/lib/college-rules";
 import { mediaUrl } from "@/lib/media";
-import { TAB_SLUG_FOR_SECTION, collegeSections, sectionBySlug } from "@/lib/college-sections";
+import { TAB_SLUG_FOR_SECTION, collegeSections, sectionBySlug, sectionHref } from "@/lib/college-sections";
 import { comparisonsFeaturing, compareUrl } from "@/lib/comparison-data";
 import { collegesBySlugs, similarColleges } from "@/lib/comparison-resolve";
 import {
@@ -147,7 +147,7 @@ export default async function CollegeSectionRoute({
       heading={section.slug === "rankings" ? college.rankingsPage?.heading : reworded(college, `${section.slug}.heading`)}
       description={section.slug === "rankings" ? college.rankingsPage?.description : reworded(college, `${section.slug}.description`)}
     >
-      <SectionBody college={college} sectionSlug={section.slug} />
+      <SectionBody college={college} sectionSlug={section.slug} available={(await visibleSections(college)).map((s) => s.slug)} />
     </CollegeSectionPage>
   );
 }
@@ -163,22 +163,27 @@ const RICH_TEXT_ICON: Record<string, IconName> = {
   "admission-process": "grad",
 };
 
-function SectionBody({ college, sectionSlug }: { college: College; sectionSlug: string }) {
+/** The address of another tab of this college, or undefined when that tab has nothing to show (so no link leads to an empty page). */
+function tabLink(college: College, available: string[], slug: string): string | undefined {
+  return available.includes(slug) ? sectionHref(collegeKey(college), slug) : undefined;
+}
+
+function SectionBody({ college, sectionSlug, available }: { college: College; sectionSlug: string; available: string[] }) {
   switch (sectionSlug) {
     case "courses":
       return <Courses college={college} />;
     case "fees":
-      return <Fees college={college} />;
+      return <Fees college={college} scholarshipsHref={tabLink(college, available, "scholarships")} />;
     case "faculty":
       return <Faculty college={college} />;
     case "reviews":
-      return <Reviews college={college} />;
+      return <Reviews college={college} rankingsHref={tabLink(college, available, "rankings")} />;
     case "placements":
       return <Placements college={college} />;
     case "cutoffs":
       return <Cutoffs college={college} />;
     case "rankings":
-      return <Rankings college={college} />;
+      return <Rankings college={college} reviewsHref={tabLink(college, available, "reviews")} />;
     case "gallery":
       return <Gallery college={college} />;
     case "compare":
@@ -412,7 +417,7 @@ function AdditionalCharges({ fees }: { fees: College["additionalFees"] }) {
   );
 }
 
-function Fees({ college }: { college: College }) {
+function Fees({ college, scholarshipsHref }: { college: College; scholarshipsHref?: string }) {
   if (college.courses.length === 0) {
     return (
       <EmptyCard
@@ -439,6 +444,23 @@ function Fees({ college }: { college: College }) {
           <BigFigure label="Lowest" value={shortFee(lowest.course.fees)} note={programmeTitle(lowest.course)} />
           <BigFigure label="Highest" value={shortFee(highest.course.fees)} note={programmeTitle(highest.course)} />
         </div>
+        {scholarshipsHref && (
+          <Link
+            href={scholarshipsHref}
+            className="group/sch mt-8 flex items-center gap-4 rounded-xl border border-gold/40 bg-gradient-to-r from-gold-soft to-bg-alt px-4 py-3.5 transition hover:border-gold hover:shadow-sm"
+          >
+            <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-gold text-white">
+              <GraduationCap className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">Scholarships can bring these fees down</span>
+              <span className="block text-sm text-ink-soft">See the scholarships {college.shortName || college.name} offers, who can apply and how.</span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand">
+              View scholarships <ArrowRight className="h-4 w-4 transition group-hover/sch:translate-x-0.5" />
+            </span>
+          </Link>
+        )}
       </DetailCard>
 
       <DetailCard
@@ -565,7 +587,7 @@ function Faculty({ college }: { college: College }) {
   );
 }
 
-function Reviews({ college }: { college: College }) {
+function Reviews({ college, rankingsHref }: { college: College; rankingsHref?: string }) {
   if (college.reviews.length === 0) {
     return (
       <EmptyCard
@@ -591,6 +613,16 @@ function Reviews({ college }: { college: College }) {
             <p className="mt-2 text-sm text-ink-soft">
               {plural(college.reviewCount, "student review")}
             </p>
+            {rankingsHref && (
+              <Link
+                href={rankingsHref}
+                className="mt-4 inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand-soft/60 px-3.5 py-1.5 text-sm font-semibold text-brand-ink transition hover:border-brand hover:bg-brand hover:text-white"
+              >
+                <Trophy className="h-4 w-4" aria-hidden="true" />
+                {isRanked(college.ranking) ? `Ranked ${rankText(college.ranking)}` : "See its rankings"}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
           <div>
             <ColumnLabel>{pageText(college, "reviews.category")}</ColumnLabel>
@@ -763,7 +795,7 @@ function Cutoffs({ college }: { college: College }) {
   );
 }
 
-async function Rankings({ college }: { college: College }) {
+async function Rankings({ college, reviewsHref }: { college: College; reviewsHref?: string }) {
   const cfg: RankingsPageConfig = { ...DEFAULT_RANKINGS_PAGE, ...(college.rankingsPage ?? {}) };
   const held = college.allRankings ?? [];
 
@@ -800,9 +832,15 @@ async function Rankings({ college }: { college: College }) {
               <div>
                 <p className="text-base text-ink">{cfg.ratingLabel || "Student rating"}</p>
                 <div className="mt-2 flex items-center gap-3">
-                  <ScoreBadge score={college.rating} size="lg" />
-                  <Stars score={college.rating} className="h-5 w-5" />
+                  <ScoreBadge score={overallScore(college)} size="lg" />
+                  <Stars score={overallScore(college)} className="h-5 w-5" />
                 </div>
+                {reviewsHref && (
+                  <Link href={reviewsHref} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
+                    From {plural(college.reviewCount, "student review")}: read them
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             )}
           </div>
@@ -840,7 +878,7 @@ async function Rankings({ college }: { college: College }) {
 
     compare:
       cfg.showCompare && peers.length > 0 ? (
-        <DetailCard key="compare" title={cfg.compareTitle || `${college.ranking.authority} Rank Among ${college.stream} Peers`}>
+        <DetailCard key="compare" title={cfg.compareTitle || `${college.ranking.authority ? `${college.ranking.authority} ` : ""}Rank Among ${college.stream} Peers`}>
           <p className="mb-5 text-sm text-ink-soft">{cfg.compareDescription || "Longer bars rank higher. Bars are drawn relative to the best-ranked college shown."}</p>
           <RankComparison currentSlug={college.slug} peers={peers.map((row) => ({ slug: row.slug, name: row.name, rank: row.ranking.rank }))} />
         </DetailCard>

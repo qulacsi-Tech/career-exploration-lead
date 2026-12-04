@@ -95,7 +95,7 @@ export default async function CourseDetailPage({
 
   const collegesHref = `/colleges?course=${encodeURIComponent(course.name)}`;
   const stats = [
-    { icon: Clock, label: "Duration", value: course.duration },
+    { icon: Clock, label: "Duration", value: course.duration || "—" },
     { icon: IndianRupee, label: "Average Fees", value: course.averageFees ?? "—" },
     { icon: Landmark, label: "Colleges", value: course.collegeCount.toLocaleString() },
     { icon: Users, label: "Modes", value: course.modes.join(", ") || "—" },
@@ -120,9 +120,11 @@ export default async function CourseDetailPage({
 
       {/* Header card: identity, key facts, actions */}
       <header className="relative mt-4 overflow-hidden rounded-2xl border border-line bg-surface">
-        <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-[11px] font-bold tracking-wide text-white">
-          {course.level}
-        </span>
+        {course.level && (
+          <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-[11px] font-bold tracking-wide text-white">
+            {course.level}
+          </span>
+        )}
         <div className="bg-gradient-to-br from-brand-soft via-bg-alt to-surface p-5 sm:p-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-4 pr-16">
@@ -190,7 +192,7 @@ export default async function CourseDetailPage({
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-6">
           <Section id="about" title={`About ${course.name}`}>
-            <p className="max-w-3xl text-sm leading-relaxed text-ink-soft">{course.about ?? "—"}</p>
+            <p className="max-w-3xl whitespace-pre-line text-sm leading-relaxed text-ink-soft">{course.about ?? "—"}</p>
           </Section>
 
           <Section id="eligibility" title="Eligibility">
@@ -277,8 +279,8 @@ export default async function CourseDetailPage({
             <p className="font-display text-lg font-semibold text-brand-ink">Course at a glance</p>
             <dl className="mt-4 space-y-2.5 text-sm">
               {[
-                ["Level", course.level],
-                ["Duration", course.duration],
+                ["Level", course.level || "—"],
+                ["Duration", course.duration || "—"],
                 ["Average fees", course.averageFees ?? "—"],
                 ["Colleges", course.collegeCount.toLocaleString()],
                 ["Modes", course.modes.join(", ") || "—"],

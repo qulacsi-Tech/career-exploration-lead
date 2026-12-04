@@ -1259,7 +1259,7 @@ export async function deleteLocation(slug: string): Promise<AdminActionResult> {
   return result;
 }
 
-export type UploadResult = { url: string; width: number; height: number } | { error: string };
+export type UploadResult = { url: string; width: number; height: number; /** Smaller than recommended, but kept. */ warning?: string } | { error: string };
 
 /**
  * Uploads a homepage image and returns its stored path. Nothing is saved to the

@@ -7,7 +7,7 @@ import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { CompareButton } from "@/components/colleges/compare-button";
 import { ActionButton } from "@/components/college/college-actions";
 import { plural } from "@/lib/college-rules";
-import { programmeTitle } from "@/lib/college-insights";
+import { programmeTitle, rankText } from "@/lib/college-insights";
 import { collegeKey } from "@/lib/entity-url";
 
 /**
@@ -98,13 +98,13 @@ export function ListingCard({
 
       {/* On a narrow screen the rank is a corner tag; the big block below takes over from @lg. */}
       <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-xs font-bold tracking-wide text-white @lg:hidden">
-        {picked ? `#${picked.rank} ${picked.shortName || picked.name}` : nirf ? `NIRF #${nirf}` : position ? `#${position}` : rank ? `#${rank} ${college.ranking.authority}` : "Unranked"}
+        {picked ? `#${picked.rank} ${picked.shortName || picked.name}` : nirf ? `NIRF #${nirf}` : position ? `#${position}` : rank ? rankText(college.ranking) : "Ranking: N/A"}
       </span>
 
       <div className="flex gap-4 p-5 pl-6 @2xl:gap-5">
         <div
           className="hidden w-[6.25rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-brand-soft to-bg-alt px-2 py-3 text-center @lg:flex"
-          aria-label={picked ? `Ranked ${picked.rank} in ${picked.name}` : position ? `Number ${position} in this list` : rank ? `Ranked ${rank} by ${college.ranking.authority}` : "Not ranked yet"}
+          aria-label={picked ? `Ranked ${picked.rank} in ${picked.name}` : position ? `Number ${position} in this list` : rank ? `Ranked ${rankText(college.ranking)}` : "Ranking not available"}
         >
           {picked ? (
             <>
@@ -128,12 +128,13 @@ export function ListingCard({
               <span className="mt-0.5 bg-gradient-to-b from-brand to-brand-ink bg-clip-text font-display text-5xl font-extrabold leading-none tracking-tight text-transparent transition duration-300 group-hover:scale-110">
                 {rank}
               </span>
-              <span className="mt-1.5 text-[11px] font-bold text-brand">{college.ranking.authority}</span>
+              <span className="mt-1.5 text-[11px] font-bold text-brand">{college.ranking.authority || "Rank"}</span>
             </>
           ) : (
             <>
               <Trophy className="h-6 w-6 text-ink-faint" aria-hidden="true" />
-              <span className="mt-1 text-xs font-semibold leading-tight text-ink-soft">Unranked yet</span>
+              <span className="mt-1 font-display text-2xl font-extrabold leading-none text-ink-faint">N/A</span>
+              <span className="mt-1 text-[11px] font-semibold leading-tight text-ink-soft">Ranking</span>
             </>
           )}
         </div>

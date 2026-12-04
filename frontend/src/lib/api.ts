@@ -2203,7 +2203,7 @@ export async function adminUploadImage(token: string, kind: "hero" | "banner" | 
     body: form,
   });
   const json = (await res.json().catch(() => null)) as
-    | { success: true; data: { url: string; width: number; height: number } }
+    | { success: true; data: { url: string; width: number; height: number; /** Smaller than recommended, but kept (college editor pictures). */ warning?: string } }
     | { success: false; error?: { message?: string } }
     | null;
   if (!res.ok || !json || json.success !== true) {
@@ -3340,7 +3340,18 @@ export async function getNavMenuConfig(menu: NavMenuName = "colleges"): Promise<
 }
 
 /** The five figures on a course's card. Empty means not shown. */
-export type CourseInfo = { duration: string; averageFees: string; examsAccepted: string[]; modes: string[]; eligibility: string; priority: number | null };
+export type CourseInfo = {
+  duration: string;
+  averageFees: string;
+  examsAccepted: string[];
+  modes: string[];
+  eligibility: string;
+  priority: number | null;
+  /** The course page's heading and About section. Left out: unchanged. */
+  fullName?: string;
+  level?: AdminCourse["level"];
+  about?: string;
+};
 
 export async function adminPutCourseInfo(token: string, slug: string, info: CourseInfo) {
   return adminRequest<{ message: string }>(token, "PUT", `/admin/courses/${encodeURIComponent(slug)}/info`, info);

@@ -178,7 +178,7 @@ export default async function CoursesIndexPage({ searchParams }: { searchParams:
 
         <div className="min-w-0 space-y-5">
           {courses.map((c) => (
-            <Reveal key={c.slug} amount={0.12}>
+            <Reveal key={c.slug} amount={0.12} className="relative focus-within:z-20 hover:z-20">
               <CourseCard course={c} activeSpecialisation={specialisation} />
             </Reveal>
           ))}
