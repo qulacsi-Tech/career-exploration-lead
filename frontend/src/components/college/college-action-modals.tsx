@@ -113,6 +113,53 @@ function Field({ id, label, error, hint, children }: { id: string; label: string
   );
 }
 
+const SEP = " · ";
+
+/** "MBA · Finance" → ["MBA", "Finance"]; "Executive MBA" → ["Executive MBA", ""]. */
+function splitProgramme(label: string): [string, string] {
+  const at = label.indexOf(SEP);
+  return at < 0 ? [label, ""] : [label.slice(0, at), label.slice(at + SEP.length)];
+}
+
+/**
+ * The programme for an application or enquiry, picked in two steps: the course first, then (once a course is
+ * chosen, and only if it has any) its specialisation. The value is still one label ("MBA · Finance", or "MBA" with
+ * no specialisation picked), as the lead records it.
+ */
+function ProgrammePicker({ id, programmes, value, onChange, courseLabel = "Course", optional = false, error }: { id: string; programmes: string[]; value: string; onChange: (value: string) => void; courseLabel?: string; optional?: boolean; error?: string }) {
+  const courses: string[] = [];
+  const specs = new Map<string, string[]>();
+  for (const label of programmes) {
+    const [course, spec] = splitProgramme(label);
+    if (!specs.has(course)) {
+      courses.push(course);
+      specs.set(course, []);
+    }
+    if (spec) specs.get(course)!.push(spec);
+  }
+  const [course, spec] = splitProgramme(value);
+  const options = course ? (specs.get(course) ?? []) : [];
+
+  return (
+    <>
+      <Field id={`${id}-course`} label={courseLabel} error={error}>
+        <select id={`${id}-course`} value={courses.includes(course) ? course : ""} onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} className={fieldClass(error)}>
+          <option value="">{optional ? "Not sure yet" : "Select a course"}</option>
+          {courses.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </Field>
+      {options.length > 0 && (
+        <Field id={`${id}-spec`} label="Specialisation">
+          <select id={`${id}-spec`} value={options.includes(spec) ? spec : ""} onChange={(e) => onChange(e.target.value ? `${course}${SEP}${e.target.value}` : course)} className={fieldClass()}>
+            <option value="">Not decided yet</option>
+            {options.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+        </Field>
+      )}
+    </>
+  );
+}
+
 function Done({ message, onClose, note, action }: { message: string; onClose: () => void; note?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center py-6 text-center">
@@ -679,7 +726,8 @@ export function LeadModal({
   user: SessionUser;
   onClose: () => void;
 }) {
-  const [programme, setProgramme] = useState(initialProgramme ?? (kind === "apply" ? (programmes[0] ?? "") : ""));
+  const [programme, setProgramme] = useState(initialProgramme ?? "");
+  const [programmeError, setProgrammeError] = useState<string | undefined>();
   const [bestTime, setBestTime] = useState(BEST_TIMES[0]);
   const [message, setMessage] = useState("");
   const [phone, setPhone] = useState("");
@@ -692,6 +740,7 @@ export function LeadModal({
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (kind === "apply" && programmes.length > 0 && !programme) return setProgrammeError("Choose the course you are applying for.");
     if (!user.phone) {
       const problem = phoneProblem(phone, true);
       setPhoneError(problem ?? undefined);
@@ -735,12 +784,15 @@ export function LeadModal({
           <p className="rounded-lg bg-bg-alt px-3 py-2 text-xs text-ink-soft">Sending as <strong className="text-ink">{user.name}</strong> · {user.email}</p>
 
           {(kind === "apply" || programmes.length > 0) && (
-            <Field id="ld-programme" label={kind === "apply" ? "Programme" : "Interested in (optional)"}>
-              <select id="ld-programme" value={programme} onChange={(e) => setProgramme(e.target.value)} className={fieldClass()}>
-                {kind !== "apply" && <option value="">Not sure yet</option>}
-                {programmes.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
-            </Field>
+            <ProgrammePicker
+              id="ld-programme"
+              programmes={programmes}
+              value={programme}
+              onChange={(v) => { setProgramme(v); setProgrammeError(undefined); }}
+              courseLabel={kind === "apply" ? "Course" : "Interested in (optional)"}
+              optional={kind !== "apply"}
+              error={programmeError}
+            />
           )}
 
           {kind === "callback" && (
@@ -811,17 +863,22 @@ export function GuestApplyModal({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [programme, setProgramme] = useState(initialProgramme ?? programmes[0] ?? "");
-  const [errors, setErrors] = useState<{ name?: string; email?: string; phone?: string }>({});
+  const [programme, setProgramme] = useState(initialProgramme ?? "");
+  const [errors, setErrors] = useState<{ name?: string; email?: string; phone?: string; programme?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [existing, setExisting] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
 
   const check = () => {
-    const next = { name: nameProblem(name) ?? undefined, email: emailProblem(email) ?? undefined, phone: phoneProblem(phone, true) ?? undefined };
+    const next = {
+      name: nameProblem(name) ?? undefined,
+      email: emailProblem(email) ?? undefined,
+      phone: phoneProblem(phone, true) ?? undefined,
+      programme: programmes.length > 0 && !programme ? "Choose the course you are applying for." : undefined,
+    };
     setErrors(next);
-    return !next.name && !next.email && !next.phone;
+    return !next.name && !next.email && !next.phone && !next.programme;
   };
 
   const submit = (e: React.FormEvent) => {
@@ -866,12 +923,9 @@ export function GuestApplyModal({
           <Field id="ga-phone" label="Mobile number" error={errors.phone}>
             <input id="ga-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} maxLength={18} onChange={(e) => { setPhone(mobileDigits(e.target.value)); setErrors((x) => ({ ...x, phone: undefined })); }} placeholder="10-digit mobile number" aria-invalid={!!errors.phone} className={fieldClass(errors.phone)} />
           </Field>
-          <Field id="ga-programme" label="Course">
-            <select id="ga-programme" value={programme} onChange={(e) => setProgramme(e.target.value)} className={fieldClass()}>
-              {programmes.length === 0 && <option value="">Not sure yet</option>}
-              {programmes.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
-          </Field>
+          {programmes.length > 0 && (
+            <ProgrammePicker id="ga-programme" programmes={programmes} value={programme} onChange={(v) => { setProgramme(v); setErrors((x) => ({ ...x, programme: undefined })); }} error={errors.programme} />
+          )}
           {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-sm text-red-800">{error}</p>}
           <SubmitButton busy={pending} label="Apply now" busyLabel="Sending your application…" />
           <p className="text-center text-[11px] leading-snug text-ink-faint">
