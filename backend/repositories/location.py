@@ -54,7 +54,7 @@ class LocationRepository:
             return {}
         from models.college import College
 
-        result = await self.db.execute(select(College).options(selectinload(College.placements)).where(College.slug.in_(slugs), College.status == "published"))
+        result = await self.db.execute(select(College).options(selectinload(College.placements), selectinload(College.courses)).where(College.slug.in_(slugs), College.status == "published"))
         return {c.slug: c for c in result.scalars()}
 
     async def get_by_slug(self, slug: str) -> Optional[Location]:

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.exceptions import NotFoundError
 from models.location import Location
 from repositories.location import LocationRepository
+from services.college import programme_count
 from schemas.location import (
     CourseFeeSchema,
     FeaturedCollegeSchema,
@@ -66,7 +67,7 @@ def _highlight(loc: Location, highlights: dict) -> HighlightCollegeSchema | None
         rank=college.ranking_rank,
         rating=college.rating or None,
         avgPackage=(latest.average_package or "") if latest else "",
-        coursesOffered=college.courses_offered or 0,
+        coursesOffered=programme_count(college),
         city=college.city,
         state=college.state,
         stream=college.stream,

@@ -35,16 +35,12 @@ export function auditCollege(college: College): AuditIssue[] {
   const gap = (tab: string, message: string) => issues.push({ kind: "gap", tab, message });
 
   /* ---- Programmes ---- */
-  if (college.coursesOffered < college.courses.length) {
-    mismatch(
-      "courses",
-      `"Courses offered" is ${college.coursesOffered} but ${college.courses.length} programmes are listed.`,
-    );
-  } else if (college.coursesOffered > college.courses.length) {
-    gap(
-      "courses",
-      `"Courses offered" is ${college.coursesOffered} but only ${college.courses.length} programmes are listed with fees.`,
-    );
+  // "Courses offered" counts courses (MBA once, however many specialisations), so it is checked against course names.
+  const courseNames = new Set(college.courses.map((c) => c.name.trim().toLowerCase()).filter(Boolean)).size;
+  if (college.coursesOffered < courseNames) {
+    mismatch("courses", `"Courses offered" is ${college.coursesOffered} but ${courseNames} courses are courseNames.`);
+  } else if (college.coursesOffered > courseNames) {
+    gap("courses", `"Courses offered" is ${college.coursesOffered} but only ${courseNames} courses are courseNames with fees.`);
   }
 
   /* ---- Fee range against the programme fees ---- */

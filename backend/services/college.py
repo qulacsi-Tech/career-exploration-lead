@@ -39,6 +39,13 @@ def _latest_placement(college: College):
     return max(college.placements or [], key=lambda p: p.year, default=None)
 
 
+def programme_count(college: College) -> int:
+    """How many courses a college offers: MBA with five specialisations is one course, not five. Each course row is a
+    course and specialisation pair, so rows are counted by course name. No rows loaded or stored: the stored count."""
+    names = {(c.name or "").strip().lower() for c in (college.courses or [])} - {""}
+    return len(names) or (college.courses_offered or 0)
+
+
 def _to_list_schema(college: College) -> CollegeListSchema:
     """Map ORM College → CollegeListSchema (camelCase, frontend-compatible)."""
     page_record = college.detail if isinstance(college.detail, dict) else {}
@@ -76,7 +83,7 @@ def _to_list_schema(college: College) -> CollegeListSchema:
         ),
         rating=round(college.rating, 1),
         reviewCount=college.review_count,
-        coursesOffered=college.courses_offered,
+        coursesOffered=programme_count(college),
         feesRange=college.fees_range,
         examsAccepted=college.exams_accepted or [],
         tags=college.tags or [],
