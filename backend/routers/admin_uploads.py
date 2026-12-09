@@ -44,6 +44,12 @@ MIN_SIZE = {
     "article": (800, 360),
     # A picture inside an article. It may be small (a headshot, a diagram).
     "article_figure": (200, 200),
+    # The picture across the top of a story's own page, when it differs from the card's.
+    "article_page": (800, 360),
+    # The square picture or logo at the top of an exam's page, about 96 px across.
+    "exam_page": (200, 200),
+    # The square picture or logo at the top of a course's page.
+    "course_page": (200, 200),
     "logo": (120, 120),
     # The site logo in the header and footer: wide, so a small one would blur.
     "site_logo": (240, 60),
@@ -71,7 +77,7 @@ SOFT_MINIMUM = {"college", "logo", "gallery", "ranking_banner", "award", "facult
 @router.post("", response_model=SuccessResponse[dict], status_code=201)
 async def upload_image(
     _admin: AdminPayload,
-    kind: Literal["hero", "banner", "location", "college", "exam", "practice", "program", "article", "article_figure", "logo", "site_logo", "recruiter_logo", "gallery", "ranking_banner", "award", "faculty_photo", "og", "message"] = Form(...),
+    kind: Literal["hero", "banner", "location", "college", "exam", "practice", "program", "article", "article_figure", "article_page", "exam_page", "course_page", "logo", "site_logo", "recruiter_logo", "gallery", "ranking_banner", "award", "faculty_photo", "og", "message"] = Form(...),
     file: UploadFile = File(...),
 ):
     raw = await file.read(MAX_BYTES + 1)

@@ -26,6 +26,7 @@ import { DeadlineCountdown } from "@/components/exams/deadline-countdown";
 import { ExamTabs, type ExamTab } from "@/components/exams/exam-tabs";
 import { ExamStatsCard } from "@/components/exams/exam-stats-card";
 import { examShortName } from "@/lib/exam-insights";
+import { examLinksFor } from "@/lib/exam-links";
 import { pageTextReader } from "@/lib/exam-page-text";
 import { collegeKey, examHref } from "@/lib/entity-url";
 
@@ -90,6 +91,8 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
     .sort((a, b) => (priority[a.college.slug] ?? 1e6) - (priority[b.college.slug] ?? 1e6) || a.i - b.i)
     .map(({ college }) => college)
     .slice(0, 20);
+  // The exams those colleges accept, each linked to its own page.
+  const examLinks = await examLinksFor([...new Set(accepting.flatMap((college) => college.examsAccepted ?? []))]);
 
   // Cutoff rows from the accepting colleges.
   const cutoffRows = accepting.flatMap((college) =>
@@ -113,9 +116,16 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
       <Section>
         <h2 className={H2}>{text("aboutHeading")}</h2>
         <Kicker>{text("aboutKicker")}</Kicker>
+        {exam.descriptionSections && exam.descriptionSections.length > 0 ? (
+          // Built in the admin with the news section editor: each section laid out by its kind of content.
+          <div className="mt-5 max-w-3xl">
+            <ArticleSections sections={exam.descriptionSections} bare />
+          </div>
+        ) : (
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink first-letter:float-left first-letter:mr-2 first-letter:font-display first-letter:text-5xl first-letter:font-extrabold first-letter:leading-none first-letter:text-brand">
           {exam.description}
         </p>
+        )}
       </Section>
 
       <Section>
@@ -313,7 +323,7 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
           </div>
           <div className="space-y-3">
             {accepting.map((college, i) => (
-              <ExamCollegeCard key={college.slug} college={college} place={i + 1} examShort={shortName} />
+              <ExamCollegeCard key={college.slug} college={college} place={i + 1} examShort={shortName} examLinks={examLinks} />
             ))}
           </div>
         </>
@@ -372,9 +382,9 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
         <div className="bg-gradient-to-br from-brand-soft via-bg-alt to-surface p-5 sm:p-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-4 pr-16 sm:gap-5">
-              {exam.image ? (
+              {exam.pageImage || exam.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={mediaUrl(exam.image)} alt="" className="h-20 w-20 shrink-0 rounded-2xl border border-line bg-white object-cover shadow-sm sm:h-24 sm:w-24" />
+                <img src={mediaUrl(exam.pageImage || exam.image || "")} alt="" className="h-20 w-20 shrink-0 rounded-2xl border border-line bg-white object-cover shadow-sm sm:h-24 sm:w-24" />
               ) : (
                 <span aria-hidden className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl border border-line bg-surface font-display text-2xl font-extrabold text-brand shadow-sm sm:h-24 sm:w-24">
                   {shortName.slice(0, 4)}

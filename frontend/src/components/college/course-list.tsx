@@ -1,5 +1,6 @@
 "use client";
 
+import { ExamNameLink } from "@/components/exam-name-link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Award, ChevronDown, Clock, IndianRupee, Layers, Loader2 } from "lucide-react";
 import { ApplyRowTrigger } from "@/components/college/course-apply";
@@ -48,7 +49,9 @@ function ProgrammeDetails({ course }: { course: Course }) {
         <ul className="mt-3 flex flex-wrap gap-2">
           {course.exams.map((exam) => (
             <li key={exam}>
-              <Chip>{exam}</Chip>
+              <ExamNameLink name={exam} className="rounded-full transition hover:opacity-80">
+                <Chip>{exam}</Chip>
+              </ExamNameLink>
             </li>
           ))}
         </ul>

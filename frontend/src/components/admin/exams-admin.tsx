@@ -15,7 +15,7 @@ import {
   NameSlugFields,
 } from "@/components/admin/admin-fields";
 import { FormDateField } from "@/components/admin/date-field";
-import { ExamContentTab, ExamPracticeTab } from "@/components/admin/exam-extra-tabs";
+import { ExamContentTab, ExamDescriptionField, ExamPracticeTab } from "@/components/admin/exam-extra-tabs";
 import { ExamPriorityButton } from "@/components/admin/exam-priority-modal";
 import { ExamCardTab, ExamCollegePriorityTab, ExamEligibilityTab, ExamPageTextTab } from "@/components/admin/exam-page-tabs";
 
@@ -225,16 +225,7 @@ export function ExamsAdmin({ exams }: { exams: Exam[] }) {
                 options={["Online", "Offline", "Hybrid"]}
               />
               <TextField label="Official site" name="officialSite" type="url" maxLength={300} placeholder="https://" defaultValue={exam.officialSite ?? ""} />
-              <TextAreaField
-                label="Description"
-                name="description"
-                rows={4}
-                defaultValue={exam.description}
-                className="sm:col-span-2 lg:col-span-3"
-                hint="Shown on the exam page and used for the search snippet."
-                required
-                maxLength={4000}
-              />
+              <ExamDescriptionField exam={exam} />
             </FieldGrid>
           ),
         },

@@ -119,6 +119,8 @@ export default async function ExamsIndexPage({
   const status = str("status");
   const sort = SORTS.some((s) => s.key === str("sort")) ? (str("sort") as string) : "recommended";
 
+  // Arrived from a link on an exam name that matches no exam (see exams/go/[name]).
+  const missing = str("missing")?.slice(0, 120);
   const q = str("q")?.slice(0, 100);
   const needle = q?.toLowerCase();
   const exams = sortExams(
@@ -166,6 +168,13 @@ export default async function ExamsIndexPage({
           ...(stream ? [{ label: stream }] : []),
         ]}
       />
+
+      {missing && (
+        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-sm text-amber-900">
+          <span className="font-semibold">Hmm, looks like &ldquo;{missing}&rdquo; isn&rsquo;t available yet.</span>
+          <span>Its page hasn&rsquo;t been added. Browse all the exams below instead.</span>
+        </div>
+      )}
 
       {/* The title, the search and the alerts. The numbers and status counts are in the Deadlines & alerts panel. */}
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-3">

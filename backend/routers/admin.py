@@ -400,6 +400,8 @@ class ExamUpdateBody(BaseModel):
     shortName: Optional[str] = Field(default=None, max_length=100)
     conductingBody: Optional[str] = None
     description: Optional[str] = None
+    # The description built with the news section editor. None leaves it as it is; [] clears it.
+    descriptionSections: Optional[list[ArticleSection]] = Field(default=None, max_length=40)
     registrationCloses: Optional[str] = None
     examDate: Optional[str] = None
     mode: Optional[str] = None
@@ -422,6 +424,8 @@ class ExamUpdateBody(BaseModel):
     # College slug -> place among the colleges listed on the exam's page.
     collegePriority: Optional[dict[str, int]] = None
     image: Optional[str] = Field(default=None, max_length=200)
+    # The picture at the top of the exam's page. Empty: the card photo.
+    pageImage: Optional[str] = Field(default=None, max_length=200)
     statusLabel: Optional[str] = Field(default=None, max_length=40)
     # Place on the exams listing: 1 is first. None or 0: no priority (the usual order).
     listingPriority: Optional[int] = Field(default=None, ge=0, le=999)
@@ -429,7 +433,7 @@ class ExamUpdateBody(BaseModel):
     isArchived: Optional[bool] = None
     model_config = ConfigDict(populate_by_name=True)
 
-    _image = field_validator("image")(_card_photo)
+    _image = field_validator("image", "pageImage")(_card_photo)
     _text = field_validator("pageText")(_page_text)
     _order = field_validator("collegePriority")(_college_priority)
     _seo_check = field_validator("seo")(_seo)
@@ -452,6 +456,7 @@ class ExamCreateBody(BaseModel):
     conductingBody: str = Field(min_length=2, max_length=200)
     level: ExamLevel
     description: str = Field(min_length=1)
+    descriptionSections: Optional[list[ArticleSection]] = Field(default=None, max_length=40)
     mode: Optional[str] = Field(default=None, max_length=50)
     examDate: Optional[str] = Field(default=None, max_length=50)
     registrationCloses: Optional[str] = Field(default=None, max_length=50)
@@ -472,13 +477,15 @@ class ExamCreateBody(BaseModel):
     # College slug -> place among the colleges listed on the exam's page.
     collegePriority: Optional[dict[str, int]] = None
     image: Optional[str] = Field(default=None, max_length=200)
+    # The picture at the top of the exam's page. Empty: the card photo.
+    pageImage: Optional[str] = Field(default=None, max_length=200)
     statusLabel: Optional[str] = Field(default=None, max_length=40)
     # Place on the exams listing: 1 is first. None or 0: no priority (the usual order).
     listingPriority: Optional[int] = Field(default=None, ge=0, le=999)
     seo: Optional[dict[str, str]] = None
     model_config = ConfigDict(populate_by_name=True)
 
-    _image = field_validator("image")(_card_photo)
+    _image = field_validator("image", "pageImage")(_card_photo)
     _text = field_validator("pageText")(_page_text)
     _order = field_validator("collegePriority")(_college_priority)
     _seo_check = field_validator("seo")(_seo)
@@ -553,6 +560,7 @@ async def admin_create_exam(body: ExamCreateBody, _admin: AdminPayload, db: DbSe
         conducting_body=body.conductingBody,
         level=body.level,
         description=body.description,
+        description_sections=[s.model_dump(mode="json") for s in body.descriptionSections or []],
         mode=body.mode,
         exam_date=body.examDate,
         registration_closes=body.registrationCloses,
@@ -569,6 +577,7 @@ async def admin_create_exam(body: ExamCreateBody, _admin: AdminPayload, db: DbSe
         page_text=body.pageText or {},
         college_priority=body.collegePriority or {},
         image=body.image or "",
+        page_image=body.pageImage or "",
         status_label=(body.statusLabel or "").strip(),
         seo=body.seo or {},
         listing_priority=body.listingPriority or None,
@@ -594,6 +603,7 @@ async def admin_update_exam(slug: str, body: ExamUpdateBody, _admin: AdminPayloa
     if body.level is not None:               values["level"] = body.level
     if body.conductingBody is not None:      values["conducting_body"] = body.conductingBody
     if body.description is not None:         values["description"] = body.description
+    if body.descriptionSections is not None: values["description_sections"] = [s.model_dump(mode="json") for s in body.descriptionSections]
     if body.registrationCloses is not None:  values["registration_closes"] = body.registrationCloses
     if body.examDate is not None:            values["exam_date"] = body.examDate
     if body.mode is not None:                values["mode"] = body.mode
@@ -611,6 +621,7 @@ async def admin_update_exam(slug: str, body: ExamUpdateBody, _admin: AdminPayloa
     if body.pageText is not None:            values["page_text"] = body.pageText
     if body.collegePriority is not None:     values["college_priority"] = body.collegePriority
     if body.image is not None:               values["image"] = body.image
+    if body.pageImage is not None:           values["page_image"] = body.pageImage
     if body.statusLabel is not None:         values["status_label"] = body.statusLabel.strip()
     if body.seo is not None:                 values["seo"] = body.seo
     if body.isArchived is not None:          values["archived"] = body.isArchived
@@ -666,10 +677,12 @@ class ArticleCreateBody(BaseModel):
     isPublished: bool = True
     relatedCollegeSlugs: list[str] = Field(default_factory=list, max_length=20)
     image: Optional[str] = Field(default=None, max_length=200)
+    # The picture on the story's own page. Empty: the card picture.
+    detailImage: Optional[str] = Field(default=None, max_length=200)
     sections: list[ArticleSection] = Field(default_factory=list, max_length=30)
     model_config = ConfigDict(populate_by_name=True)
 
-    _image = field_validator("image")(_card_photo)
+    _image = field_validator("image", "detailImage")(_card_photo)
 
 
 class ArticleUpdateBody(BaseModel):
@@ -683,10 +696,11 @@ class ArticleUpdateBody(BaseModel):
     publishedAt: Optional[str] = None   # "YYYY-MM-DD"
     relatedCollegeSlugs: Optional[list[str]] = Field(default=None, max_length=20)
     image: Optional[str] = Field(default=None, max_length=200)
+    detailImage: Optional[str] = Field(default=None, max_length=200)
     sections: Optional[list[ArticleSection]] = Field(default=None, max_length=30)
     model_config = ConfigDict(populate_by_name=True)
 
-    _image = field_validator("image")(_card_photo)
+    _image = field_validator("image", "detailImage")(_card_photo)
 
 
 @router.post("/articles", response_model=SuccessResponse[MessageResponse], status_code=201)
@@ -718,6 +732,7 @@ async def admin_create_article(body: ArticleCreateBody, _admin: AdminPayload, db
         is_published=body.isPublished,
         related_college_slugs=",".join(body.relatedCollegeSlugs),
         image=body.image or "",
+        detail_image=body.detailImage or "",
         sections=[sec.model_dump() for sec in body.sections],
     )
     db.add(article)
@@ -746,6 +761,7 @@ async def admin_update_article(slug: str, body: ArticleUpdateBody, _admin: Admin
             raise ValidationError("publishedAt: use a date.")
     if body.relatedCollegeSlugs is not None: values["related_college_slugs"] = ",".join(body.relatedCollegeSlugs)
     if body.image is not None:       values["image"] = body.image
+    if body.detailImage is not None: values["detail_image"] = body.detailImage
     if body.sections is not None:    values["sections"] = [sec.model_dump() for sec in body.sections]
 
     if not values:

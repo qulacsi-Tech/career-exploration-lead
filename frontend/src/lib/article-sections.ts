@@ -188,3 +188,50 @@ export function boldPieces(text: string): { text: string; bold: boolean }[] {
     .filter((piece) => piece !== "")
     .map((piece) => (piece.startsWith("**") && piece.endsWith("**") && piece.length > 4 ? { text: piece.slice(2, -2), bold: true } : { text: piece, bold: false }));
 }
+
+/**
+ * The words of some sections as one plain line, `**bold**` marks removed: the text an exam's cards, search snippet
+ * and meta tags use when its description is built with the section editor. Pictures add nothing. Cut at a word
+ * boundary near `max` characters.
+ */
+export function plainTextOf(sections: ArticleSection[], max = 1000): string {
+  const parts: string[] = [];
+  for (const section of sections) {
+    for (const block of section.blocks) {
+      switch (block.type) {
+        case "paragraph":
+          parts.push(block.text);
+          break;
+        case "list":
+          parts.push(block.items.join("; "));
+          break;
+        case "steps":
+          parts.push(block.items.map((i) => [i.title, i.text].filter(Boolean).join(": ")).join("; "));
+          break;
+        case "facts":
+          parts.push(block.items.map((i) => `${i.label}: ${i.value}`).join("; "));
+          break;
+        case "note":
+          parts.push([block.title, block.text].filter(Boolean).join(": "));
+          break;
+        case "quote":
+          parts.push(block.text);
+          break;
+        case "table":
+          parts.push(block.rows.map((r) => r.filter(Boolean).join(", ")).join("; "));
+          break;
+        case "image":
+          break;
+      }
+    }
+  }
+  const text = parts
+    .join(" ")
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:]+$/, "")}…`;
+}

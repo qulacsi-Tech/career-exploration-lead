@@ -458,6 +458,7 @@ async def admin_get_articles(_admin: AdminPayload, db: DbSession):
                 "category": a.category or "",
                 "readMinutes": a.read_minutes or 5,
                 "image": a.image or "",
+                "detailImage": a.detail_image or "",
                 "publishedAt": a.published_at.isoformat(),
                 "isPublished": bool(a.is_published),
                 "relatedCollegeSlugs": [s for s in (a.related_college_slugs or "").split(",") if s],

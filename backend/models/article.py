@@ -24,6 +24,8 @@ class Article(Base):
     related_college_slugs = Column(Text, nullable=True, default="")
     # Picture: /images/... (shipped) or /api/uploads/... (uploaded in the admin). Empty: none.
     image = Column(String(200), nullable=False, default="", server_default="")
+    # The picture across the top of the story's own page. Empty: the page uses `image`, the card's picture.
+    detail_image = Column(String(200), nullable=False, default="", server_default="")
     # The article page, as sections of blocks (see schemas/article.py). Empty: the page shows `body`.
     sections = Column(JSONB, nullable=False, default=list, server_default="[]")
     published_at = Column(Date, nullable=False, index=True)

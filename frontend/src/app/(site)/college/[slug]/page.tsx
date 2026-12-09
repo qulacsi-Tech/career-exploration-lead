@@ -20,6 +20,9 @@ import {
   ScoreRow,
 } from "@/components/college/detail-ui";
 import { Chip } from "@/components/ui/chip";
+import { ExamNameLink } from "@/components/exam-name-link";
+import { examLinksFor } from "@/lib/exam-links";
+import { examNameHref } from "@/lib/exam-name-href";
 import {
   faqsOf,
   isRealPackage,
@@ -81,6 +84,8 @@ export default async function CollegeOverviewPage({
   const { slug: key } = await params;
 
   const college: CollegeDetail = await resolveByKey(key, getCollege, collegeHref);
+  // Each accepted exam's chip opens that exam's page, when the exam has one.
+  const examLinks = await examLinksFor([...(college.examsAccepted ?? []), ...(college.cutoffs ?? []).map((c) => c.exam)]);
   const slug = college.slug;
 
   // college-insights helpers accept the same College shape (structural compat)
@@ -305,8 +310,10 @@ export default async function CollegeOverviewPage({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="mr-1 text-sm font-semibold text-ink">Exams accepted</span>
-                {(college.examsAccepted ?? []).map((exam) => (
-                  <Chip key={exam}>{exam}</Chip>
+{(college.examsAccepted ?? []).map((exam) => (
+                  <ExamNameLink key={exam} name={exam} known={examLinks} className="rounded-full transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-brand">
+                    <Chip>{exam}</Chip>
+                  </ExamNameLink>
                 ))}
               </div>
               <CardLink href={href("courses")}>All courses &amp; fees</CardLink>
@@ -452,6 +459,8 @@ export default async function CollegeOverviewPage({
               const percent = percentOf(cutoff.score);
               return {
                 label: cutoffLabel(cutoff),
+                // The row opens the exam's page.
+                href: examNameHref(cutoff.exam, examLinks),
                 display: cutoff.score,
                 fraction: percent === null ? null : percent / 100,
               };

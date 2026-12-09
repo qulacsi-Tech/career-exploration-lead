@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
   Bell,
   Bookmark,
   HelpCircle,
@@ -23,7 +22,6 @@ const GROUPS: Tab[][] = [
   [
     { href: "/account", label: "Profile", icon: UserRound },
     { href: "/account/saved", label: "Saved", icon: Bookmark },
-    { href: "/account/activity", label: "Activity", icon: Activity },
   ],
   [
     { href: "/account/messages", label: "Messages", icon: Mail },

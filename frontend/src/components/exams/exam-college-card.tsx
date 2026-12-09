@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExamNameLink } from "@/components/exam-name-link";
 import { ArrowRight, Download, MapPin, Star, Trophy } from "lucide-react";
 import type { College } from "@/lib/api";
 import { mediaUrl } from "@/lib/media";
@@ -21,7 +22,18 @@ const SHORTCUTS = [
  * facts (courses, fees, average and highest package, exams), small Compare and Brochure buttons, and shortcuts.
  * `place` is the college's position in the tab's list, shown as a small number before the name.
  */
-export function ExamCollegeCard({ college, place, examShort }: { college: College; place: number; examShort?: string }) {
+export function ExamCollegeCard({
+  college,
+  place,
+  examShort,
+  examLinks = {},
+}: {
+  college: College;
+  place: number;
+  examShort?: string;
+  /** Exam name -> its page, so each exam the college accepts opens its own page. */
+  examLinks?: Record<string, string>;
+}) {
   const href = `/college/${collegeKey(college)}`;
   const rankings = college.allRankings ?? [];
   const best = rankings[0] ?? (college.ranking?.rank ? { name: college.ranking.authority, rank: college.ranking.rank, shortName: college.ranking.authority } : undefined);
@@ -94,7 +106,14 @@ export function ExamCollegeCard({ college, place, examShort }: { college: Colleg
             <div key={f.label} className="min-w-0">
               <dt className="truncate text-[11px] font-semibold text-ink-faint">{f.label}</dt>
               <dd title={f.title ?? f.value} className={`truncate text-sm font-bold ${f.strong ? "text-brand" : "text-ink"}`}>
-                {f.value}
+                {f.label === "Exams accepted" && ordered.length > 0
+                  ? ordered.map((exam, i) => (
+                      <span key={exam}>
+                        {i > 0 && ", "}
+                        <ExamNameLink name={exam} known={examLinks} className="text-brand-ink underline-offset-2 hover:text-brand hover:underline" />
+                      </span>
+                    ))
+                  : f.value}
               </dd>
             </div>
           ))}

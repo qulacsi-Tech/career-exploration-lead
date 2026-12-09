@@ -261,6 +261,8 @@ export type Exam = {
   eligibility?: string;
   syllabus?: string;
   faqs?: ExamFaq[];
+  /** The description built in the admin with the news section editor. Empty or absent: the page shows `description`. */
+  descriptionSections?: import("@/lib/article-sections").ArticleSection[];
   /** Extra page content built in the admin with the same section editor as news. Empty or absent: none. */
   contentSections?: import("@/lib/article-sections").ArticleSection[];
   /** The page's headings and short lines set in the admin, by key (lib/exam-page-text). Missing: the usual wording. */
@@ -269,6 +271,8 @@ export type Exam = {
   collegePriority?: Record<string, number>;
   /** Card photo: /images/... or /api/uploads/... Empty: no photo. */
   image?: string;
+  /** The picture at the top of the exam's own page. Empty or absent: the page uses `image`. */
+  pageImage?: string;
   /** The badge on the card: Upcoming, Live, Expired or any words. Empty or absent: no badge. */
   statusLabel?: string;
   /** SEO set in the admin: metaTitle, canonical, metaDescription, ogImage, schemaType, robots. Empty or absent: site defaults. */
@@ -358,6 +362,8 @@ export type HomeLocation = Location & {
 export type Article = {
   /** The article's picture: /images/... or /api/uploads/... Empty or absent: none. */
   image?: string;
+  /** The picture at the top of the story's own page. Empty or absent: the page uses `image`. */
+  detailImage?: string;
   slug: string;
   /** The number at the start of its address: /articles/<publicId>-<slug>. */
   publicId?: number;
@@ -1318,6 +1324,8 @@ export type CourseCatalogue = {
   examsAccepted: string[];
   collegeCount: number;
   about?: string;
+  /** The picture at the top of the course's page. Empty or absent: the usual icon. */
+  image?: string;
   /** Set in the admin: 1 first. */
   priority?: number | null;
   // Detail only
@@ -1745,6 +1753,8 @@ export type AdminCourse = {
   /** What the site shows: the typed figure, or the live count when none is typed. */
   shownCount: number;
   about: string | null;
+  /** The picture at the top of the course's page. Empty or absent: the usual icon. */
+  image?: string;
   /** 1 is shown first in the Courses list and menu. Null: after those that have one. */
   priority?: number | null;
   isPublished: boolean;
@@ -2895,8 +2905,10 @@ export type AdminArticle = {
   publishedAt: string;
   isPublished: boolean;
   relatedCollegeSlugs: string[];
-  /** /images/... or /api/uploads/... Empty: no picture. */
+  /** /images/... or /api/uploads/... Empty: no picture. On the card in listings (and on the page, if detailImage is empty). */
   image: string;
+  /** The picture at the top of the story's own page. Empty: the card picture. */
+  detailImage: string;
 };
 
 /** What the article form sends. The slug is made from the title when an article is created. */
@@ -3351,6 +3363,8 @@ export type CourseInfo = {
   fullName?: string;
   level?: AdminCourse["level"];
   about?: string;
+  /** The picture at the top of the course's page. Left out: unchanged; empty: removed. */
+  image?: string;
 };
 
 export async function adminPutCourseInfo(token: string, slug: string, info: CourseInfo) {

@@ -68,6 +68,7 @@ def _to_list_schema(c: CourseCatalogue, counts: "CollegeCounts", specialisations
         examsAccepted=c.exams_accepted or [],
         collegeCount=counts.course(c.name, c.college_count),
         about=c.about,
+        image=c.image or "",
         priority=c.priority,
         specialisations=[_spec_schema(s, counts) for s in (specialisations or [])],
     )

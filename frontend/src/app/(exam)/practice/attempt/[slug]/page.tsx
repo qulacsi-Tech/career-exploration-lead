@@ -71,7 +71,7 @@ export default async function AttemptPage({
         <h1 className="font-display text-2xl font-bold text-ink">No attempts left</h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
           {test.title} allows {status.allowed} {status.allowed === 1 ? "attempt" : "attempts"} for each student, and you have used {status.used === 1 ? "it" : "them all"}.
-          Your scores are kept under My account, Activity.
+          Your scores are kept in your account.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href="/account/activity" className="rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark">See my scores</Link>

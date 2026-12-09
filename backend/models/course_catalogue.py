@@ -31,6 +31,8 @@ class CourseCatalogue(Base):
     # 1 is shown first in the Courses list and menu; empty comes after those that have one.
     priority = Column(Integer, nullable=True, index=True)
     about = Column(Text, nullable=True)
+    # The square picture or logo at the top of the course's page: /images/... or /api/uploads/... Empty: the usual icon.
+    image = Column(String(200), nullable=False, default="", server_default="")
     is_published = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())

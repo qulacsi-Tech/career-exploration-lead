@@ -29,6 +29,8 @@ class CourseCatalogueListSchema(BaseModel):
     examsAccepted: List[str]
     collegeCount: int
     about: Optional[str] = None
+    # The picture at the top of the course's page. Empty: the usual icon.
+    image: str = ""
     # Set in the admin: 1 is shown first. None when the course has none.
     priority: Optional[int] = None
     # The branches offered under it (Finance, Marketing...), with the colleges offering each.

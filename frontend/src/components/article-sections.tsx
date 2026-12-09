@@ -205,23 +205,29 @@ function Block({ block }: { block: ArticleBlock }) {
 export function ArticleSections({
   sections,
   after,
+  bare = false,
 }: {
   sections: ArticleSection[];
   /** What goes after the n-th section (1-based): the banners and ads set in the admin. */
   after?: (n: number) => ReactNode;
+  /** Sections without their own card, headings one level down: for sections inside a card that has its heading. */
+  bare?: boolean;
 }) {
+  const Heading = bare ? "h3" : "h2";
   return (
-    <div className="mt-8 max-w-3xl space-y-6">
+    <div className={bare ? "space-y-8" : "mt-8 max-w-3xl space-y-6"}>
       {sections.map((section, i) => (
         <Fragment key={i}>
         <section
           id={sectionAnchor(section.heading, i)}
-          className="scroll-mt-28 rounded-2xl border border-line bg-surface p-5 sm:p-7"
+          className={bare ? "scroll-mt-28" : "scroll-mt-28 rounded-2xl border border-line bg-surface p-5 sm:p-7"}
         >
           {section.heading && (
-            <h2 className="relative pl-4 font-display text-xl font-bold text-ink before:absolute before:bottom-1 before:left-0 before:top-1 before:w-1.5 before:rounded-full before:bg-brand">
+            <Heading
+              className={`relative pl-4 font-display font-bold text-ink before:absolute before:bottom-1 before:left-0 before:top-1 before:w-1.5 before:rounded-full before:bg-brand ${bare ? "text-lg" : "text-xl"}`}
+            >
               {section.heading}
-            </h2>
+            </Heading>
           )}
           <div className={`space-y-5 ${section.heading ? "mt-5" : ""}`}>
             {rowsOf(section.blocks).map((row, j) =>

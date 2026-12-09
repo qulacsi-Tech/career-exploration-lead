@@ -140,6 +140,7 @@ def _course_out(c: CourseCatalogue, counts: CollegeCounts) -> dict:
         # What the site shows: the typed figure if there is one, else the live count.
         "shownCount": counts.course(c.name, c.college_count),
         "about": c.about,
+        "image": c.image or "",
         "priority": c.priority,
         "isPublished": c.is_published,
     }
@@ -453,7 +454,19 @@ class CourseInfoBody(BaseModel):
     fullName: Optional[str] = Field(default=None, max_length=500)
     level: Optional[Literal["UG", "PG", "Diploma", "Doctorate", ""]] = None
     about: Optional[str] = Field(default=None, max_length=4000)
+    # The picture at the top of the course's page. Left out: unchanged; empty: removed.
+    image: Optional[str] = Field(default=None, max_length=200)
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("image")
+    @classmethod
+    def _image(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return value
+        value = value.strip()
+        if value and (not (value.startswith("/api/uploads/") or value.startswith("/images/")) or ".." in value):
+            raise ValueError("must be an image uploaded through the admin")
+        return value
 
     @field_validator("duration")
     @classmethod
@@ -494,6 +507,8 @@ async def admin_set_course_info(slug: str, _admin: AdminPayload, db: DbSession, 
         course.level = data.level
     if data.about is not None:
         course.about = data.about.strip() or None
+    if data.image is not None:
+        course.image = data.image
 
     course.priority = data.priority
     course.duration = data.duration

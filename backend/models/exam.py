@@ -25,6 +25,9 @@ class Exam(Base):
     conducting_body = Column(String(200), nullable=False)
     level = Column(Enum(ExamLevel, values_callable=lambda e: [m.value for m in e]), nullable=False, index=True)
     description = Column(Text, nullable=False)
+    # The description built with the news section editor: [{"heading", "blocks": [...]}]. Empty: the page shows
+    # `description`. When set, `description` holds its plain text (cards, search snippet, meta tags).
+    description_sections = Column(JSONB, nullable=False, default=list, server_default="[]")
     registration_closes = Column(String(50), nullable=True)
     exam_date = Column(String(50), nullable=True)
     stream = Column(String(100), nullable=True, index=True)
@@ -48,6 +51,8 @@ class Exam(Base):
     college_priority = Column(JSONB, nullable=False, default=dict, server_default="{}")
     # Card photo: /images/... (shipped) or /api/uploads/... (uploaded in the admin).
     image = Column(String(200), nullable=False, default="", server_default="")
+    # The picture at the top of the exam's own page. Empty: the page uses `image`, the card's photo.
+    page_image = Column(String(200), nullable=False, default="", server_default="")
     # The badge on the exam's card: Upcoming, Live, Expired or any words. Empty: no badge.
     status_label = Column(String(40), nullable=False, default="", server_default="")
     # Place on the exams listing set in the admin: 1 is first. Null: the usual order (soonest exam first).

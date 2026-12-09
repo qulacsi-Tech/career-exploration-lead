@@ -114,7 +114,11 @@ export const compareRows: CompareRow[] = [
   {
     key: "courses",
     label: "Courses offered",
-    value: (c) => `${c.coursesOffered} · ${c.courses.map((course) => course.name).join(", ")}`,
+    // One row per course and specialisation: each course name once (MBA, not MBA, MBA, MBA), and the count of those.
+    value: (c) => {
+      const names = [...new Map(c.courses.map((course) => [course.name.trim().toLowerCase(), course.name.trim()])).values()].filter(Boolean);
+      return names.length ? `${names.length} · ${names.join(", ")}` : "—";
+    },
   },
   {
     key: "exams",

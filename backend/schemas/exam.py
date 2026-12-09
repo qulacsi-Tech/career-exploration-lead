@@ -19,6 +19,8 @@ class ExamSchema(BaseModel):
     conductingBody: str
     level: str
     description: str
+    # The description as sections of blocks (same as a news article). Empty: show `description` as a paragraph.
+    descriptionSections: List[ArticleSection] = []
     registrationCloses: Optional[str] = None
     examDate: Optional[str] = None
     # Extended detail fields
@@ -42,6 +44,8 @@ class ExamSchema(BaseModel):
     collegePriority: Dict[str, int] = {}
     # Card photo. Empty: the card shows no photo.
     image: str = ""
+    # The picture at the top of the exam's own page. Empty: the page uses `image`.
+    pageImage: str = ""
     # The badge on the card: Upcoming, Live, Expired or any words. Empty: no badge.
     statusLabel: str = ""
     # Place on the exams listing: 1 is first. None: the usual order.

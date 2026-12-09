@@ -5,7 +5,7 @@ import type { Exam } from "@/lib/api";
 import { ArticleSectionsEditor } from "@/components/admin/article-sections-editor";
 import { PracticeTestEditor } from "@/components/admin/practice-test-editor";
 import { PracticeTestsTab } from "@/components/admin/practice-tests-tab";
-import type { ArticleSection } from "@/lib/article-sections";
+import { cleanSections, plainTextOf, sectionsFromBody, type ArticleSection } from "@/lib/article-sections";
 
 /** The saved sections of an exam. After a save the edit form holds them as the JSON text it posted, so both are read. */
 function sectionsOf(value: unknown): ArticleSection[] {
@@ -27,6 +27,42 @@ function sectionsOf(value: unknown): ArticleSection[] {
 const noEnterSubmit = (e: React.KeyboardEvent) => {
   if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") e.preventDefault();
 };
+
+/**
+ * The Description on the Basic details tab: the same section editor as a news article, so the description can have
+ * headings, text, points, tables, steps, key facts, notes, quotes and pictures. An exam described before this opens
+ * with its old text as paragraphs. Its plain text goes along as `description`, for cards, search and meta tags.
+ */
+export function ExamDescriptionField({ exam }: { exam: Exam }) {
+  const [sections, setSections] = useState<ArticleSection[]>(() => {
+    const saved = sectionsOf(exam.descriptionSections);
+    return saved.length ? saved : sectionsFromBody(exam.description ?? "");
+  });
+  const summary = plainTextOf(cleanSections(sections));
+  return (
+    <div className="space-y-2 sm:col-span-2 lg:col-span-3" onKeyDown={noEnterSubmit}>
+      <p className="text-sm font-semibold text-ink">
+        Description <span className="text-brand">*</span>
+      </p>
+      <p className="text-xs text-ink-faint">
+        Shown in the About part of the exam page, each section laid out by its kind. Its words, from the top, are the
+        text on the exam&rsquo;s card and in search results.
+      </p>
+      <input type="hidden" name="descriptionSections" value={JSON.stringify(sections)} />
+      <input type="hidden" name="description" value={summary} />
+      <ArticleSectionsEditor sections={sections} onChange={setSections} />
+      <p className="text-xs text-ink-faint">
+        {summary ? (
+          <>
+            <span className="font-semibold">Card and search text:</span> {summary.length > 220 ? `${summary.slice(0, 220)}…` : summary}
+          </>
+        ) : (
+          "Add some text (a paragraph, points, a note…): the card and search results need words, not only a picture."
+        )}
+      </p>
+    </div>
+  );
+}
 
 /**
  * The "Page content" tab of an exam's Edit form: the same section editor as a news article. Add a section, give it a

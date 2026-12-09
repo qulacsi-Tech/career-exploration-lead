@@ -1,5 +1,6 @@
 "use client";
 
+import { ExamNameLink } from "@/components/exam-name-link";
 import { motion, useReducedMotion } from "framer-motion";
 import { RevealGroup, RevealItem } from "@/components/college/reveal";
 import { CountUp } from "@/components/college/reveal";
@@ -127,7 +128,7 @@ export function CutoffCards({ cutoffs }: { cutoffs: CutoffItem[] }) {
 
               <div className="relative">
                 <p className="text-[11px] font-bold text-brand">
-                  {cutoff.exam}
+                  <ExamNameLink name={cutoff.exam} className="hover:underline" />
                 </p>
                 {/* The programme it is for, set apart: this is what tells two cards of the same exam apart. */}
                 {[cutoff.course, cutoff.specialisation].some((x) => x?.trim()) && (

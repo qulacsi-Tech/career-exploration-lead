@@ -1,5 +1,6 @@
 "use client";
 
+import { ExamNameLink } from "@/components/exam-name-link";
 import { useState, type ReactNode } from "react";
 import { BookOpenCheck, Check, ChevronDown, ClipboardList, Clock, Phone, Search, Target } from "lucide-react";
 import { TAB_ICONS } from "@/lib/tab-icons";
@@ -27,6 +28,7 @@ export function AdmissionOverview({
   courses,
   words,
   exams,
+  examLinks = {},
   cutoffs,
   children,
 }: {
@@ -37,6 +39,8 @@ export function AdmissionOverview({
   courses: AdmissionCourse[];
   words: number;
   exams: string[];
+  /** Exam name -> its page. A name not here is shown without a link. */
+  examLinks?: Record<string, string>;
   cutoffs: Cutoff[];
   /** What goes under the course cards: the cut-off snapshot. */
   children?: ReactNode;
@@ -181,8 +185,8 @@ export function AdmissionOverview({
               <p className="mb-2 text-xs font-semibold text-ink">Exams accepted</p>
               <ul className="flex flex-wrap gap-1.5">
                 {exams.map((e) => (
-                  <li key={e} className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink">
-                    {e}
+                  <li key={e}>
+                    <ExamNameLink name={e} known={examLinks} className="block rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink transition hover:bg-brand hover:text-white" />
                   </li>
                 ))}
               </ul>
@@ -222,7 +226,7 @@ export function AdmissionOverview({
               {cutoffs.slice(0, 3).map((c, i) => (
                 <li key={i} className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate text-ink-soft">
-                    {c.exam} · {c.category}
+                    <ExamNameLink name={c.exam} known={examLinks} className="font-semibold text-brand-ink hover:text-brand hover:underline" /> · {c.category}
                   </span>
                   <span className="shrink-0 font-display font-bold text-ink">{c.score}</span>
                 </li>
