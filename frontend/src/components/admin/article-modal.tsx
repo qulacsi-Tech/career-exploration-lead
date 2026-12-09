@@ -89,8 +89,8 @@ export function ArticleModal({
 
   const [draft, setDraft] = useState<ArticleInput>(() =>
     article
-      ? { title: article.title, excerpt: article.excerpt, body: article.body, sections: article.sections?.length ? article.sections : sectionsFromBody(article.body), author: article.author, category: article.category, readMinutes: article.readMinutes, publishedAt: article.publishedAt, isPublished: article.isPublished, relatedCollegeSlugs: article.relatedCollegeSlugs, image: article.image }
-      : { title: "", excerpt: "", body: "", sections: [], author: "Editorial Desk", category: "", readMinutes: 5, publishedAt: today(), isPublished: true, relatedCollegeSlugs: forCollege ? [forCollege] : [], image: "" }
+      ? { title: article.title, excerpt: article.excerpt, body: article.body, sections: article.sections?.length ? article.sections : sectionsFromBody(article.body), author: article.author, category: article.category, readMinutes: article.readMinutes, publishedAt: article.publishedAt, isPublished: article.isPublished, relatedCollegeSlugs: article.relatedCollegeSlugs, image: article.image, detailImage: article.detailImage ?? "" }
+      : { title: "", excerpt: "", body: "", sections: [], author: "Editorial Desk", category: "", readMinutes: 5, publishedAt: today(), isPublished: true, relatedCollegeSlugs: forCollege ? [forCollege] : [], image: "", detailImage: "" }
   );
   const [pin, setPin] = useState(wasPinned);
   const [error, setError] = useState<string | null>(null);
@@ -153,9 +153,20 @@ export function ArticleModal({
 
         <div className="space-y-5">
           <div className="rounded-xl border border-line bg-surface p-4">
-            <h3 className="font-display text-sm font-semibold text-ink">Picture</h3>
+            <h3 className="font-display text-sm font-semibold text-ink">Pictures</h3>
+            <p className="mt-1 text-xs text-ink-faint">The card picture is for the News page and homepage lists; the story page can have its own.</p>
             <div className="mt-4">
+              <p className="mb-2 text-xs font-semibold text-ink">Card picture (listings)</p>
               <ImageUploadField kind="article" value={draft.image} onChange={(v) => set("image", v)} fallbackNote="No picture. The article is shown without one." />
+            </div>
+            <div className="mt-6 border-t border-line-soft pt-4">
+              <p className="mb-2 text-xs font-semibold text-ink">Story page picture</p>
+              <ImageUploadField
+                kind="article_page"
+                value={draft.detailImage}
+                onChange={(v) => set("detailImage", v)}
+                fallbackNote={draft.image ? "Empty: the story page uses the card picture." : "No picture. The story page is shown without one."}
+              />
             </div>
           </div>
           <div className="rounded-xl border border-line bg-surface p-4">

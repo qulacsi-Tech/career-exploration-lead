@@ -116,6 +116,8 @@ class ArticleListSchema(BaseModel):
     readMinutes: Optional[int] = 5
     # The article's picture. Empty: none.
     image: str = ""
+    # The picture at the top of the story's own page. Empty: the page uses `image`.
+    detailImage: str = ""
     # The colleges it is about, so a college's News tab can list the articles written for it.
     relatedCollegeSlugs: List[str] = []
 

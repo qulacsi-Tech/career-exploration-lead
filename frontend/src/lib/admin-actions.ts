@@ -186,7 +186,7 @@ import {
 } from "@/lib/api";
 import { requireAdminToken } from "@/lib/admin-session";
 import { DEFAULT_HOME_COPY, type HomeCopy } from "@/lib/home-copy";
-import { cleanSections, type ArticleSection } from "@/lib/article-sections";
+import { cleanSections, plainTextOf, type ArticleSection } from "@/lib/article-sections";
 
 /**
  * Admin writes, run as Server Actions so the session token stays on the server.
@@ -354,6 +354,21 @@ export async function saveExam(slug: string, form: FormData): Promise<AdminActio
   }
   const seo = seoFrom(form);
   if (seo) payload.seo = seo;
+  // The description built with the section editor; its plain text is the `description` cards and search use.
+  const rawDescription = form.get("descriptionSections");
+  if (typeof rawDescription === "string" && rawDescription !== "") {
+    try {
+      const cleaned = cleanSections(JSON.parse(rawDescription) as ArticleSection[]);
+      const empty = cleaned.find((section) => section.heading && section.blocks.length === 0);
+      if (empty) return { error: `The description section “${empty.heading}” has a heading but no content. Add something under it, or remove the section.` };
+      const summary = plainTextOf(cleaned);
+      if (!summary) return { error: "The description needs some text (a paragraph, points, a note…), not only pictures or headings." };
+      payload.descriptionSections = cleaned;
+      payload.description = summary;
+    } catch {
+      return { error: "The description could not be read. Reload the page and try again." };
+    }
+  }
   // The page content built with the section editor travels as one JSON field; blank blocks are dropped.
   const rawSections = form.get("contentSections");
   if (typeof rawSections === "string" && rawSections !== "") {
@@ -376,7 +391,7 @@ export async function saveExam(slug: string, form: FormData): Promise<AdminActio
     else payload.listingPriority = Number(raw);
   }
   // Fields that may be emptied on purpose (an empty eligibility hides its tab), so they are sent even when blank.
-  for (const key of ["eligibility", "stream", "statusLabel", "image"] as const) {
+  for (const key of ["eligibility", "stream", "statusLabel", "image", "pageImage"] as const) {
     const value = form.get(key);
     if (typeof value === "string") payload[key] = value.trim();
   }
@@ -1512,6 +1527,7 @@ function articleBody(input: ArticleInput) {
     isPublished: input.isPublished,
     relatedCollegeSlugs: input.relatedCollegeSlugs,
     image: input.image,
+    detailImage: input.detailImage,
   };
 }
 

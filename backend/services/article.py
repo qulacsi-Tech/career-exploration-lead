@@ -36,6 +36,7 @@ def _to_list_schema(article: Article) -> ArticleListSchema:
         category=article.category,
         readMinutes=article.read_minutes or 5,
         image=article.image or "",
+        detailImage=article.detail_image or "",
         relatedCollegeSlugs=_related_slugs(article),
     )
 
@@ -51,6 +52,7 @@ def _to_detail_schema(article: Article) -> ArticleDetailSchema:
         category=article.category,
         readMinutes=article.read_minutes or 5,
         image=article.image or "",
+        detailImage=article.detail_image or "",
         body=article.body,
         sections=article.sections or [],
         relatedCollegeSlugs=_related_slugs(article),

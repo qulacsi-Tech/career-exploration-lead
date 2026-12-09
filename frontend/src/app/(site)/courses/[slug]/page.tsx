@@ -7,6 +7,7 @@ import { ListingCard } from "@/components/colleges/listing-card";
 import { ApiError, getColleges, getCourse, getCourseSlugs, getCourses, getExams } from "@/lib/api";
 import { ActionButton } from "@/components/college/college-actions";
 import { examKey } from "@/lib/entity-url";
+import { mediaUrl } from "@/lib/media";
 import { EligibilityList } from "@/components/eligibility-list";
 
 export async function generateStaticParams() {
@@ -128,12 +129,17 @@ export default async function CourseDetailPage({
         <div className="bg-gradient-to-br from-brand-soft via-bg-alt to-surface p-5 sm:p-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-4 pr-16">
-              <span
-                aria-hidden
-                className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-line bg-surface text-brand shadow-sm"
-              >
-                <GraduationCap className="h-8 w-8" />
-              </span>
+              {course.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={mediaUrl(course.image)} alt="" className="h-16 w-16 shrink-0 rounded-2xl border border-line bg-white object-cover shadow-sm sm:h-20 sm:w-20" />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-line bg-surface text-brand shadow-sm"
+                >
+                  <GraduationCap className="h-8 w-8" />
+                </span>
+              )}
               <div className="min-w-0">
                 <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">{course.name}</h1>
                 <p className="mt-1 text-sm text-ink-soft">{course.fullName}</p>

@@ -44,16 +44,28 @@ const STATUS_OPTIONS = ["", "Upcoming", "Live", "Expired"];
 /** The exam's photo, its badge and the category it is listed under. */
 export function ExamCardTab({ exam, streams }: { exam: Exam; streams: string[] }) {
   const [image, setImage] = useState(exam.image ?? "");
+  const [pageImage, setPageImage] = useState(exam.pageImage ?? "");
   const [status, setStatus] = useState(exam.statusLabel ?? "");
   const custom = status !== "" && !STATUS_OPTIONS.includes(status);
   return (
     <div className="grid gap-6 lg:grid-cols-2" onKeyDown={noEnterSubmit}>
       <div>
         <p className="text-xs font-semibold text-ink">Photo or logo</p>
-        <p className="mt-0.5 text-xs text-ink-faint">On the listing card and at the top of the exam&apos;s page.</p>
+        <p className="mt-0.5 text-xs text-ink-faint">On the listing card, and at the top of the exam&apos;s page unless a page picture is set below.</p>
         <input type="hidden" name="image" value={image} />
         <div className="mt-2">
           <ImageUploadField kind="exam" value={image} onChange={setImage} fallbackNote="No photo. The card shows the exam's short name." />
+        </div>
+        <p className="mt-6 text-xs font-semibold text-ink">Exam page picture</p>
+        <p className="mt-0.5 text-xs text-ink-faint">The square picture or logo beside the name at the top of the exam&apos;s page. Empty: the card photo.</p>
+        <input type="hidden" name="pageImage" value={pageImage} />
+        <div className="mt-2">
+          <ImageUploadField
+            kind="exam_page"
+            value={pageImage}
+            onChange={setPageImage}
+            fallbackNote={image ? "Empty: the page uses the card photo." : "No picture. The page shows the exam's short name."}
+          />
         </div>
       </div>
       <div className="space-y-5">

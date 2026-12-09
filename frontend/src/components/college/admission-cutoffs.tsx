@@ -1,5 +1,6 @@
 "use client";
 
+import { ExamNameLink } from "@/components/exam-name-link";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -109,7 +110,7 @@ export function AdmissionCutoffs({ cutoffs, href }: { cutoffs: Cutoff[]; href: s
                 const pct = percentOf(c.score);
                 return (
                   <tr key={`${c.exam}-${c.category}-${programmeOf(c)}-${i}`} className="border-b border-line-soft">
-                    <td className="py-3 pr-4 font-semibold text-ink">{c.exam}</td>
+                    <td className="py-3 pr-4 font-semibold text-ink"><ExamNameLink name={c.exam} className="hover:text-brand hover:underline" /></td>
                     <td className="py-3 pr-4 text-ink-soft">{programmeOf(c) || "Every programme"}</td>
                     <td className="py-3 pr-4 text-ink-soft">{c.category}</td>
                     <td className="py-3 text-right">

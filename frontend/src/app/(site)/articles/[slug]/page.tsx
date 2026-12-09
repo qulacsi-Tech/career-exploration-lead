@@ -100,7 +100,8 @@ export default async function ArticlePage({
   const column = sidebarSlots(slots);
   const top = slotsAt(slots, "top");
   const bottom = slotsAt(slots, "bottom");
-  const picture = articleImage(article.slug, article.image);
+  // The story page's own picture when one is set; otherwise the card picture.
+  const picture = article.detailImage || articleImage(article.slug, article.image);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

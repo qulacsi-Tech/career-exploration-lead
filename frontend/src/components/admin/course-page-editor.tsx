@@ -7,6 +7,7 @@ import { saveCourseInfo } from "@/lib/admin-actions";
 import type { AdminCourse, CourseInfo } from "@/lib/api";
 import { ChipInput, DurationField, SelectInput, TextArea, TextInput } from "@/components/admin/college-editor/shared";
 import { EligibilityPicker } from "@/components/admin/eligibility-picker";
+import { ImageUploadField } from "@/components/admin/image-upload-field";
 
 const MODES = ["Full Time", "Part Time", "Weekend", "Online", "Distance"];
 const LEVELS = ["UG", "PG", "Diploma", "Doctorate"];
@@ -24,6 +25,7 @@ const draftOf = (c: AdminCourse): Draft => ({
   modes: c.modes ?? [],
   eligibility: c.eligibility ?? "",
   priority: c.priority ?? null,
+  image: c.image ?? "",
 });
 
 /**
@@ -79,6 +81,14 @@ export function CoursePageEditor({ course, exams }: { course: AdminCourse; exams
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <TextInput id={`cp-${course.slug}-full`} label="Full name" max={500} value={draft.fullName} onChange={(v) => set({ fullName: v })} placeholder="e.g. Bachelor of Commerce" hint={`Shown under ${course.name}. Empty: ${course.name}.`} />
           <SelectInput id={`cp-${course.slug}-level`} label="Level" value={draft.level} onChange={(v) => set({ level: v as Draft["level"] })} options={LEVELS} labels={LEVEL_LABELS} placeholder="Not set" hint="The tag in the page's corner." />
+        </div>
+      </section>
+
+      <section className="space-y-3 border-t border-line pt-5">
+        <h4 className="text-sm font-semibold text-ink">Page picture</h4>
+        <p className="text-xs text-ink-faint">The square picture or logo beside the course name at the top of its page.</p>
+        <div className="max-w-xl">
+          <ImageUploadField kind="course_page" value={draft.image} onChange={(v) => set({ image: v })} fallbackNote="No picture. The page shows the usual icon." />
         </div>
       </section>
 

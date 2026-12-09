@@ -18,7 +18,7 @@ import { mediaUrl } from "@/lib/media";
 */
 
 type Slot = {
-  kind: "hero" | "banner" | "location" | "college" | "exam" | "program" | "article" | "article_figure" | "logo" | "site_logo" | "recruiter_logo" | "gallery" | "ranking_banner" | "award" | "faculty_photo" | "og";
+  kind: "hero" | "banner" | "location" | "college" | "exam" | "program" | "article" | "article_figure" | "article_page" | "exam_page" | "course_page" | "logo" | "site_logo" | "recruiter_logo" | "gallery" | "ranking_banner" | "award" | "faculty_photo" | "og";
   label: string;
   recommended: [number, number];
   minimum: [number, number];
@@ -171,6 +171,39 @@ const SLOTS: Record<Slot["kind"], Slot> = {
       "A wide 20:9 picture. It tops the story's card on the News page (about 780 by 350 px) and runs across the top of the story's own page. It is cropped to fit, so keep the subject in the middle.",
       "The homepage news strip crops it a little narrower, to the middle band, so keep the subject there too.",
       "Do not put text or logos in the picture. They would be cropped.",
+    ],
+  },
+  article_page: {
+    kind: "article_page",
+    label: "Story page picture",
+    recommended: [1600, 720],
+    minimum: [800, 360],
+    previewClass: "aspect-[20/9]",
+    notes: [
+      "A wide 20:9 picture across the top of the story's own page, about 770 by 350 px. It is cropped to fit, so keep the subject in the middle.",
+      "Only on the story's page: the News page cards and the homepage strip keep the card picture. Leave it empty to use the card picture here too.",
+    ],
+  },
+  exam_page: {
+    kind: "exam_page",
+    label: "Exam page picture",
+    recommended: [400, 400],
+    minimum: [200, 200],
+    previewClass: "aspect-square max-w-[160px]",
+    notes: [
+      "A square picture or logo at the top of the exam's page, beside its name, about 96 by 96 px. It is cropped to a square, so keep the subject in the middle.",
+      "Only on the exam's page: the listing card keeps its own photo. Leave it empty to use the card photo here too.",
+    ],
+  },
+  course_page: {
+    kind: "course_page",
+    label: "Course page picture",
+    recommended: [400, 400],
+    minimum: [200, 200],
+    previewClass: "aspect-square max-w-[160px]",
+    notes: [
+      "A square picture or logo at the top of the course's page, beside its name, about 64 by 64 px. It is cropped to a square, so keep the subject in the middle.",
+      "Leave it empty to show the usual graduation-cap icon.",
     ],
   },
   article_figure: {

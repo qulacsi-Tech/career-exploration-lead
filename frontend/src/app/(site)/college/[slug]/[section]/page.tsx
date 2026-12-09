@@ -51,6 +51,8 @@ import { AdmissionCutoffs } from "@/components/college/admission-cutoffs";
 import { splitByHeadings } from "@/lib/rich-text-sections";
 import { DEFAULT_TAB_ICON } from "@/lib/tab-icons";
 import { Chip } from "@/components/ui/chip";
+import { examLinksFor } from "@/lib/exam-links";
+import { ExamNameLink } from "@/components/exam-name-link";
 import { DEFAULT_RANKINGS_PAGE, type RankingsPageConfig, type RankingsSection } from "@/lib/api";
 import { faqsOf, isRealPackage, longDate, lakhValue, overallScore, percentOf, rankingTable, shortFee, programmeTitle, cutoffLabel, cutoffProgramme, isRanked, rankText } from "@/lib/college-insights";
 import { plural } from "@/lib/college-rules";
@@ -168,7 +170,9 @@ function tabLink(college: College, available: string[], slug: string): string | 
   return available.includes(slug) ? sectionHref(collegeKey(college), slug) : undefined;
 }
 
-function SectionBody({ college, sectionSlug, available }: { college: College; sectionSlug: string; available: string[] }) {
+async function SectionBody({ college, sectionSlug, available }: { college: College; sectionSlug: string; available: string[] }) {
+  // Each accepted exam opens that exam's page, when the exam has one.
+  const examLinks = await examLinksFor([...(college.examsAccepted ?? []), ...(college.cutoffs ?? []).map((c) => c.exam)]);
   switch (sectionSlug) {
     case "courses":
       return <Courses college={college} />;
@@ -233,6 +237,7 @@ function SectionBody({ college, sectionSlug, available }: { college: College; se
             courses={sections.map((section, i) => ({ ...section, points: docOutline(parts[i].doc).points }))}
             words={outline.words}
             exams={college.examsAccepted}
+            examLinks={examLinks}
             cutoffs={college.cutoffs ?? []}
           >
             {(college.cutoffs ?? []).length > 0 && (
@@ -260,10 +265,10 @@ function SectionBody({ college, sectionSlug, available }: { college: College; se
               sectionSlug === "admission-process" && college.examsAccepted.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="mr-1 text-sm font-semibold text-ink">Exams accepted</span>
-                  {college.examsAccepted.map((exam) => (
-                    <Chip key={exam} tone="brand">
-                      {exam}
-                    </Chip>
+{college.examsAccepted.map((exam) => (
+                    <ExamNameLink key={exam} name={exam} known={examLinks} className="rounded-full transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-brand">
+                      <Chip tone="brand">{exam}</Chip>
+                    </ExamNameLink>
                   ))}
                 </div>
               ) : undefined
@@ -286,6 +291,8 @@ function SectionBody({ college, sectionSlug, available }: { college: College; se
  * ------------------------------------------------------------------ */
 
 async function Courses({ college }: { college: College }) {
+  // Each entrance exam in the summary opens its page.
+  const examLinks = await examLinksFor(college.examsAccepted ?? []);
   if (college.courses.length === 0) {
     return (
       <EmptyCard
@@ -330,7 +337,16 @@ async function Courses({ college }: { college: College }) {
           {onlineCourses > 0 && <IconStat icon="grad" value={onlineCourses} label={onlineCourses === 1 ? "Course also online" : "Courses also online"} />}
           <IconStat
             icon="grad"
-            value={college.examsAccepted.join(", ")}
+            value={
+              college.examsAccepted.length > 0
+                ? college.examsAccepted.map((exam, i) => (
+                    <span key={exam}>
+                      {i > 0 && ", "}
+                      <ExamNameLink name={exam} known={examLinks} className="underline-offset-4 transition hover:text-brand hover:underline" />
+                    </span>
+                  ))
+                : null
+            }
             label="Entrance exams accepted"
           />
           <IconStat icon="rupee" value={college.feesRange} label="Total fee range" />

@@ -217,10 +217,12 @@ async def reject_request(request_id: str, body: RejectBody, admin: AdminPayload,
         thread = MessageThread(
             id=uuid.uuid4(), college_id=cr.college_id, change_request_id=cr.id,
             subject=f"Your {'edit' if cr.kind == 'edit' else 'removal request'} was rejected", created_by=reviewer.id,
+            # Empty from the start. Setting it after the flush makes SQLAlchemy load the old list first, which async
+            # code cannot do there (MissingGreenlet): every first rejection failed with "An unexpected error occurred".
+            messages=[],
         )
         db.add(thread)
         await db.flush()
-        thread.messages = []
     await collab.add_message(db, thread, sender=reviewer, side="platform", body=body.note, college_name=name, notify_others=False)
     await db.commit()
     await _tell_college_after(db, cr, name, "rejected", body.note, reviewer)
