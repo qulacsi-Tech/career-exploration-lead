@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { isOn, toggleHref, withoutFilters, type FilterGroup } from "@/components/colleges/filter-utils";
+import { isOn, toggleHref, withoutFilters, type FilterGroup, type ListingBase } from "@/components/colleges/filter-utils";
+import { collegesHref } from "@/lib/listing-url";
 
 /**
  * The listing's filter column: one grey accordion per facet, with the sort
@@ -83,7 +84,13 @@ export function ListingFilters({
   sorts,
   sort,
   replacePreset = false,
+  pathFilters,
+  clean = false,
 }: {
+  /** The filters the address carries in its path (/colleges/top-mba-colleges is course MBA), which the query string does not show. */
+  pathFilters?: Record<string, string>;
+  /** Write the links as the colleges list's clean addresses. */
+  clean?: boolean;
   /** The first pick replaces the filters the page was opened with. */
   replacePreset?: boolean;
   groups: FilterGroup[];
@@ -92,12 +99,16 @@ export function ListingFilters({
   sort?: string;
 }) {
   const pathname = usePathname();
-  const search = useSearchParams();
+  const query = useSearchParams();
+  // Every filter that is on: the ones in the path, and the ones in the query string.
+  const search = new URLSearchParams(query.toString());
+  for (const [k, v] of Object.entries(pathFilters ?? {})) search.set(k, v);
+  const base: ListingBase = clean ? collegesHref : pathname;
   // A page opened from the header menu arrives with its own filter already on. The first pick the visitor
   // makes replaces it instead of adding to it (which would often match nothing); picks after that add up.
   // `picked` is the address that first pick led to, so opening any other address starts over.
   const [picked, setPicked] = useState<string | null>(null);
-  const here = search.toString() ? `${pathname}?${search.toString()}` : pathname;
+  const here = query.toString() ? `${pathname}?${query.toString()}` : pathname;
   const hasPicked = picked === here;
   const sortLabel = sorts?.find((s) => s.key === sort)?.label ?? sorts?.[0]?.label;
 
@@ -105,13 +116,13 @@ export function ListingFilters({
     const next = new URLSearchParams(search.toString());
     next.delete("page");
     next.set("sort", key);
-    return `${pathname}?${next.toString()}`;
+    return typeof base === "function" ? base(next) : `${pathname}?${next.toString()}`;
   };
 
   const hrefFor = (group: FilterGroup, opt: FilterGroup["options"][number]) => {
     const current = new URLSearchParams(search.toString());
     const fresh = !replacePreset || hasPicked || isOn(opt, (k) => current.get(k)) ? current : withoutFilters(groups, current);
-    return toggleHref(pathname, fresh, group, opt);
+    return toggleHref(base, fresh, group, opt);
   };
 
   return (

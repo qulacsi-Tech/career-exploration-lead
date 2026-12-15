@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { MenuGroup } from "@/components/colleges-menu";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 
 /**
  * The nav links below the `lg` breakpoint, behind a hamburger.
@@ -84,14 +85,14 @@ export function MobileNav({
                       <ul className="max-h-60 overflow-y-auto pb-2 pl-3">
                         {group.items.map((item) => (
                           <li key={item.href}>
-                            <Link href={item.href} onClick={() => setOpen(false)} className={`block py-1.5 text-sm hover:text-brand ${item.children ? "font-semibold text-ink" : "text-ink-soft"}`}>
+                            <Link href={canonicalCollegesHref(item.href)} onClick={() => setOpen(false)} className={`block py-1.5 text-sm hover:text-brand ${item.children ? "font-semibold text-ink" : "text-ink-soft"}`}>
                               {item.label}
                             </Link>
                             {item.children && (
                               <ul className="pb-1 pl-3">
                                 {item.children.map((child) => (
                                   <li key={child.href}>
-                                    <Link href={child.href} onClick={() => setOpen(false)} className="block py-1 text-sm text-ink-soft hover:text-brand">
+                                    <Link href={canonicalCollegesHref(child.href)} onClick={() => setOpen(false)} className="block py-1 text-sm text-ink-soft hover:text-brand">
                                       {child.label}
                                     </Link>
                                   </li>

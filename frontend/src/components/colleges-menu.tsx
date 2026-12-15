@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 import {
   ArrowUpRight, Building2, FolderOpen, ChevronDown, LayoutGrid, ChevronRight, ClipboardList, GraduationCap, Laptop, Layers, MapPin, Sparkles, Trophy, X,
   type LucideIcon,
@@ -17,11 +18,12 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * The "Top Ranked Colleges" menu, after Shiksha's: categories down the left, and the links for the
- * one pointed at on the right. Every link opens /colleges with that filter already picked, so the
+ * A header menu ("Top Ranked Colleges", "Courses"), after Shiksha's: categories down the left, and the links for the
+ * one pointed at on the right. `allLink` adds one more row at the top of the left column that opens a page instead
+ * of showing links ("All Courses"). Every link opens /colleges with that filter already picked, so the
  * other filters can still be added there. The panel hangs off the sticky <header>.
  */
-export function CollegesMenu({ label, href, groups }: { label: string; href: string; groups: MenuGroup[] }) {
+export function CollegesMenu({ label, href, groups, allLink }: { label: string; href: string; groups: MenuGroup[]; allLink?: string }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const wrap = useRef<HTMLDivElement>(null);
@@ -76,6 +78,21 @@ export function CollegesMenu({ label, href, groups }: { label: string; href: str
 
           <div className="relative mx-auto grid max-w-6xl grid-cols-[18rem_minmax(0,1fr)] px-4 sm:px-6 lg:px-8">
             <ul className="space-y-1 border-r border-line/70 py-4 pr-4">
+              {allLink && (
+                <li>
+                  <Link
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    className="group/cat flex w-full items-center gap-3 rounded-xl border border-brand/30 bg-brand-soft/60 px-3 py-2.5 text-left text-[15px] font-semibold text-brand-ink transition duration-200 hover:translate-x-0.5 hover:border-brand hover:bg-brand hover:text-white hover:shadow-sm"
+                  >
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/70 text-brand transition duration-300 group-hover/cat:-rotate-6">
+                      <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="flex-1">{allLink}</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </li>
+              )}
               {groups.map((g, i) => {
                 const Icon = ICONS[g.icon ?? ""] ?? Sparkles;
                 const on = i === active;
@@ -122,14 +139,14 @@ export function CollegesMenu({ label, href, groups }: { label: string; href: str
                       {item.children ? (
                         // A link with others under it (a course and its specialisations): the link, then the ones beneath it.
                         <div className="rounded-xl border border-line bg-surface/90 px-3.5 py-2.5">
-                          <Link href={item.href} onClick={() => setOpen(false)} className="group/link flex items-center justify-between gap-2 text-sm font-bold text-brand-ink transition hover:text-brand">
+                          <Link href={canonicalCollegesHref(item.href)} onClick={() => setOpen(false)} className="group/link flex items-center justify-between gap-2 text-sm font-bold text-brand-ink transition hover:text-brand">
                             <span className="truncate">{item.label}</span>
                             <ArrowUpRight className="h-4 w-4 shrink-0 text-brand opacity-0 transition group-hover/link:opacity-100" aria-hidden="true" />
                           </Link>
                           <ul className="mt-2 flex flex-wrap gap-1.5">
                             {item.children.map((child) => (
                               <li key={child.href}>
-                                <Link href={child.href} onClick={() => setOpen(false)} className="inline-flex rounded-full border border-brand/30 bg-brand-soft/60 px-2.5 py-1 text-xs font-semibold text-brand-ink transition hover:border-brand hover:bg-brand hover:text-white">
+                                <Link href={canonicalCollegesHref(child.href)} onClick={() => setOpen(false)} className="inline-flex rounded-full border border-brand/30 bg-brand-soft/60 px-2.5 py-1 text-xs font-semibold text-brand-ink transition hover:border-brand hover:bg-brand hover:text-white">
                                   {child.label}
                                 </Link>
                               </li>
@@ -138,7 +155,7 @@ export function CollegesMenu({ label, href, groups }: { label: string; href: str
                         </div>
                       ) : (
                       <Link
-                        href={item.href}
+                        href={canonicalCollegesHref(item.href)}
                         onClick={() => setOpen(false)}
                         className="group/link flex items-center justify-between gap-2 rounded-xl border border-line bg-surface/90 px-3.5 py-2.5 text-sm font-medium text-ink transition duration-200 hover:-translate-y-0.5 hover:border-brand/50 hover:bg-brand-soft hover:text-brand-ink hover:shadow-[0_8px_18px_-10px_rgba(177,36,62,0.5)]"
                       >

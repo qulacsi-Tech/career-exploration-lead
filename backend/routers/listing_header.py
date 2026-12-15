@@ -5,6 +5,9 @@ page's admin screen. The public read is open; the write needs ADMIN.
 An empty name, or hideAuthor, hides the author row; an empty intro falls back to a short guide the page
 writes from its own data.
 
+A selection's header can also give its list its own address: /colleges/<slug> (empty: the address made from the
+filters, such as top-mba-colleges). The public site reads them all from /listing-header/colleges/slugs.
+
 A header can also belong to one selection in the colleges menu (a course, a city, a ranking
 list...), named by a scope such as "course=MBA". The page uses the scope's header when it has
 one and the page's own otherwise.
@@ -40,7 +43,18 @@ class HeaderBody(BaseModel):
     intro: str = Field(default="", max_length=4000)
     # Empty: the page writes the heading from the filters picked.
     title: str = Field(default="", max_length=120)
+    # The address of this selection's list, /colleges/<slug>. Lowercase words joined by dashes. Empty: the address
+    # made from the filters. Only a selection has one, not the page's own header.
+    slug: str = Field(default="", max_length=120)
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("slug")
+    @classmethod
+    def _slug(cls, value: str) -> str:
+        value = value.strip()
+        if value and not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", value):
+            raise ValueError("use lowercase letters, digits and single dashes only, such as best-mba-colleges")
+        return value
 
     @field_validator("name", "role", "intro", "title")
     @classmethod
@@ -101,6 +115,19 @@ async def _current(db, page: str, scope: str = "") -> dict:
     return {**HeaderBody().model_dump(), "custom": False}
 
 
+@public_router.get("/{page}/slugs", response_model=SuccessResponse[dict[str, str]])
+async def listing_slugs(page: Page, db: DbSession):
+    """The addresses the admin gave to selections: scope ("course=MBA") -> slug ("best-mba-colleges")."""
+    prefix = _key(page) + ":"
+    rows = (await db.execute(select(SiteContent).where(SiteContent.key.startswith(prefix, autoescape=True)))).scalars().all()
+    out: dict[str, str] = {}
+    for row in rows:
+        body = _body(row.data)
+        if body and body["slug"]:
+            out[row.key[len(prefix):]] = body["slug"]
+    return SuccessResponse[dict[str, str]](data=out)
+
+
 @public_router.get("/{page}", response_model=SuccessResponse[dict])
 async def get_listing_header(page: Page, db: DbSession, scope: str = Query(default="", max_length=80)):
     return SuccessResponse[dict](data=await _current(db, page, _scope(scope)))
@@ -130,6 +157,16 @@ async def admin_put_listing_header(
         first = exc.errors()[0]
         field = ".".join(str(p) for p in first["loc"])
         raise ValidationError(f"{field}: {first['msg']}") from exc
+
+    if value["slug"]:
+        if page != "colleges" or not scope:
+            raise ValidationError("slug: only a selection of the colleges menu can have its own address.")
+        # Two lists cannot share an address.
+        prefix = _key(page) + ":"
+        rows = (await db.execute(select(SiteContent).where(SiteContent.key.startswith(prefix, autoescape=True)))).scalars().all()
+        for other in rows:
+            if other.key[len(prefix):] != scope and isinstance(other.data, dict) and other.data.get("slug") == value["slug"]:
+                raise ValidationError(f"slug: '{value['slug']}' is already the address of {other.key[len(prefix):]}.")
 
     key = _key(page, scope)
     row = await _row(db, key)

@@ -1,5 +1,6 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { getHomeData } from "@/lib/api";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 
 /**
  * The old stream address, /engineering/colleges. There is one colleges listing, /colleges, and a stream
@@ -11,5 +12,5 @@ export default async function StreamCollegesRedirect({ params }: { params: Promi
   const home = await getHomeData();
   const stream = home.streams.find((s) => s.slug === streamSlug);
   if (!stream) notFound();
-  permanentRedirect(`/colleges?stream=${encodeURIComponent(stream.name)}`);
+  permanentRedirect(canonicalCollegesHref(`/colleges?stream=${encodeURIComponent(stream.name)}`));
 }

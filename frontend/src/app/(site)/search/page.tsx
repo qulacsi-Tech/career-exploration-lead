@@ -5,6 +5,7 @@ import { TrackOnMount } from "@/components/analytics/track-on-mount";
 import { EVENTS } from "@/lib/analytics";
 import { search, type SearchKind, type SearchResults } from "@/lib/api";
 import { collegeKey, examKey } from "@/lib/entity-url";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 
 type SearchParams = Promise<{ q?: string; type?: string }>;
 
@@ -101,7 +102,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface">
             {specialisations.map((specialisation) => (
               <li key={specialisation.slug}>
-                <Link href={`/colleges?specialisation=${encodeURIComponent(specialisation.name)}`} className="block px-5 py-3 transition hover:bg-bg">
+                <Link href={canonicalCollegesHref(`/colleges?specialisation=${encodeURIComponent(specialisation.name)}`)} className="block px-5 py-3 transition hover:bg-bg">
                   <p className="font-medium text-ink">{specialisation.name}</p>
                   {(specialisation.courseName || specialisation.stream) && <p className="text-xs text-ink-faint">{[specialisation.courseName, specialisation.stream].filter(Boolean).join(" · ")}</p>}
                 </Link>

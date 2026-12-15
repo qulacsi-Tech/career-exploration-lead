@@ -2,14 +2,28 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { MobileNav } from "@/components/mobile-nav";
 import { HeaderAccount } from "@/components/header-account";
-import { CollegesMenu } from "@/components/colleges-menu";
+import { CollegesMenu, type MenuGroup } from "@/components/colleges-menu";
+import { listingSlugs } from "@/lib/listing-resolve";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 import { getCollegesMenu } from "@/components/colleges-menu-data";
 import { getCoursesMenu } from "@/components/courses-menu-data";
 import { HEADER_HREF, loadSiteChrome, visibleHeaderItems } from "@/lib/site-chrome";
 
 export async function SiteHeader() {
   // The logo, and the order and wording of the links, as set under Navigation > Header & Footer.
-  const [collegesMenu, coursesMenu, chrome] = await Promise.all([getCollegesMenu(), getCoursesMenu(), loadSiteChrome()]);
+  const [rawColleges, rawCourses, chrome, slugs] = await Promise.all([getCollegesMenu(), getCoursesMenu(), loadSiteChrome(), listingSlugs()]);
+  // The addresses the admin gave to selections replace the generated ones in the menu links.
+  const withSlugs = (groups: MenuGroup[]): MenuGroup[] =>
+    groups.map((g) => ({
+      ...g,
+      items: g.items.map((i) => ({
+        ...i,
+        href: canonicalCollegesHref(i.href, slugs),
+        children: i.children?.map((c) => ({ ...c, href: canonicalCollegesHref(c.href, slugs) })),
+      })),
+    }));
+  const collegesMenu = withSlugs(rawColleges);
+  const coursesMenu = withSlugs(rawCourses);
   const navLinks = visibleHeaderItems(chrome);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
@@ -29,7 +43,7 @@ export async function SiteHeader() {
             link.id === "colleges" ? (
               <CollegesMenu key={link.id} label={link.label} href={link.href} groups={collegesMenu} />
             ) : link.id === "courses" ? (
-              <CollegesMenu key={link.id} label={link.label} href={link.href} groups={coursesMenu} />
+              <CollegesMenu key={link.id} label={link.label} href={link.href} groups={coursesMenu} allLink="All Courses" />
             ) : (
               <Link key={link.id} href={link.href} className="hover:text-brand">
                 {link.label}

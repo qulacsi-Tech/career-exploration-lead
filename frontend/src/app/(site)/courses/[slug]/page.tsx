@@ -9,6 +9,7 @@ import { ActionButton } from "@/components/college/college-actions";
 import { examKey } from "@/lib/entity-url";
 import { mediaUrl } from "@/lib/media";
 import { EligibilityList } from "@/components/eligibility-list";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 
 export async function generateStaticParams() {
   try {
@@ -94,7 +95,7 @@ export default async function CourseDetailPage({
   const otherCourses = siblings.filter((c) => c.slug !== course.slug).slice(0, 5);
   const courseSpecialisations = course.specialisations ?? [];
 
-  const collegesHref = `/colleges?course=${encodeURIComponent(course.name)}`;
+  const collegesHref = canonicalCollegesHref(`/colleges?course=${encodeURIComponent(course.name)}`);
   const stats = [
     { icon: Clock, label: "Duration", value: course.duration || "—" },
     { icon: IndianRupee, label: "Average Fees", value: course.averageFees ?? "—" },
@@ -250,7 +251,7 @@ export default async function CourseDetailPage({
                 {courseSpecialisations.map((specialisation) => (
                   <Link
                     key={specialisation.slug}
-                    href={`/colleges?specialisation=${encodeURIComponent(specialisation.name)}`}
+                    href={canonicalCollegesHref(`/colleges?specialisation=${encodeURIComponent(specialisation.name)}`)}
                     className="rounded-lg bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand-ink transition hover:bg-brand hover:text-white"
                   >
                     {specialisation.name}

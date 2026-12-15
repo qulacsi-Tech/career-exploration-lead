@@ -1,5 +1,5 @@
 import { getCourses, getNavMenuConfig, type CourseCatalogue, type NavMenuConfig } from "@/lib/api";
-import { applyMenuConfig, EMPTY_NAV, withCollections, type SourceGroup } from "@/components/colleges-menu-data";
+import { applyMenuConfig, EMPTY_NAV, getPopularCourseGroups, withCollections, type SourceGroup } from "@/components/colleges-menu-data";
 import type { MenuGroup } from "@/components/colleges-menu";
 
 /**
@@ -61,11 +61,15 @@ export async function getCoursesMenuData() {
   return courseMenuData(courses);
 }
 
-/** The courses menu the header shows: the catalogue's groups with the admin's choices on top. */
+/**
+ * The courses menu the header shows: Popular Courses and Popular Specialisations first (each link opens the colleges
+ * list for that course, "Top B.Tech colleges"), then the catalogue's categories with the admin's choices on top.
+ */
 export async function getCoursesMenu(maxItems = 24): Promise<MenuGroup[]> {
-  const [{ directory, options }, config] = await Promise.all([
+  const [{ directory, options }, config, popular] = await Promise.all([
     getCoursesMenuData(),
     getNavMenuConfig("courses").catch((): NavMenuConfig => EMPTY_NAV),
+    getPopularCourseGroups(maxItems),
   ]);
-  return applyMenuConfig(withCollections(directory, config, options), config, maxItems);
+  return [...popular, ...applyMenuConfig(withCollections(directory, config, options), config, maxItems)];
 }

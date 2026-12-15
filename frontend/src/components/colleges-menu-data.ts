@@ -1,5 +1,5 @@
 import { getCollectionLinks, getCollegeFacets, getNavMenuConfig, getRankings, type NavCustomGroup, type NavMenuConfig } from "@/lib/api";
-import { scopeOfHref } from "@/lib/listing-scope";
+import { SCOPE_KEYS, scopeOfHref } from "@/lib/listing-scope";
 import type { MenuGroup } from "@/components/colleges-menu";
 
 const MAX_ITEMS = 24;
@@ -86,10 +86,30 @@ export function ordered<T>(list: T[], ids: string[], idOf: (item: T) => string):
   return list.map((item, i) => ({ item, i })).sort((a, b) => at(a.item) - at(b.item) || a.i - b.i).map((x) => x.item);
 }
 
-/** A link that leaves institutes out, or puts some first, carries which link it is, so the listing it opens can do the same. */
-function withMenuMark(href: string, group: string, key: string, item: { excluded?: string[]; priority?: Record<string, number> } | undefined): string {
-  if (!item || ((item.excluded ?? []).length === 0 && Object.keys(item.priority ?? {}).length === 0)) return href;
-  return `${href}${href.includes("?") ? "&" : "?"}menu=${encodeURIComponent(`${group}:${key}`)}`;
+/** The menu category each colleges filter belongs to, for working out which menu link a list is. */
+const MENU_GROUP_OF_FILTER: Partial<Record<(typeof SCOPE_KEYS)[number], string>> = {
+  ranking_list: "ranking", course: "course", specialisation: "specialisation", city: "location",
+  ownership: "type", level: "level", mode: "mode", exam: "exam",
+};
+
+/**
+ * Which header-menu link a colleges list is ("course:MBA"), so it can leave out the institutes that link leaves out and
+ * put its priorities first. Worked out from the list's own filters, or from the collection it shows, and never written
+ * into the address: a list has one address, whichever way it was opened.
+ */
+export function impliedMenuMark(get: (key: string) => string | undefined, config: NavMenuConfig | null, collectionSlug?: string): string | undefined {
+  if (collectionSlug && config) {
+    const custom = config.custom.find((c) => c.collections.includes(collectionSlug));
+    if (custom) return `${custom.id}:${collectionSlug}`;
+    const group = Object.entries(config.groups).find(([, g]) => g.collections.includes(collectionSlug));
+    if (group) return `${group[0]}:${collectionSlug}`;
+  }
+  for (const key of SCOPE_KEYS) {
+    const value = get(key);
+    const group = MENU_GROUP_OF_FILTER[key];
+    if (value && group) return `${group}:${value}`;
+  }
+  return undefined;
 }
 
 /** The menu the header shows: the directory's groups with the admin's choices on top. */
@@ -98,7 +118,7 @@ export function applyMenuConfig(source: SourceGroup[], config: NavMenuConfig, ma
     .flatMap((g) => {
       const c = config.groups[g.id];
       if (c?.hidden) return [];
-      const shape = (i: SourceItem) => ({ label: c?.items[i.key]?.label || i.label, href: withMenuMark(i.href, g.id, i.key, c?.items[i.key]) });
+      const shape = (i: SourceItem) => ({ label: c?.items[i.key]?.label || i.label, href: i.href });
       // A link under another one goes when its parent goes.
       const shown = ordered(g.items, c?.order ?? [], (i) => i.key).filter((i) => !c?.items[i.key]?.hidden && !(i.parent && c?.items[i.parent]?.hidden));
       const isChild = (i: SourceItem) => Boolean(i.parent && g.items.some((p) => p.key === i.parent));
@@ -113,9 +133,25 @@ export function applyMenuConfig(source: SourceGroup[], config: NavMenuConfig, ma
     });
 }
 
+/**
+ * Popular Courses and Popular Specialisations belong to the Courses menu in the header: each link opens the colleges
+ * list for that course or specialisation. They are still set up (names, order, hidden links, priorities) on the
+ * colleges menu's Navigation screen, so their saved choices and the `menu=` marks on their links keep working.
+ */
+const COURSE_MENU_GROUPS = new Set(["course", "specialisation"]);
+
+/** The Top Ranked Colleges menu: everything but the course groups, which the Courses menu shows. */
 export async function getCollegesMenu(maxItems = MAX_ITEMS): Promise<MenuGroup[]> {
   const config = await getNavMenuConfig().catch((): NavMenuConfig => EMPTY_NAV);
-  return applyMenuConfig(await getMenuSource(config), config, maxItems);
+  const source = (await getMenuSource(config)).filter((g) => !COURSE_MENU_GROUPS.has(g.id));
+  return applyMenuConfig(source, config, maxItems);
+}
+
+/** Popular Courses and Popular Specialisations, as the header's Courses menu shows them (first in that menu). */
+export async function getPopularCourseGroups(maxItems = MAX_ITEMS): Promise<MenuGroup[]> {
+  const config = await getNavMenuConfig().catch((): NavMenuConfig => EMPTY_NAV);
+  const source = (await getMenuSource(config)).filter((g) => COURSE_MENU_GROUPS.has(g.id));
+  return applyMenuConfig(source, config, maxItems);
 }
 
 /** The title and description the admin wrote for the selection a /colleges address stands for, if any. */

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, Award } from "lucide-react";
 import type { HomeField } from "@/lib/api";
 import { fieldIcon } from "@/lib/field-icons";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 
 /**
  * The streams, as discs that turn over on hover.
@@ -90,7 +91,7 @@ export function StreamGrid({
             return (
               <li key={stream.slug} className="flex flex-col items-center">
                 <Link
-                  href={`/colleges?stream=${encodeURIComponent(stream.name)}`}
+                  href={canonicalCollegesHref(`/colleges?stream=${encodeURIComponent(stream.name)}`)}
                   aria-label={[stream.name, stream.tagline, stream.avgCtc && `Average CTC ${stream.avgCtc}`].filter(Boolean).join(". ")}
                   className="stream-coin block w-full max-w-[150px] rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg-alt"
                 >
