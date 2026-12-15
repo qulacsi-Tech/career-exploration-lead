@@ -5,7 +5,8 @@ import { CourseCard } from "@/components/colleges/course-card";
 import { ListingFilters } from "@/components/colleges/listing-filters";
 import { Reveal } from "@/components/college/reveal";
 import { appliedFilters, simple, type FilterGroup } from "@/components/colleges/filter-utils";
-import { getCourses, type CourseCatalogue } from "@/lib/api";
+import { ListingHero, introOf } from "@/components/colleges/listing-hero";
+import { getCourses, getListingHeader, type CourseCatalogue } from "@/lib/api";
 
 const SORTS = [
   { key: "popularity", label: "Popularity" },
@@ -63,7 +64,8 @@ export default async function CoursesIndexPage({ searchParams }: { searchParams:
   const params = await searchParams;
   const str = (k: string) => pick(params, k);
 
-  const { data: all } = await getCourses({ limit: 200 });
+  // The header (author, intro, heading) set in the admin's Header management for the courses page.
+  const [{ data: all }, header] = await Promise.all([getCourses({ limit: 200 }), getListingHeader("courses").catch(() => null)]);
 
   const specNames = distinct(all.flatMap((c) => (c.specialisations ?? []).map((s) => s.name)));
   const groups: FilterGroup[] = [
@@ -100,13 +102,22 @@ export default async function CoursesIndexPage({ searchParams }: { searchParams:
   for (const [k, v] of Object.entries(params)) if (typeof v === "string") search.set(k, v);
   const applied = appliedFilters("/courses", groups, search);
 
-  const title = headingFor({ stream, level, mode, exam, course, specialisation });
+  const filtered = Boolean(stream || course || specialisation || level || mode || exam);
+  // The heading and introduction the admin wrote are for the page with nothing picked; a narrowed list writes its own.
+  const title = (!filtered && header?.title) || headingFor({ stream, level, mode, exam, course, specialisation });
 
   const list = (items: string[]) => (items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
   const shownSpecs = distinct(courses.flatMap((c) => (c.specialisations ?? []).map((s) => s.name)));
   const shownExams = distinct(courses.flatMap((c) => c.examsAccepted));
   const popular = sortCourses(courses, "popularity").slice(0, 3);
   const levelCounts = distinct(all.map((c) => c.level)).map((l) => [l, all.filter((c) => c.level === l).length] as const);
+
+  const autoIntro = [
+    filtered
+      ? `${title}: ${courses.length.toLocaleString("en-IN")} ${courses.length === 1 ? "course matches" : "courses match"} your filters, each with its duration, eligibility, average fees and accepted entrance exams.`
+      : `Explore ${courses.length.toLocaleString("en-IN")} courses listed on Top College Path, each with its duration, eligibility, average fees and accepted entrance exams.`,
+    shownSpecs.length > 0 ? `Specialisations include ${list(shownSpecs.slice(0, 6))}${shownSpecs.length > 6 ? ` and ${shownSpecs.length - 6} more` : ""}. Open a course to see the colleges that teach it.` : "",
+  ].filter(Boolean);
 
   const faqs = [
     popular.length > 0 && {
@@ -125,10 +136,20 @@ export default async function CoursesIndexPage({ searchParams }: { searchParams:
 
   return (
     <div className="mx-auto max-w-[96rem] px-4 py-5 sm:px-6 lg:px-8">
-      <h1 className="sr-only">{title}</h1>
+      <ListingHero
+        crumbs={[
+          { label: "Home", href: "/" },
+          { label: "Courses", href: filtered ? "/courses" : undefined },
+          ...(filtered ? [{ label: title }] : []),
+        ]}
+        title={title}
+        countLabel={`${courses.length} Results`}
+        intro={filtered ? autoIntro : introOf(header, autoIntro)}
+        author={header}
+      />
 
       {/* Filter bar: applied filters on the left, what the catalogue holds on the right */}
-      <div className="flex flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-3 flex flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-2 pr-2 text-sm font-medium text-ink">
             <SlidersHorizontal className="h-4 w-4 text-brand" />

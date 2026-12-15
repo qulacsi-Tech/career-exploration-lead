@@ -3078,7 +3078,7 @@ export type ListingPage = "colleges" | "courses";
  * Empty name: no author row. Empty intro: the page writes its own from its data. Paragraphs are split
  * by a blank line. Empty title: the heading is written from the filters picked.
  */
-export type ListingHeader = { name: string; role: string; photo: string; intro: string; title: string; /** Hides the author block; absent on older records. */ hideAuthor?: boolean };
+export type ListingHeader = { name: string; role: string; photo: string; intro: string; title: string; /** The address of a selection's list, /colleges/<slug>. Empty or absent: the one made from the filters. */ slug?: string; /** Hides the author block; absent on older records. */ hideAuthor?: boolean };
 /** What the API returns: `custom` is true when this selection (or the page, with no selection) has a header of its own. */
 export type ListingHeaderRecord = ListingHeader & { custom: boolean };
 
@@ -3087,6 +3087,11 @@ const scopeQuery = (scope?: string) => (scope ? `?scope=${encodeURIComponent(sco
 
 export async function getListingHeader(page: ListingPage, scope?: string): Promise<ListingHeaderRecord> {
   return apiFetch<ListingHeaderRecord>(`/listing-header/${page}${scopeQuery(scope)}`);
+}
+
+/** The addresses the admin gave to selections of the colleges menu: scope ("course=MBA") -> slug ("best-mba-colleges"). */
+export async function getListingSlugs(): Promise<Record<string, string>> {
+  return apiFetch<Record<string, string>>("/listing-header/colleges/slugs");
 }
 
 export async function adminGetListingHeader(token: string, page: ListingPage, scope?: string): Promise<ListingHeaderRecord> {

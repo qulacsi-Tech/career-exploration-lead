@@ -6,6 +6,7 @@ import { loadHeaderTargets, loadListingHeader, resetListingHeader, saveListingHe
 import type { ListingHeader, ListingPage } from "@/lib/api";
 import type { MenuGroup } from "@/components/colleges-menu";
 import { scopeOfHref } from "@/lib/listing-scope";
+import { listingSlug, type PathKey, PATH_KEYS } from "@/lib/listing-url";
 import { AdminModal } from "@/components/admin/admin-modal";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 
@@ -35,7 +36,9 @@ export function ListingHeaderButton({ page, label }: { page: ListingPage; label:
   );
 }
 
-function HeaderDialog({ page, onClose }: { page: ListingPage; onClose: () => void }) {
+function HeaderDialog({ page: opened, onClose }: { page: ListingPage; onClose: () => void }) {
+  // Opened from the colleges screen, the dialog can switch between the colleges page and the courses page.
+  const [page, setPage] = useState<ListingPage>(opened);
   const [value, setValue] = useState<ListingHeader | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -87,12 +90,25 @@ function HeaderDialog({ page, onClose }: { page: ListingPage; onClose: () => voi
   const save = () => {
     if (!value) return;
     startTransition(async () => {
-      const result = await saveListingHeader(page, value, scope || undefined);
+      const typed = (value.slug ?? "").replace(/^-+|-+$/g, "");
+      const result = await saveListingHeader(page, { ...value, slug: typed === autoSlug ? "" : typed }, scope || undefined);
       if ("error" in result) return setError(result.error);
       setSaved(true);
       setHasOwn(true);
       if (scope) setCustom((c) => new Set(c).add(scope));
     });
+  };
+
+  // The courses page has one header only (no menu selections), so switching clears the selection too.
+  const changePage = (next: ListingPage) => {
+    if (next === page) return;
+    setValue(null);
+    setSaved(false);
+    setError(null);
+    setGroupLabel("");
+    setScope("");
+    setHasOwn(true);
+    setPage(next);
   };
 
   // Choosing something else clears the form until its own header arrives, so the old text is never shown under the new name.
@@ -119,12 +135,19 @@ function HeaderDialog({ page, onClose }: { page: ListingPage; onClose: () => voi
   const group = groups.find((g) => g.label === groupLabel);
   const url = scope ? `/${page}?${scope}` : `/${page}`;
 
+  // The address of this selection's list: made from the selection, or one the admin wrote.
+  const at = scope.indexOf("=");
+  const scopeKey = at > 0 ? scope.slice(0, at) : "";
+  const hasAddress = page === "colleges" && (PATH_KEYS as readonly string[]).includes(scopeKey);
+  const autoSlug = hasAddress ? listingSlug({ [scopeKey]: scope.slice(at + 1) } as Partial<Record<PathKey, string>>) : "";
+  const slugNow = value?.slug ? value.slug : autoSlug;
+
   return (
     <AdminModal
       open
       onClose={onClose}
       size="lg"
-      title={page === "colleges" ? "Header management" : "Courses page header"}
+      title={opened === "colleges" ? "Header management" : "Courses page header"}
       description={`The heading, author and introduction at the top of ${url}.`}
       footer={
         <div className="flex w-full items-center justify-end gap-3">
@@ -150,6 +173,27 @@ function HeaderDialog({ page, onClose }: { page: ListingPage; onClose: () => voi
     >
       {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</p>}
       {!value && !error && <p className="text-sm text-ink-soft">Loading…</p>}
+
+      {opened === "colleges" && (
+        <div role="group" aria-label="Page" className="mb-5 inline-flex rounded-lg border border-line bg-bg-alt p-1 text-sm font-semibold">
+          {(["colleges", "courses"] as const).map((target) => (
+            <button
+              key={target}
+              type="button"
+              aria-pressed={page === target}
+              onClick={() => changePage(target)}
+              className={`rounded-md px-4 py-1.5 transition ${page === target ? "bg-brand text-white shadow-sm" : "text-ink-soft hover:text-brand"}`}
+            >
+              {target === "colleges" ? "Colleges page" : "Courses page"}
+            </button>
+          ))}
+        </div>
+      )}
+      {page === "courses" && (
+        <p className="mb-5 rounded-lg bg-brand-soft/60 px-4 py-2.5 text-xs text-brand-ink">
+          This header is for the main Courses page, with every course showing. A narrowed list (a category, level or exam picked) writes its own heading and introduction; the author stays.
+        </p>
+      )}
 
       {page === "colleges" && (
         <div className="mb-5 rounded-xl border border-line bg-bg-alt p-4">
@@ -203,9 +247,31 @@ function HeaderDialog({ page, onClose }: { page: ListingPage; onClose: () => voi
 
       {value && (
         <div className="space-y-5">
+          {hasAddress && (
+            <div>
+              <label htmlFor="lh-slug" className="block text-xs font-semibold text-ink">Page address</label>
+              <div className="mt-1.5 flex items-center overflow-hidden rounded-lg border border-line bg-bg focus-within:border-brand">
+                <span className="shrink-0 bg-bg-alt px-3 py-2 text-sm text-ink-faint">/colleges/</span>
+                <input
+                  id="lh-slug"
+                  value={value.slug || autoSlug || ""}
+                  maxLength={120}
+                  onChange={(e) => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "") })}
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-ink focus:outline-none"
+                />
+              </div>
+              <p className="mt-1 text-xs text-ink-faint">
+                Made from the selection ({autoSlug}); change it to give this list its own address
+                {value.slug && value.slug !== autoSlug ? (
+                  <> — <button type="button" onClick={() => set({ slug: "" })} className="font-semibold text-brand hover:underline">use the generated one</button></>
+                ) : null}
+                . Lowercase letters, numbers and dashes. The old address redirects to the new one. Now: /colleges/{slugNow}
+              </p>
+            </div>
+          )}
           <div>
             <label htmlFor="lh-title" className="block text-xs font-semibold text-ink">Heading</label>
-            <input id="lh-title" value={value.title} maxLength={120} placeholder="Written from the filters, e.g. MBA Colleges in Pune" onChange={(e) => set({ title: e.target.value })} className={INPUT} />
+            <input id="lh-title" value={value.title} maxLength={120} placeholder={page === "courses" ? "Courses" : "Written from the filters, e.g. MBA Colleges in Pune"} onChange={(e) => set({ title: e.target.value })} className={INPUT} />
             <p className="mt-1 text-xs text-ink-faint">Leave empty to use the automatic heading.</p>
           </div>
           <label className="flex items-start gap-3 rounded-lg border border-line bg-bg-alt px-4 py-3">

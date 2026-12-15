@@ -34,9 +34,18 @@ export function isOn(option: FilterOption, get: (key: string) => string | null |
   return Object.entries(option.params).every(([k, v]) => get(k) === v);
 }
 
+/** A list's base address, or a function that writes the address for a query (the colleges list, whose filters go in the path). */
+export type ListingBase = string | ((search: URLSearchParams) => string);
+
+const hrefOf = (base: ListingBase, next: URLSearchParams) => {
+  if (typeof base === "function") return base(next);
+  const qs = next.toString();
+  return qs ? `${base}?${qs}` : base;
+};
+
 /** The URL that results from picking `option` (or clearing it, if already on). */
 export function toggleHref(
-  base: string,
+  base: ListingBase,
   search: URLSearchParams,
   group: FilterGroup,
   option: FilterOption,
@@ -46,13 +55,12 @@ export function toggleHref(
   next.delete("page");
   for (const key of [...groupKeys(group), ...(group.resets ?? [])]) next.delete(key);
   if (!wasOn) for (const [k, v] of Object.entries(option.params)) next.set(k, v);
-  const qs = next.toString();
-  return qs ? `${base}?${qs}` : base;
+  return hrefOf(base, next);
 }
 
 /** One applied-filter chip per group that has a selection, with the URL that clears it. */
 export function appliedFilters(
-  base: string,
+  base: ListingBase,
   groups: FilterGroup[],
   search: URLSearchParams,
 ): { id: string; label: string; clear: string }[] {
@@ -63,8 +71,7 @@ export function appliedFilters(
     const next = new URLSearchParams(search.toString());
     next.delete("page");
     for (const key of [...groupKeys(group), ...(group.resets ?? [])]) next.delete(key);
-    const qs = next.toString();
-    out.push({ id: group.id, label: on.label, clear: qs ? `${base}?${qs}` : base });
+    out.push({ id: group.id, label: on.label, clear: hrefOf(base, next) });
   }
   return out;
 }

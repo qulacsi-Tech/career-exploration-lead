@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, Building2, CheckCircle2, Clock, GraduationCap, IndianRupee, ListChecks, Sparkles } from "lucide-react";
 import type { CourseCatalogue } from "@/lib/api";
 import { eligibilityLines } from "@/lib/eligibility";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 
 /**
  * A row on the /courses listing, built like the college listing card: a bar down the left edge that grows
@@ -27,7 +28,7 @@ const LONG = 22;
 
 export function CourseCard({ course, activeSpecialisation }: { course: CourseCatalogue; activeSpecialisation?: string }) {
   const href = `/courses/${course.slug}`;
-  const colleges = `/colleges?course=${encodeURIComponent(course.name)}`;
+  const colleges = canonicalCollegesHref(`/colleges?course=${encodeURIComponent(course.name)}`);
   const specs = [...(course.specialisations ?? [])].sort((a, b) => {
     // The one picked first, then the most offered.
     if (activeSpecialisation) {

@@ -3,6 +3,7 @@ import { NewsletterForm } from "@/components/newsletter-form";
 import { BrandLogo } from "@/components/brand-logo";
 import { arrangeFooter, getFooterSource } from "@/lib/footer-data";
 import { loadSiteChrome } from "@/lib/site-chrome";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 
 export async function SiteFooter() {
   // The columns and links in the order set under Navigation > Header & Footer, and the logo chosen there.
@@ -34,7 +35,7 @@ export async function SiteFooter() {
               <ul className="mt-3 space-y-2 text-sm text-white/60">
                 {col.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="hover:text-white">
+                    <Link href={canonicalCollegesHref(link.href)} className="hover:text-white">
                       {link.label}
                     </Link>
                   </li>

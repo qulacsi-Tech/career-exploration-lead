@@ -5,6 +5,7 @@ import type { BandPage, College } from "@/lib/api";
 import { CollegeSlider } from "@/components/college-slider";
 import { TopCollegeCard } from "@/components/top-college-card";
 import { ViewAllButton } from "@/components/ui/view-all-button";
+import { canonicalCollegesHref } from "@/lib/listing-url";
 
 /*
   One homepage college section, split into a tab per category.
@@ -98,7 +99,7 @@ export function TopCollegesRow({
   const shown = state?.colleges ?? [];
   const slides = total > 3;
   const viewAll = (
-    <ViewAllButton href={current && tabs.length > 1 ? `/colleges?stream=${encodeURIComponent(current)}` : viewAllHref}>{viewAllLabel}</ViewAllButton>
+    <ViewAllButton href={current && tabs.length > 1 ? canonicalCollegesHref(`/colleges?stream=${encodeURIComponent(current)}`) : viewAllHref}>{viewAllLabel}</ViewAllButton>
   );
 
   return (
