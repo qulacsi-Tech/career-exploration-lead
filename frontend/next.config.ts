@@ -17,6 +17,16 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
 
+  /*
+    A colleges list lives at the site root, with no /colleges in front: /mba-c5/pune-ct23, or a collection's own slug
+    /mba-colleges-in-pune. The page itself is app/(site)/listing/[...segments]. The rewrite runs last ("fallback"), only
+    for an address no other page claims, and only for up to three plain segments (letters, digits, dashes), so files
+    and the site's own sections are never touched.
+  */
+  async rewrites() {
+    return { beforeFiles: [], afterFiles: [], fallback: [{ source: "/:path([A-Za-z0-9-]+(?:/[A-Za-z0-9-]+){0,2})", destination: "/listing/:path" }] };
+  },
+
   images: {
     /*
       The card art under /public/images is authored in this repo and served

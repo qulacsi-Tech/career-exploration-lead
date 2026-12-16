@@ -161,12 +161,6 @@ async def admin_put_listing_header(
     if value["slug"]:
         if page != "colleges" or not scope:
             raise ValidationError("slug: only a selection of the colleges menu can have its own address.")
-        # Two lists cannot share an address.
-        prefix = _key(page) + ":"
-        rows = (await db.execute(select(SiteContent).where(SiteContent.key.startswith(prefix, autoescape=True)))).scalars().all()
-        for other in rows:
-            if other.key[len(prefix):] != scope and isinstance(other.data, dict) and other.data.get("slug") == value["slug"]:
-                raise ValidationError(f"slug: '{value['slug']}' is already the address of {other.key[len(prefix):]}.")
 
     key = _key(page, scope)
     row = await _row(db, key)

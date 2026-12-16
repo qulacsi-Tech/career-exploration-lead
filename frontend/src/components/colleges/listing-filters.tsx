@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { isOn, toggleHref, withoutFilters, type FilterGroup, type ListingBase } from "@/components/colleges/filter-utils";
-import { collegesHref } from "@/lib/listing-url";
+import { collegesHref, filtersOf, makeEntities, type Entity, type ListingSlugs } from "@/lib/listing-url";
 
 /**
  * The listing's filter column: one grey accordion per facet, with the sort
@@ -85,12 +85,14 @@ export function ListingFilters({
   sort,
   replacePreset = false,
   pathFilters,
-  clean = false,
+  entities,
+  slugs,
 }: {
   /** The filters the address carries in its path (/colleges/top-mba-colleges is course MBA), which the query string does not show. */
   pathFilters?: Record<string, string>;
-  /** Write the links as the colleges list's clean addresses. */
-  clean?: boolean;
+  /** The numbered options of the filters. Given: the links are the colleges list's own addresses. */
+  entities?: Entity[];
+  slugs?: ListingSlugs;
   /** The first pick replaces the filters the page was opened with. */
   replacePreset?: boolean;
   groups: FilterGroup[];
@@ -101,9 +103,13 @@ export function ListingFilters({
   const pathname = usePathname();
   const query = useSearchParams();
   // Every filter that is on: the ones in the path, and the ones in the query string.
-  const search = new URLSearchParams(query.toString());
+  const ents = useMemo(() => (entities ? makeEntities(entities) : undefined), [entities]);
+  // Filters left in the query string by number (?tc=2) are read as the names the groups use.
+  const named = filtersOf(new URLSearchParams(query.toString()), ents);
+  const search = new URLSearchParams(named.rest);
+  for (const [k, v] of Object.entries(named.filters)) search.set(k, v as string);
   for (const [k, v] of Object.entries(pathFilters ?? {})) search.set(k, v);
-  const base: ListingBase = clean ? collegesHref : pathname;
+  const base: ListingBase = ents ? (s) => collegesHref(s, ents, slugs) : pathname;
   // A page opened from the header menu arrives with its own filter already on. The first pick the visitor
   // makes replaces it instead of adding to it (which would often match nothing); picks after that add up.
   // `picked` is the address that first pick led to, so opening any other address starts over.

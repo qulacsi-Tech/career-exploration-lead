@@ -3101,6 +3101,11 @@ export async function getListingHeader(page: ListingPage, scope?: string): Promi
   return apiFetch<ListingHeaderRecord>(`/listing-header/${page}${scopeQuery(scope)}`);
 }
 
+/** Every option a colleges list can be narrowed by, with its number (see lib/listing-url.ts). */
+export async function getFilterEntities(): Promise<{ id: number; code: string; key: string; value: string; label: string }[]> {
+  return apiFetch("/colleges/filter-entities");
+}
+
 /** The addresses the admin gave to selections of the colleges menu: scope ("course=MBA") -> slug ("best-mba-colleges"). */
 export async function getListingSlugs(): Promise<Record<string, string>> {
   return apiFetch<Record<string, string>>("/listing-header/colleges/slugs");

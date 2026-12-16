@@ -6,6 +6,7 @@ import { EVENTS } from "@/lib/analytics";
 import { search, type SearchKind, type SearchResults } from "@/lib/api";
 import { collegeKey, examKey } from "@/lib/entity-url";
 import { canonicalCollegesHref } from "@/lib/listing-url";
+import { listingLinks } from "@/lib/listing-resolve";
 
 type SearchParams = Promise<{ q?: string; type?: string }>;
 
@@ -34,6 +35,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const results: SearchResults | null = term ? await search(term, kind) : null;
   const courses = results?.courses ?? [];
   const specialisations = results?.specialisations ?? [];
+  const links = await listingLinks();
   const total = results ? results.colleges.length + results.exams.length + results.locations.length + courses.length + specialisations.length : 0;
 
   return (
@@ -102,7 +104,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface">
             {specialisations.map((specialisation) => (
               <li key={specialisation.slug}>
-                <Link href={canonicalCollegesHref(`/colleges?specialisation=${encodeURIComponent(specialisation.name)}`)} className="block px-5 py-3 transition hover:bg-bg">
+                <Link href={canonicalCollegesHref(`/colleges?specialisation=${encodeURIComponent(specialisation.name)}`, links.ents, links.slugs)} className="block px-5 py-3 transition hover:bg-bg">
                   <p className="font-medium text-ink">{specialisation.name}</p>
                   {(specialisation.courseName || specialisation.stream) && <p className="text-xs text-ink-faint">{[specialisation.courseName, specialisation.stream].filter(Boolean).join(" · ")}</p>}
                 </Link>

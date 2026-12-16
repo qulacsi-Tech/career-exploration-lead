@@ -3,7 +3,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { MobileNav } from "@/components/mobile-nav";
 import { HeaderAccount } from "@/components/header-account";
 import { CollegesMenu, type MenuGroup } from "@/components/colleges-menu";
-import { listingSlugs } from "@/lib/listing-resolve";
+import { listingLinks } from "@/lib/listing-resolve";
 import { canonicalCollegesHref } from "@/lib/listing-url";
 import { getCollegesMenu } from "@/components/colleges-menu-data";
 import { getCoursesMenu } from "@/components/courses-menu-data";
@@ -11,15 +11,15 @@ import { HEADER_HREF, loadSiteChrome, visibleHeaderItems } from "@/lib/site-chro
 
 export async function SiteHeader() {
   // The logo, and the order and wording of the links, as set under Navigation > Header & Footer.
-  const [rawColleges, rawCourses, chrome, slugs] = await Promise.all([getCollegesMenu(), getCoursesMenu(), loadSiteChrome(), listingSlugs()]);
+  const [rawColleges, rawCourses, chrome, links] = await Promise.all([getCollegesMenu(), getCoursesMenu(), loadSiteChrome(), listingLinks()]);
   // The addresses the admin gave to selections replace the generated ones in the menu links.
   const withSlugs = (groups: MenuGroup[]): MenuGroup[] =>
     groups.map((g) => ({
       ...g,
       items: g.items.map((i) => ({
         ...i,
-        href: canonicalCollegesHref(i.href, slugs),
-        children: i.children?.map((c) => ({ ...c, href: canonicalCollegesHref(c.href, slugs) })),
+        href: canonicalCollegesHref(i.href, links.ents, links.slugs),
+        children: i.children?.map((c) => ({ ...c, href: canonicalCollegesHref(c.href, links.ents, links.slugs) })),
       })),
     }));
   const collegesMenu = withSlugs(rawColleges);

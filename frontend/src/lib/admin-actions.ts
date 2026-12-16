@@ -1,6 +1,7 @@
 "use server";
 
-import { resolveListingSlug } from "@/lib/listing-resolve";
+import { listingEntities } from "@/lib/listing-resolve";
+import { segmentWords } from "@/lib/listing-url";
 import { applyMenuConfig, EMPTY_NAV, getCollegesMenu, getMenuSource } from "@/components/colleges-menu-data";
 import { generatedFaqs } from "@/lib/college-insights";
 import { revalidatePath } from "next/cache";
@@ -1637,15 +1638,6 @@ export async function loadListingHeader(page: ListingPage, scope?: string) {
 }
 
 export async function saveListingHeader(page: ListingPage, value: ListingHeader, scope?: string): Promise<AdminActionResult> {
-  // An address that is already another list's generated one cannot be taken.
-  if (value.slug && scope) {
-    const at = scope.indexOf("=");
-    const taken = await resolveListingSlug(value.slug).catch(() => null);
-    const entries = taken ? Object.entries(taken) : [];
-    if (entries.length > 0 && !(entries.length === 1 && entries[0][0] === scope.slice(0, at) && entries[0][1] === scope.slice(at + 1))) {
-      return { error: `slug: '${value.slug}' is already the address of another list.` };
-    }
-  }
   const result = await attempt(`/admin/${page}`, (token) => adminPutListingHeader(token, page, value, scope));
   // Menus on every page link to the address, so the whole site refreshes.
   if ("ok" in result) revalidatePath("/", "layout");
@@ -1657,6 +1649,20 @@ export async function resetListingHeader(page: ListingPage, scope: string): Prom
   const result = await attempt(`/admin/${page}`, (token) => adminResetListingHeader(token, page, scope));
   if ("ok" in result) revalidatePath("/", "layout");
   return result;
+}
+
+/**
+ * The page address of one selection ("course=MBA"): the words it gets by default, and its type code and number, which
+ * never change. Null when the selection has no number (it is not in the directory) or is not a filter.
+ */
+export async function loadListingAddress(scope: string): Promise<{ words: string; code: string; id: number } | null> {
+  await requireAdminToken();
+  const at = scope.indexOf("=");
+  if (at < 1) return null;
+  const key = scope.slice(0, at);
+  const value = scope.slice(at + 1);
+  const found = (await listingEntities()).find((e) => e.key === key && e.value === value);
+  return found ? { words: segmentWords(found.key, found.label), code: found.code, id: found.id } : null;
 }
 
 /** What the header dialog offers to edit: every selection in the colleges menu, and which already have their own header. */
