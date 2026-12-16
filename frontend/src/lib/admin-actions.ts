@@ -64,6 +64,7 @@ import {
   type CollectionPreview,
   type NavMenuConfig,
   type NavMenuName,
+  adminUploadBrochure,
   adminGetListingHeader,
   adminPutListingHeader,
   adminResetListingHeader,
@@ -1295,6 +1296,20 @@ export async function uploadHomeImage(form: FormData): Promise<UploadResult> {
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) redirect("/login");
     if (err instanceof ApiError) return { error: err.message };
     return { error: "Could not upload the image. Try again." };
+  }
+}
+
+/** Uploads a college's brochure PDF from the college editor. */
+export async function uploadBrochure(form: FormData): Promise<{ url: string; size: number } | { error: string }> {
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a PDF first." };
+  const token = await requireAdminToken();
+  try {
+    return await adminUploadBrochure(token, file);
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) redirect("/login");
+    if (err instanceof ApiError) return { error: err.message };
+    return { error: "Could not upload the brochure. Try again." };
   }
 }
 

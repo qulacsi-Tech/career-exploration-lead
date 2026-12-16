@@ -2223,6 +2223,18 @@ export async function adminUploadImage(token: string, kind: "hero" | "banner" | 
   return json.data;
 }
 
+/** Admin: upload a college's brochure (a PDF). Returns the relative path to store. */
+export async function adminUploadBrochure(token: string, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${API_BASE}/admin/uploads/brochure`, { method: "POST", cache: "no-store", headers: { Authorization: `Bearer ${token}` }, body: form });
+  const json = (await res.json().catch(() => null)) as { success: true; data: { url: string; size: number } } | { success: false; error?: { message?: string } } | null;
+  if (!res.ok || !json || json.success !== true) {
+    throw new ApiError(res.status, (json && json.success === false ? json.error?.message : undefined) ?? `Upload failed (${res.status}).`);
+  }
+  return json.data;
+}
+
 // ── Admin programmes ──────────────────────────────────────────────────────
 
 export type AdminProgram = {

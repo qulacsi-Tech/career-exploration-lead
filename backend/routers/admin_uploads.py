@@ -115,3 +115,28 @@ async def upload_image(
     return SuccessResponse[dict](
         data={"url": f"/api/uploads/{name}", "width": width, "height": height, **({"warning": warning} if warning else {})}
     )
+
+
+BROCHURE_MAX_BYTES = 4 * 1024 * 1024
+
+
+@router.post("/brochure", response_model=SuccessResponse[dict], status_code=201)
+async def upload_brochure(_admin: AdminPayload, file: UploadFile = File(...)):
+    """A college's brochure: a PDF. Stored under a random name; the path goes into the college's page record.
+
+    The bytes must start with the PDF signature, so a renamed image or script is refused. Visitors reach the file
+    through the Brochure button, which asks them to sign in first.
+    """
+    raw = await file.read(BROCHURE_MAX_BYTES + 1)
+    if len(raw) > BROCHURE_MAX_BYTES:
+        raise ValidationError("The brochure is larger than 4 MB. Compress the PDF and try again.")
+    if not raw:
+        raise ValidationError("The file is empty.")
+    if not raw.lstrip()[:5] == b"%PDF-":
+        raise ValidationError("That file is not a PDF. Upload the brochure as a .pdf file.")
+
+    folder = Path(settings.UPLOAD_DIR)
+    folder.mkdir(parents=True, exist_ok=True)
+    name = f"brochure-{uuid.uuid4().hex}.pdf"
+    (folder / name).write_bytes(raw)
+    return SuccessResponse[dict](data={"url": f"/api/uploads/{name}", "size": len(raw)})

@@ -125,7 +125,7 @@ export function ExamCollegeCard({
           <ActionButton
             kind="brochure"
             options={{ collegeSlug: college.slug, collegeName: college.name, brochureUrl: college.brochureUrl || "" }}
-            fallbackHref={college.brochureUrl || "/enquiry"}
+            fallbackHref={college.brochureUrl ? mediaUrl(college.brochureUrl) : "/enquiry"}
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand px-4 py-1.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-dark"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
