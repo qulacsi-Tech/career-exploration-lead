@@ -4,11 +4,13 @@ import { BrandLogo } from "@/components/brand-logo";
 import { arrangeFooter, getFooterSource } from "@/lib/footer-data";
 import { loadSiteChrome } from "@/lib/site-chrome";
 import { canonicalCollegesHref } from "@/lib/listing-url";
+import { listingLinks } from "@/lib/listing-resolve";
 
 export async function SiteFooter() {
   // The columns and links in the order set under Navigation > Header & Footer, and the logo chosen there.
   const [source, chrome] = await Promise.all([getFooterSource(), loadSiteChrome()]);
   const columns = arrangeFooter(source, chrome);
+  const links = await listingLinks();
   return (
     <footer className="border-t border-line bg-ink text-white">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -35,7 +37,7 @@ export async function SiteFooter() {
               <ul className="mt-3 space-y-2 text-sm text-white/60">
                 {col.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={canonicalCollegesHref(link.href)} className="hover:text-white">
+                    <Link href={canonicalCollegesHref(link.href, links.ents, links.slugs)} className="hover:text-white">
                       {link.label}
                     </Link>
                   </li>

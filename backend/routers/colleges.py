@@ -76,6 +76,14 @@ async def get_facets(db: DbSession):
     return SuccessResponse[dict](data=await CollegeService(db).facets())
 
 
+@router.get("/filter-entities", response_model=SuccessResponse[list])
+async def get_filter_entities(db: DbSession):
+    """Every option a list can be narrowed by with its number: what the list's addresses are made from."""
+    from services.filter_entities import sync_and_list
+
+    return SuccessResponse[list](data=await sync_and_list(db))
+
+
 @router.get("/slugs", response_model=SuccessResponse[list])
 async def get_all_slugs(db: DbSession):
     """Used by Next.js generateStaticParams at build time."""

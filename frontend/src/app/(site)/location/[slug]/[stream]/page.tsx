@@ -11,6 +11,7 @@ import { ApiError, getHomeData } from "@/lib/api";
 import { getLocationOrSample } from "@/lib/sample-locations";
 import { getCollegesInLocation, streamsIn } from "@/lib/location-colleges";
 import { canonicalCollegesHref } from "@/lib/listing-url";
+import { listingLinks } from "@/lib/listing-resolve";
 
 /**
  * One stream's colleges in one city: /location/bangalore/engineering lists
@@ -66,6 +67,7 @@ export default async function LocationStreamPage({
   if (!found) notFound();
   const { location, stream, home, inCity } = found;
   const inStream = inCity.filter((college) => college.stream === stream.name);
+  const links = await listingLinks();
 
   const iconOf = new Map((home?.fields ?? []).map((f) => [f.slug, f.icon]));
   const streamsHere: LocationStream[] = streamsIn(inCity, iconOf);
@@ -108,7 +110,7 @@ export default async function LocationStreamPage({
           />
           <SidebarLinks
             title={`${stream.name} colleges elsewhere`}
-            items={[{ label: `All ${stream.name} Colleges`, href: canonicalCollegesHref(`/colleges?stream=${encodeURIComponent(stream.name)}`) }]}
+            items={[{ label: `All ${stream.name} Colleges`, href: canonicalCollegesHref(`/colleges?stream=${encodeURIComponent(stream.name)}`, links.ents, links.slugs) }]}
           />
         </>
       }

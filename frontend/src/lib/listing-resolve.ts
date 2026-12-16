@@ -1,37 +1,36 @@
-import { getCollegeFacets, getListingSlugs, getRankings } from "@/lib/api";
-import { parseListingSlug, type ListingDict, type ListingSlugs, type PathKey } from "@/lib/listing-url";
+import { cache } from "react";
+import { getFilterEntities, getListingSlugs } from "@/lib/api";
+import { filtersOf, makeEntities, parseListingPath, type Entity, type ListingSlugs } from "@/lib/listing-url";
 
-/** The values each filter can have on this site: what an address is read back against. */
-async function listingDict(): Promise<ListingDict> {
-  const [facets, lists] = await Promise.all([getCollegeFacets().catch(() => null), getRankings().catch(() => [])]);
-  return {
-    ownership: ["Private", "Government", "Deemed"],
-    level: ["UG", "PG", "Doctorate"],
-    mode: facets?.modes ?? [],
-    stream: facets?.streams ?? [],
-    course: facets?.courses ?? [],
-    specialisation: facets?.specialisations ?? [],
-    exam: facets?.exams ?? [],
-    city: facets?.cities ?? [],
-    ranking_list: lists.map((l) => l.slug),
-  };
-}
+/** The numbered options of the colleges list's filters. Empty when the API cannot be reached: addresses then stay in the query form. */
+export const listingEntities = cache(async (): Promise<Entity[]> => (await getFilterEntities().catch(() => [])) as Entity[]);
 
 /** The addresses the admin gave to selections. Empty when there are none, or they cannot be read. */
-export async function listingSlugs(): Promise<ListingSlugs> {
-  return getListingSlugs().catch((): ListingSlugs => ({}));
+export const listingSlugs = cache(async (): Promise<ListingSlugs> => getListingSlugs().catch((): ListingSlugs => ({})));
+
+/** Everything a server component needs to build the list's addresses. */
+export async function listingLinks() {
+  const [list, slugs] = await Promise.all([listingEntities(), listingSlugs()]);
+  return { list, ents: makeEntities(list), slugs };
+}
+
+/** The filters an address stands for (see parseListingPath), or null when it is not a list. */
+export async function resolveListingPath(segments: string[]) {
+  return parseListingPath(segments, makeEntities(await listingEntities()));
 }
 
 /**
- * The filters the last part of a /colleges/<...> address stands for, or null when it is not a list (a collection's old
- * address, say). An address the admin gave to a selection is that selection; any other is read from its words.
+ * The list's filters and options from an address: the filters in the path, and the query string with any filter in it
+ * by number (?tc=2) turned into the name the list reads (ownership). The path wins over the query.
  */
-export async function resolveListingSlug(slug: string): Promise<Partial<Record<PathKey, string>> | null> {
-  const lower = slug.toLowerCase();
-  const chosen = Object.entries(await listingSlugs()).find(([, value]) => value === lower);
-  if (chosen) {
-    const at = chosen[0].indexOf("=");
-    return { [chosen[0].slice(0, at)]: chosen[0].slice(at + 1) } as Partial<Record<PathKey, string>>;
-  }
-  return parseListingSlug(lower, await listingDict());
+export async function paramsOfAddress(
+  path: Record<string, string | undefined>,
+  query: Record<string, string | string[] | undefined>,
+): Promise<Record<string, string | string[] | undefined>> {
+  const search = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) if (typeof v === "string") search.set(k, v);
+  const { filters, rest } = filtersOf(search, makeEntities(await listingEntities()));
+  const out: Record<string, string | string[] | undefined> = { ...query };
+  for (const k of Object.keys(out)) if (!rest.has(k)) delete out[k];
+  return { ...out, ...filters, ...path };
 }

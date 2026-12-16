@@ -12,8 +12,8 @@ import { Reveal } from "@/components/college/reveal";
 import { appliedFilters, simple, toggleHref, type FilterGroup } from "@/components/colleges/filter-utils";
 import { getCollegeFacets, getColleges, getListingHeader, getCollectionMeta, getListingSlots, getNavMenuConfig, getRankings, type CollectionMeta, type ListingSlot, type CollegeFacets, type CollegeParams, type RankingList } from "@/lib/api";
 import { scopeFromParams } from "@/lib/listing-scope";
-import { collegesHref as hrefOf, listingSlug, type ListingSlugs } from "@/lib/listing-url";
-import { listingSlugs } from "@/lib/listing-resolve";
+import { collegesHref as hrefOf, type Entities, type ListingSlugs } from "@/lib/listing-url";
+import { listingLinks } from "@/lib/listing-resolve";
 import { getMenuSource, impliedMenuMark, menuSeoFor } from "@/components/colleges-menu-data";
 import { badgesFor, listingFaqs, listingIntro, listingTitle } from "@/components/colleges/listing-meta";
 import type { RichTextDoc } from "@/lib/rich-text";
@@ -54,7 +54,7 @@ function filterGroups(f: CollegeFacets, rankingLists: RankingList[], picked: { s
         ? f.specialisations.filter((s) => specialisationCourses[s]?.some((c) => courses.includes(c)))
         : f.specialisations;
   return [
-    { id: "category", label: "Category", options: simple("stream", f.streams ?? []), resets: ["course", "specialisation"] },
+    { id: "category", label: "Category", options: simple("stream", f.streams ?? []), resets: ["course", "specialisation", "ranking_list"] },
     { id: "course", label: "Course", options: simple("course", courses), resets: ["specialisation"] },
     { id: "specialisation", label: "Specialisation", options: simple("specialisation", specialisations) },
     { id: "location", label: "Location", options: simple("city", f.cities) },
@@ -62,6 +62,8 @@ function filterGroups(f: CollegeFacets, rankingLists: RankingList[], picked: { s
     {
       id: "ranking",
       label: "Ranking",
+      // A ranking list belongs to one category, so picking one replaces the category (and what hangs off it).
+      resets: ["stream", "course", "specialisation"],
       options: rankingLists.filter((l) => l.entries.length > 0 || l.slug === picked.ranking_list).map((l) => {
         const full = l.name.includes(String(l.year)) ? l.name : `${l.name} ${l.year}`;
         const short = l.shortName?.trim();
@@ -102,12 +104,12 @@ const num = (v: string | undefined) =>
 export type ListingParams = { [key: string]: string | string[] | undefined };
 
 /** The address search engines are told is the page's own: the filters in the path, without the sort, page or seed. */
-function canonicalOf(one: (k: string) => string | undefined, slugs: ListingSlugs): string | undefined {
+function canonicalOf(one: (k: string) => string | undefined, ents: Entities, slugs: ListingSlugs): string | undefined {
   const keys = COLLECTION_FILTER_KEYS.filter((k) => one(k));
   if (keys.length === 0) return undefined;
   const search = new URLSearchParams();
   for (const k of keys) search.set(k, one(k) as string);
-  const withoutQuery = hrefOf(search, slugs).split("?")[0];
+  const withoutQuery = hrefOf(search, ents, slugs).split("?")[0];
   return withoutQuery === "/colleges" ? undefined : withoutQuery;
 }
 
@@ -123,11 +125,14 @@ export async function listingMetadata(params: ListingParams): Promise<Metadata> 
     return {
       title: meta.seo.metaTitle || heading,
       description: meta.seo.metaDescription || meta.subheading || `Browse ${heading} on fees, placements, rankings and admissions.`,
-      alternates: { canonical: meta.seo.canonical || meta.href },
+      alternates: { canonical: meta.seo.canonical || `/${meta.slug}` },
     };
   }
-  const canonical = canonicalOf(one, await listingSlugs());
-  const alternates = canonical ? { alternates: { canonical } } : {};
+  const { ents, slugs } = await listingLinks();
+  const canonical = canonicalOf(one, ents, slugs);
+  // Three filters or more is a page few people look for: kept out of search results, its links still followed.
+  const robots = COLLECTION_FILTER_KEYS.filter((k) => one(k)).length >= 3 ? { robots: { index: false, follow: true } } : {};
+  const alternates = { ...(canonical ? { alternates: { canonical } } : {}), ...robots };
   const scope = scopeFromParams(one);
   if (!scope) return alternates;
   const config = await getNavMenuConfig().catch(() => null);
@@ -187,21 +192,21 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
   for (const [k, v] of Object.entries(params)) if (typeof v === "string") search.set(k, v);
   // The filters the address carries in its path, which the filter column cannot see in the query string.
   const pathFilters: Record<string, string> = {};
-  for (const [k, v] of search) if (listingSlug({ [k]: v }) && COLLECTION_FILTER_KEYS.some((key) => key === k)) pathFilters[k] = v;
+  for (const [k, v] of search) if (COLLECTION_FILTER_KEYS.some((key) => key === k)) pathFilters[k] = v;
 
   let colleges: Awaited<ReturnType<typeof getColleges>>["data"] = [];
   let meta = { total: 0, page: 1, limit: 20, pages: 1 };
 
   // The filter menu is secondary: if its request fails the listing still renders.
-  const [list, facets, header, rankingLists, slots, slugs] = await Promise.all([
+  const [list, facets, header, rankingLists, slots, links] = await Promise.all([
     getColleges({ page, limit: 20, sort, seed, ...query }).catch(() => null),
     getCollegeFacets().catch(() => NO_FACETS),
     getListingHeader("colleges", scopeFromParams(str)).catch(() => null),
     getRankings().catch(() => [] as RankingList[]),
     getListingSlots("colleges", scopeFromParams(str)).catch(() => null),
-    listingSlugs(),
+    listingLinks(),
   ]);
-  const collegesHref = (search: URLSearchParams) => hrefOf(search, slugs);
+  const collegesHref = (search: URLSearchParams) => hrefOf(search, links.ents, links.slugs);
   const slotList = slots?.slots ?? [];
   const groups = filterGroups(facets, rankingLists, { stream: query.stream, course: query.course, ranking_list: query.ranking_list });
   const pickedList = rankingLists.find((l) => l.slug === query.ranking_list);
@@ -345,7 +350,7 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
             <p className="font-display text-lg font-extrabold text-brand-ink">Filters</p>
             <p className="text-sm text-ink-soft">Narrow it down. We will keep the list tidy.</p>
           </div>
-          <ListingFilters groups={groups} sorts={SORTS} sort={sort} replacePreset clean pathFilters={pathFilters} />
+          <ListingFilters groups={groups} sorts={SORTS} sort={sort} entities={links.list} slugs={links.slugs} pathFilters={pathFilters} />
         </aside>
 
         <div className="min-w-0">

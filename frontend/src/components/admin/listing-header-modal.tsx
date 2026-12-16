@@ -2,11 +2,10 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { UserRound } from "lucide-react";
-import { loadHeaderTargets, loadListingHeader, resetListingHeader, saveListingHeader } from "@/lib/admin-actions";
+import { loadHeaderTargets, loadListingAddress, loadListingHeader, resetListingHeader, saveListingHeader } from "@/lib/admin-actions";
 import type { ListingHeader, ListingPage } from "@/lib/api";
 import type { MenuGroup } from "@/components/colleges-menu";
 import { scopeOfHref } from "@/lib/listing-scope";
-import { listingSlug, type PathKey, PATH_KEYS } from "@/lib/listing-url";
 import { AdminModal } from "@/components/admin/admin-modal";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 
@@ -51,6 +50,20 @@ function HeaderDialog({ page: opened, onClose }: { page: ListingPage; onClose: (
   const [scope, setScope] = useState("");
   const [hasOwn, setHasOwn] = useState(true);
   const [reloads, setReloads] = useState(0);
+  // The selection's page address: its default words, and the type code and number that never change.
+  const [loaded, setLoaded] = useState<{ scope: string; words: string; code: string; id: number } | null>(null);
+  const [slugDraft, setSlugDraft] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (page !== "colleges" || !scope) return;
+    let alive = true;
+    loadListingAddress(scope).then((a) => alive && setLoaded(a ? { scope, ...a } : null));
+    return () => {
+      alive = false;
+    };
+  }, [page, scope, reloads]);
+  // Only the address that belongs to what is selected now counts.
+  const address = page === "colleges" && loaded?.scope === scope ? loaded : null;
 
   useEffect(() => {
     if (page !== "colleges") return;
@@ -108,6 +121,7 @@ function HeaderDialog({ page: opened, onClose }: { page: ListingPage; onClose: (
     setGroupLabel("");
     setScope("");
     setHasOwn(true);
+    setSlugDraft(null);
     setPage(next);
   };
 
@@ -115,6 +129,7 @@ function HeaderDialog({ page: opened, onClose }: { page: ListingPage; onClose: (
   const changeScope = (next: string) => {
     setValue(null);
     setSaved(false);
+    setSlugDraft(null);
     setScope(next);
   };
 
@@ -128,6 +143,7 @@ function HeaderDialog({ page: opened, onClose }: { page: ListingPage; onClose: (
         return next;
       });
       setValue(null);
+      setSlugDraft(null);
       setReloads((n) => n + 1);
     });
   };
@@ -135,12 +151,10 @@ function HeaderDialog({ page: opened, onClose }: { page: ListingPage; onClose: (
   const group = groups.find((g) => g.label === groupLabel);
   const url = scope ? `/${page}?${scope}` : `/${page}`;
 
-  // The address of this selection's list: made from the selection, or one the admin wrote.
-  const at = scope.indexOf("=");
-  const scopeKey = at > 0 ? scope.slice(0, at) : "";
-  const hasAddress = page === "colleges" && (PATH_KEYS as readonly string[]).includes(scopeKey);
-  const autoSlug = hasAddress ? listingSlug({ [scopeKey]: scope.slice(at + 1) } as Partial<Record<PathKey, string>>) : "";
-  const slugNow = value?.slug ? value.slug : autoSlug;
+  // The address of this selection's list: the words (default made from the name, editable) and the fixed number.
+  const hasAddress = !!address;
+  const autoSlug = address?.words ?? "";
+  const idCode = address ? `${address.code}${address.id}` : "";
 
   return (
     <AdminModal
@@ -251,21 +265,25 @@ function HeaderDialog({ page: opened, onClose }: { page: ListingPage; onClose: (
             <div>
               <label htmlFor="lh-slug" className="block text-xs font-semibold text-ink">Page address</label>
               <div className="mt-1.5 flex items-center overflow-hidden rounded-lg border border-line bg-bg focus-within:border-brand">
-                <span className="shrink-0 bg-bg-alt px-3 py-2 text-sm text-ink-faint">/colleges/</span>
+                <span className="shrink-0 bg-bg-alt px-3 py-2 text-sm text-ink-faint">/</span>
                 <input
                   id="lh-slug"
-                  value={value.slug || autoSlug || ""}
+                  value={slugDraft ?? (value.slug || autoSlug)}
                   maxLength={120}
-                  onChange={(e) => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "") })}
+                  onChange={(e) => {
+                    const text = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "");
+                    setSlugDraft(text);
+                    set({ slug: text.replace(/-+$/, "") === autoSlug ? "" : text });
+                  }}
                   className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-ink focus:outline-none"
                 />
+                <span className="shrink-0 bg-bg-alt px-3 py-2 text-sm font-semibold text-ink-soft" title="The number never changes">-{idCode}</span>
               </div>
               <p className="mt-1 text-xs text-ink-faint">
-                Made from the selection ({autoSlug}); change it to give this list its own address
+                The words are yours to change (generated: <span className="font-medium">{autoSlug}</span>); the ending <span className="font-medium">-{idCode}</span> is fixed and is what finds the page, so an address with older words still opens and goes to the current one. Lowercase letters, numbers and dashes.
                 {value.slug && value.slug !== autoSlug ? (
-                  <> — <button type="button" onClick={() => set({ slug: "" })} className="font-semibold text-brand hover:underline">use the generated one</button></>
+                  <> <button type="button" onClick={() => { setSlugDraft(null); set({ slug: "" }); }} className="font-semibold text-brand hover:underline">Use the generated words</button></>
                 ) : null}
-                . Lowercase letters, numbers and dashes. The old address redirects to the new one. Now: /colleges/{slugNow}
               </p>
             </div>
           )}
