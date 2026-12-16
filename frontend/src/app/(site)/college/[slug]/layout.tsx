@@ -1,3 +1,4 @@
+import { mediaUrl } from "@/lib/media";
 import { notFound } from "next/navigation";
 import { CollegeActions } from "@/components/college/college-actions";
 import { CollegeMasthead } from "@/components/college/college-masthead";
@@ -79,7 +80,7 @@ export default async function CollegeLayout({
         photo={college.image || collegePhoto(college.slug)}
         logo={college.logo || undefined}
         monogram={monogram(college.name)}
-        brochureHref={college.brochureUrl || "/enquiry"}
+        brochureHref={college.brochureUrl ? mediaUrl(college.brochureUrl) : "/enquiry"}
         admissionsOpen={!!college.admissionsOpen}
         mediaCount={{
           photos: college.gallery.length,

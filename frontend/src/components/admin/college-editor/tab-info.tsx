@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { CollegePools, CollegeRecord } from "@/lib/api";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { BrochureUploadField } from "@/components/admin/college-editor/brochure-upload-field";
 import { RangeField } from "@/components/admin/range-field";
 import { CategoryTicks } from "@/components/admin/college-editor/course-picker";
 import { Card, ChipInput, Labelled, NumberInput, SelectInput, TextArea, TextInput, inputCls } from "@/components/admin/college-editor/shared";
@@ -136,8 +137,9 @@ export function InfoTab({ record, update, pools, slug, mode = "full" }: EditorPr
           <Card title="Logo" description="The small square tile over the banner.">
             <ImageUploadField kind="logo" value={record.detail.logo} onChange={(v) => detail({ logo: v })} fallbackNote="No logo. The tile shows the college's initials." />
           </Card>
-          <Card title="Brochure">
-            <TextInput id="ci-brochure" label="Brochure link" max={300} value={record.detail.brochureUrl} onChange={(v) => detail({ brochureUrl: v })} placeholder="https://…" hint="A link to the PDF, starting with https://. Empty: the Brochure button opens the enquiry form." />
+          <Card title="Brochure" description="A PDF visitors can download from the college's page once they are signed in.">
+            <BrochureUploadField value={record.detail.brochureUrl} onChange={(v) => detail({ brochureUrl: v })} />
+            <TextInput id="ci-brochure" label="Brochure link" max={300} value={record.detail.brochureUrl} onChange={(v) => detail({ brochureUrl: v })} placeholder="https://…" hint="Or paste a link to a PDF hosted elsewhere, starting with https://. Empty: the Brochure button opens the enquiry form." />
           </Card>
         </div>
       </div>

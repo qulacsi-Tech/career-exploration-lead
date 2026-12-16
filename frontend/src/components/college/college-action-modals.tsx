@@ -1,5 +1,6 @@
 "use client";
 
+import { mediaUrl } from "@/lib/media";
 import { useCallback, useEffect, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { CheckCircle2, Download, Loader2, Mail, PartyPopper, PhoneCall, Star, UserCheck, X, FileCheck2 } from "lucide-react";
@@ -760,7 +761,7 @@ export function LeadModal({
       if (!result.ok) return setError(result.message);
       setDone(result.message);
       // The brochure opens as soon as it is requested. A browser may block it; the button below is the fallback.
-      if (kind === "brochure" && brochureUrl) window.open(brochureUrl, "_blank", "noopener");
+      if (kind === "brochure" && brochureUrl) window.open(mediaUrl(brochureUrl), "_blank", "noopener");
     });
   };
 
@@ -773,7 +774,7 @@ export function LeadModal({
           onClose={onClose}
           action={
             kind === "brochure" && brochureUrl ? (
-              <a href={brochureUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark">
+              <a href={mediaUrl(brochureUrl)} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark">
                 <Download className="h-4 w-4" /> Download the brochure
               </a>
             ) : undefined
