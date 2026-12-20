@@ -4,7 +4,7 @@ Two sites run on one server (`167.172.94.99`), each with its own database, uploa
 
 | | Branch | Address | Checkout on the server | Docker project |
 |---|---|---|---|---|
-| **Production** | `main` | https://topcollegepath.com | `/opt/career-platform` | `career-platform` |
+| **Production** | `main` | https://www.topcollegepath.com | `/opt/career-platform` | `career-platform` |
 | **Dev** | `dev` | https://dev.topcollegepath.com | `/opt/career-platform-dev` | `career-dev` |
 
 ## How a change reaches the site
@@ -14,13 +14,13 @@ feature branch ──PR──▶ dev ──PR──▶ main
                         │            │
                   checks pass   checks pass
                         ▼            ▼
-              dev.topcollegepath.com   topcollegepath.com
+              dev.topcollegepath.com   www.topcollegepath.com
 ```
 
 1. Work on a branch and open a pull request **into `dev`**. The checks run (nothing is deployed).
 2. Merge it. The checks run again, and if they pass, **dev.topcollegepath.com** is updated within a few minutes. Test it there.
 3. When dev looks right, open a pull request **from `dev` into `main`**. (A pull request into `main` from any other branch is refused by the check "Only dev may be merged into main".)
-4. Merge it. The checks run again, and if they pass, **topcollegepath.com** is updated.
+4. Merge it. The checks run again, and if they pass, **www.topcollegepath.com** is updated. The bare domain topcollegepath.com redirects (301) to it.
 
 The checks (`.github/workflows/ci.yml`):
 
@@ -106,7 +106,7 @@ Then delete the private key file from your laptop, or keep it in a password mana
 
 ### 7. GitHub: optional approval gate for production
 
-*Settings > Environments > production > Required reviewers*. The deploy to topcollegepath.com then waits for someone to click Approve. The `development` environment needs no gate.
+*Settings > Environments > production > Required reviewers*. The deploy to www.topcollegepath.com then waits for someone to click Approve. The `development` environment needs no gate.
 
 ### 8. First deploys, and demo data for dev
 
