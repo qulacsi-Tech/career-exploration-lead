@@ -53,6 +53,8 @@ class Exam(Base):
     image = Column(String(200), nullable=False, default="", server_default="")
     # The picture at the top of the exam's own page. Empty: the page uses `image`, the card's photo.
     page_image = Column(String(200), nullable=False, default="", server_default="")
+    # Added to the real number of students wherever the practice tests show a count. 0: the real number alone.
+    virtual_students = Column(Integer, nullable=False, default=0, server_default="0")
     # The badge on the exam's card: Upcoming, Live, Expired or any words. Empty: no badge.
     status_label = Column(String(40), nullable=False, default="", server_default="")
     # Place on the exams listing set in the admin: 1 is first. Null: the usual order (soonest exam first).

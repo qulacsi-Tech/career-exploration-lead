@@ -429,6 +429,8 @@ class ExamUpdateBody(BaseModel):
     statusLabel: Optional[str] = Field(default=None, max_length=40)
     # Place on the exams listing: 1 is first. None or 0: no priority (the usual order).
     listingPriority: Optional[int] = Field(default=None, ge=0, le=999)
+    # Added to the real number of students on the practice tests. 0: the real number alone.
+    virtualStudents: Optional[int] = Field(default=None, ge=0, le=10_000_000)
     seo: Optional[dict[str, str]] = None
     isArchived: Optional[bool] = None
     model_config = ConfigDict(populate_by_name=True)
@@ -505,6 +507,12 @@ class ExamCreateBody(BaseModel):
 async def admin_list_exams(_admin: AdminPayload, db: DbSession):
     """Every exam, archived ones included, for the admin list."""
     exams = await ExamService(db).list_all()
+    from sqlalchemy import select
+    from models.exam import Exam
+
+    virtual = dict((await db.execute(select(Exam.slug, Exam.virtual_students))).all())
+    for exam in exams:
+        exam.virtualStudents = virtual.get(exam.slug, 0)
     return ListResponse[ExamSchema](data=exams, meta=Meta(total=len(exams), page=1, limit=len(exams) or 1, pages=1))
 
 
@@ -627,6 +635,7 @@ async def admin_update_exam(slug: str, body: ExamUpdateBody, _admin: AdminPayloa
     if body.isArchived is not None:          values["archived"] = body.isArchived
     # 0 clears it: the exam goes back to the usual order.
     if body.listingPriority is not None:     values["listing_priority"] = body.listingPriority or None
+    if body.virtualStudents is not None:     values["virtual_students"] = body.virtualStudents
 
     if body.name is not None:
         from sqlalchemy import select as sql_select

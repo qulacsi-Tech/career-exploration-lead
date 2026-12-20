@@ -257,6 +257,8 @@ export type Exam = {
   stream?: string;
   /** Its place on the exams listing, set in the admin: 1 is first. Null or absent: the usual order. */
   listingPriority?: number | null;
+  /** Starting number of students for practice tests, added to the real one. Sent to the admin only. */
+  virtualStudents?: number | null;
   /** Detail page content, written in the admin. Empty or absent: the page leaves the section out. */
   eligibility?: string;
   syllabus?: string;
@@ -3792,6 +3794,8 @@ export type ExamStanding = {
 
 /** The crowd on an exam's practice tests: each student counted once, by their best attempt. */
 export type ExamStats = {
+  /** False while only the admin's starting number is there: no real score to show yet. */
+  hasScores?: boolean;
   students: number;
   attempts: number;
   averagePercent: number;

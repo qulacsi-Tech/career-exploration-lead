@@ -396,6 +396,13 @@ export async function saveExam(slug: string, form: FormData): Promise<AdminActio
     else if (!/^\d{1,3}$/.test(raw) || Number(raw) < 1) return { error: "Listing priority must be a whole number from 1 to 999, or blank." };
     else payload.listingPriority = Number(raw);
   }
+  // The starting number of students on the practice tests: blank is 0, the real number alone.
+  const virtual = form.get("virtualStudents");
+  if (typeof virtual === "string") {
+    const raw = virtual.trim();
+    if (raw !== "" && !/^\d{1,7}$/.test(raw)) return { error: "Students already attempted must be a whole number, or blank." };
+    payload.virtualStudents = Number(raw || 0);
+  }
   // Fields that may be emptied on purpose (an empty eligibility hides its tab), so they are sent even when blank.
   for (const key of ["eligibility", "stream", "statusLabel", "image", "pageImage"] as const) {
     const value = form.get(key);

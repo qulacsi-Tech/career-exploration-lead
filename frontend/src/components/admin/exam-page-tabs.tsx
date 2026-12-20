@@ -98,6 +98,24 @@ export function ExamCardTab({ exam, streams }: { exam: Exam; streams: string[] }
           <p className="mt-1 text-xs text-ink-faint">The coloured badge beside the name: green for Live, amber for Upcoming, grey for Expired.</p>
         </div>
         <div>
+          <label htmlFor="exam-virtual-students" className="block text-xs font-semibold text-ink">Students already attempted</label>
+          <input
+            id="exam-virtual-students"
+            name="virtualStudents"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={9999999}
+            step={1}
+            defaultValue={exam.virtualStudents || ""}
+            placeholder="Real number only"
+            className={field}
+          />
+          <p className="mt-1 text-xs text-ink-faint">
+            A starting number for the practice tests. It is added to the real number of students and attempts, so it goes up as new students take a test.
+          </p>
+        </div>
+        <div>
           <label htmlFor="exam-priority" className="block text-xs font-semibold text-ink">Listing priority</label>
           <input
             id="exam-priority"

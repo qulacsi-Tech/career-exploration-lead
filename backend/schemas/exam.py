@@ -50,6 +50,8 @@ class ExamSchema(BaseModel):
     statusLabel: str = ""
     # Place on the exams listing: 1 is first. None: the usual order.
     listingPriority: Optional[int] = None
+    # The starting number of students for practice tests. Only the admin list fills it: visitors never get it.
+    virtualStudents: Optional[int] = None
     # SEO set in the admin (metaTitle, canonical, metaDescription, ogImage, schemaType, robots). Empty: site defaults.
     seo: Dict[str, str] = {}
     # True when archived: hidden from the public site (only the admin list returns these).
