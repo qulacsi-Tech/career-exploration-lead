@@ -66,6 +66,9 @@ import {
   type NavMenuConfig,
   type NavMenuName,
   adminUploadBrochure,
+  adminPutPageSeo,
+  adminDeletePageSeo,
+  type PageSeo,
   adminGetListingHeader,
   adminPutListingHeader,
   adminResetListingHeader,
@@ -2151,4 +2154,19 @@ export async function saveEligibility(id: string, form: FormData): Promise<Admin
 
 export async function deleteEligibility(ids: string[]): Promise<AdminActionResult> {
   return attempt("/admin/catalogue", (token) => adminDeleteEligibility(token, ids));
+}
+
+// ── SEO per page ─────────────────────────────────────────────────────────────
+
+/** Saves one page's SEO. Every public page may show it, so the whole site refreshes. */
+export async function savePageSeo(path: string, value: PageSeo): Promise<AdminActionResult> {
+  const result = await attempt("/admin/seo", (token) => adminPutPageSeo(token, path, value));
+  if ("ok" in result) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function removePageSeo(path: string): Promise<AdminActionResult> {
+  const result = await attempt("/admin/seo", (token) => adminDeletePageSeo(token, path));
+  if ("ok" in result) revalidatePath("/", "layout");
+  return result;
 }

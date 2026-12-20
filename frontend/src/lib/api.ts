@@ -3873,3 +3873,28 @@ export async function deleteMyMessage(token: string, id: string): Promise<void> 
   const res = await fetch(`${API_BASE}/me/messages/${encodeURIComponent(id)}`, { method: "DELETE", cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw new ApiError(res.status, "Could not delete the message");
 }
+
+// ── SEO set by hand, per page ─────────────────────────────────────────────
+
+export type PageSeo = {
+  title: string; description: string; keywords: string; canonical: string;
+  ogTitle: string; ogDescription: string; ogImage: string; noindex: boolean;
+  /** JSON-LD: one object, or a list. */
+  schema: string;
+  /** Tracking snippets as the provider gives them. */
+  code: string;
+};
+
+/** path ("/exams", or "*" for every page) -> what the admin set. */
+export async function getPageSeo(): Promise<Record<string, PageSeo>> {
+  return apiFetch<Record<string, PageSeo>>("/page-seo");
+}
+export async function adminGetPageSeo(token: string) {
+  return adminRequest<Record<string, PageSeo>>(token, "GET", "/admin/page-seo");
+}
+export async function adminPutPageSeo(token: string, path: string, value: PageSeo) {
+  return adminRequest<Record<string, PageSeo>>(token, "PUT", `/admin/page-seo?path=${encodeURIComponent(path)}`, value);
+}
+export async function adminDeletePageSeo(token: string, path: string) {
+  return adminRequest<Record<string, PageSeo>>(token, "DELETE", `/admin/page-seo?path=${encodeURIComponent(path)}`);
+}

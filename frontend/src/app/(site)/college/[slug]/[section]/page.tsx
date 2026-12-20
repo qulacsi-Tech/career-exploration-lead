@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import { batchLabel } from "@/lib/batch";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -105,7 +106,7 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({
+async function pageMetadata({
   params,
 }: {
   params: Promise<{ slug: string; section: string }>;
@@ -1084,4 +1085,8 @@ async function News({ college }: { college: College }) {
       )}
     </>
   );
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo(`/college/${(await props.params).slug}/${(await props.params).section}`, await pageMetadata(props));
 }

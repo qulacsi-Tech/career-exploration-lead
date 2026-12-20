@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -12,7 +13,7 @@ type SearchParams = Promise<{ q?: string; type?: string }>;
 
 const KINDS: SearchKind[] = ["colleges", "courses", "specialisations", "exams", "cities"];
 
-export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+async function pageMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const { q } = await searchParams;
   const term = q?.trim();
   return {
@@ -151,4 +152,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       )}
     </div>
   );
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo("/search", await pageMetadata(props));
 }

@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MessagesSquare, ShieldAlert, Users } from "lucide-react";
@@ -13,7 +14,7 @@ import { getUserToken } from "@/lib/user-session";
 /** Who is signed in decides what the tab shows, so it is rendered for each visit. */
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+async function pageMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug: key } = await params;
   const exam = await findByKey(key, getExam).catch(() => null);
   if (!exam) return { title: "Community not found" };
@@ -88,4 +89,8 @@ export default async function ExamCommunityPage({ params }: { params: Promise<{ 
   );
 
   return <ExamDetail exam={exam} community={panel} />;
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo(`/exams/${(await props.params).slug}/community`, await pageMetadata(props));
 }

@@ -90,6 +90,7 @@ export const adminNav: AdminNavSection[] = [
     icon: "seo",
     items: [
       { label: "Homepage", href: "/admin/sections/homepage", phase: 1 },
+      { label: "SEO", href: "/admin/seo", phase: 1 },
       // The header's "Top Ranked Colleges" menu: which categories and links show, their names and SEO.
       { label: "Navigation", href: "/admin/sections/navigation", phase: 1 },
       { label: "News", href: "/admin/news", phase: 1 },

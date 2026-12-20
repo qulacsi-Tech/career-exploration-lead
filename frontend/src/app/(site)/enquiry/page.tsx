@@ -1,10 +1,11 @@
+import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EnquiryForm } from "@/components/enquiry-form";
 import { EnquiryGate } from "@/components/enquiry-gate";
 import { getHomeData, getLocations } from "@/lib/api";
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: "Get Free Counselling",
   description:
     "Tell us what you are looking for and an admission counsellor will call you back with a shortlist.",
@@ -46,4 +47,8 @@ export default async function EnquiryPage() {
       </EnquiryGate>
     </div>
   );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withSeo("/enquiry", pageMetadata);
 }

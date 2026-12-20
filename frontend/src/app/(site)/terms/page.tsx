@@ -1,7 +1,8 @@
+import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/ui/legal-page";
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: "Terms of Use",
   description:
     "The terms that apply when you use TopCollegePath — accounts, reviews, the accuracy of listings, and the limits of what we provide.",
@@ -93,4 +94,8 @@ export default function TermsPage() {
       note="Working draft. This describes current practice but has not yet been reviewed by legal counsel — it should be before the site goes live."
     />
   );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withSeo("/terms", pageMetadata);
 }

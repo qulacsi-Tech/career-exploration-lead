@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { GraduationCap, ListChecks, SlidersHorizontal, Sparkles, X } from "lucide-react";
@@ -44,7 +45,7 @@ function headingFor(p: { stream?: string; level?: string; mode?: string; exam?: 
   return p.exam ? `${title} Accepting ${p.exam}` : title;
 }
 
-export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
+async function pageMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
   const params = await searchParams;
   const heading = headingFor({ stream: pick(params, "stream"), level: pick(params, "level"), mode: pick(params, "mode"), exam: pick(params, "exam"), course: pick(params, "course"), specialisation: pick(params, "specialisation") });
   return {
@@ -234,4 +235,8 @@ export default async function CoursesIndexPage({ searchParams }: { searchParams:
       )}
     </div>
   );
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo("/courses", await pageMetadata(props));
 }

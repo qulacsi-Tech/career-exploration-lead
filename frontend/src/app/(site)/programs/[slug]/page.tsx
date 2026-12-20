@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -7,7 +8,7 @@ import { getProgram, type ProgramInstitution } from "@/lib/api";
 import { formatDuration, formatFees } from "@/lib/program-format";
 import { ActionButton } from "@/components/college/college-actions";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+async function pageMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const program = await getProgram(slug);
   if (!program) return { title: "Programme not found" };
@@ -223,4 +224,8 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
       )}
     </div>
   );
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo(`/programs/${(await props.params).slug}`, await pageMetadata(props));
 }

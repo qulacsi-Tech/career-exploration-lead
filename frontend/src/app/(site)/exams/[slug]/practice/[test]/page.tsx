@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import Link from "next/link";
 import { SignInLink } from "@/components/college/college-actions";
 import { notFound } from "next/navigation";
@@ -19,7 +20,7 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({
+async function pageMetadata({
   params,
 }: {
   params: Promise<{ test: string }>;
@@ -124,4 +125,8 @@ export default async function TestInstructionsPage({
       {instructions.note && <p className="mt-3 text-xs text-ink-faint">{instructions.note}</p>}
     </div>
   );
+}
+
+export async function generateMetadata(props: { params: Promise<{ slug: string; test: string }> }): Promise<Metadata> {
+  return withSeo(`/exams/${(await props.params).slug}/practice/${(await props.params).test}`, await pageMetadata(props));
 }

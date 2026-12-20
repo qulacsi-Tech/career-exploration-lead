@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Cog, SlidersHorizontal, X } from "lucide-react";
@@ -14,7 +15,7 @@ import { inlineSlots, sidebarSlots, slotsAfter, slotsAt, withSidebarSlots } from
 import { ActionButton } from "@/components/college/college-actions";
 import { articleKey } from "@/lib/entity-url";
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: "News & Admission Guides",
   description:
     "Admission processes, placement reports and course guides for colleges and entrance exams across India.",
@@ -268,4 +269,8 @@ export default async function ArticlesIndexPage({
       </div>
     </div>
   );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withSeo("/articles", pageMetadata);
 }

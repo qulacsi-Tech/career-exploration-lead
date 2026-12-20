@@ -1,3 +1,5 @@
+import { withSeo } from "@/lib/page-seo";
+import type { Metadata } from "next";
 import { mergeHomeCopy } from "@/lib/home-copy";
 import { mediaUrl } from "@/lib/media";
 import Link from "next/link";
@@ -272,4 +274,8 @@ export default async function Home() {
       {articles.length > 0 && <NewspaperDispatch articles={articles} pool={home?.latestArticles ?? articles} copy={copy.articles} />}
     </>
   );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withSeo("/", {});
 }
