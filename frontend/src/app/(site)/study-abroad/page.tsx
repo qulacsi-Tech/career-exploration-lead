@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -6,7 +7,7 @@ import { getStudyAbroad } from "@/lib/api";
 import { ArrowUpRight, Building2, Calendar, Clock, Wallet } from "lucide-react";
 import { ActionButton } from "@/components/college/college-actions";
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: "Study Abroad: Destinations, Costs & Application Timeline",
   description:
     "Compare study abroad destinations on tuition, living costs, post-study work rights and intakes, with the application timeline and the tests each one needs.",
@@ -219,4 +220,8 @@ function Fact({
       </div>
     </div>
   );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withSeo("/study-abroad", pageMetadata);
 }

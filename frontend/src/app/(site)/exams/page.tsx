@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CalendarClock, ClipboardList, Flame, Search, SlidersHorizontal, Users, X } from "lucide-react";
@@ -13,7 +14,7 @@ import { ActionButton } from "@/components/college/college-actions";
 import { examKey } from "@/lib/entity-url";
 import { getCommunities } from "@/lib/community-api";
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: "Entrance Exams: Dates, Registration & Cutoffs",
   description:
     "Entrance exam calendar with conducting bodies, registration deadlines and exam dates for national and state-level tests.",
@@ -358,4 +359,8 @@ export default async function ExamsIndexPage({
       </div>
     </div>
   );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withSeo("/exams", pageMetadata);
 }

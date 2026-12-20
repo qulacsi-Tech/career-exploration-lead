@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -41,7 +42,7 @@ async function resolve(slug: string, streamSlug: string) {
   return { location, stream, home, inCity };
 }
 
-export async function generateMetadata({
+async function pageMetadata({
   params,
 }: {
   params: Promise<{ slug: string; stream: string }>;
@@ -116,4 +117,8 @@ export default async function LocationStreamPage({
       }
     />
   );
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo(`/location/${(await props.params).slug}/${(await props.params).stream}`, await pageMetadata(props));
 }

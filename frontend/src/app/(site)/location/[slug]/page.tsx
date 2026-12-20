@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
@@ -20,7 +21,7 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({
+async function pageMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -125,4 +126,8 @@ export default async function LocationPage({
       }
     />
   );
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo(`/location/${(await props.params).slug}`, await pageMetadata(props));
 }

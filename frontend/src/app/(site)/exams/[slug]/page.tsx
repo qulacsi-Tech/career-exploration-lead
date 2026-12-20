@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import { ExamDetail } from "@/components/exams/exam-detail";
 import { getExam, getExamSlugs } from "@/lib/api";
@@ -13,7 +14,7 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({
+async function pageMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -38,4 +39,8 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
   // A missing record is a 404; an older address (no id, a stale slug) goes to the current one.
   const exam = await resolveByKey(key, getExam, examHref);
   return <ExamDetail exam={exam} />;
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo(`/exams/${(await props.params).slug}`, await pageMetadata(props));
 }

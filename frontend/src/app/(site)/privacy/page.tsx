@@ -1,7 +1,8 @@
+import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/ui/legal-page";
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: "Privacy Policy",
   description:
     "What TopCollegePath collects when you enquire or create an account, how it is used, and who it is shared with.",
@@ -92,4 +93,8 @@ export default function PrivacyPage() {
       note="Working draft. This describes current practice but has not yet been reviewed by legal counsel — it should be before the site goes live."
     />
   );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withSeo("/privacy", pageMetadata);
 }

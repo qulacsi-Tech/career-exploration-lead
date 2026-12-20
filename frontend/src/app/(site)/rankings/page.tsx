@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getRankings, type RankingList } from "@/lib/api";
@@ -6,7 +7,7 @@ import { Trophy, ArrowRight } from "lucide-react";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: "College Rankings: NIRF & National Authority Lists",
   description:
     "Explore authoritative higher education rankings across India. Compare institutions by their standing in NIRF and other national ranking lists.",
@@ -112,4 +113,8 @@ export default async function RankingsPage() {
       )}
     </div>
   );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withSeo("/rankings", pageMetadata);
 }

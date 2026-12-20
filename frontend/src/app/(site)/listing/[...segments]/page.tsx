@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ApiError, getCollectionMeta } from "@/lib/api";
@@ -7,7 +8,7 @@ import { askedHref, collegesHref } from "@/lib/listing-url";
 
 type Props = { params: Promise<{ segments: string[] }>; searchParams: Promise<ListingParams> };
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+async function pageMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { segments } = await params;
   const filters = await resolveListingPath(segments);
   if (filters) return listingMetadata(await paramsOfAddress(filters, await searchParams));
@@ -54,4 +55,8 @@ export default async function CollegesPathPage({ params, searchParams }: Props) 
     return <CollegesListing params={{ ...query, ...collection.filters, collection: collection.slug }} />;
   }
   notFound();
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo(`/${(await props.params).segments.join("/")}`, await pageMetadata(props));
 }

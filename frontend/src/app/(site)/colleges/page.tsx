@@ -1,10 +1,11 @@
+import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import { CollegesListing, listingMetadata, type ListingParams } from "@/components/colleges/colleges-listing";
 import { listingLinks } from "@/lib/listing-resolve";
 import { askedHref, collegesHref, filtersOf } from "@/lib/listing-url";
 
-export async function generateMetadata({ searchParams }: { searchParams: Promise<ListingParams> }): Promise<Metadata> {
+async function pageMetadata({ searchParams }: { searchParams: Promise<ListingParams> }): Promise<Metadata> {
   return listingMetadata(await searchParams);
 }
 
@@ -27,4 +28,8 @@ export default async function CollegesIndexPage({ searchParams }: { searchParams
     if (clean !== "/colleges" && clean !== askedHref("/colleges", params)) permanentRedirect(clean);
   }
   return <CollegesListing params={params} />;
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo("/colleges", await pageMetadata(props));
 }

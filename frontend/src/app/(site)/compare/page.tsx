@@ -1,10 +1,11 @@
+import { withSeo } from "@/lib/page-seo";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { curatedComparisons } from "@/lib/comparison-data";
 import { collegesBySlugs } from "@/lib/comparison-resolve";
 
-export const metadata: Metadata = {
+const pageMetadata: Metadata = {
   title: "Compare Colleges Side by Side",
   description:
     "Compare colleges on fees, placements, rankings, cutoffs and approvals — with editor-written verdicts on the shortlists students ask about most.",
@@ -54,4 +55,8 @@ export default async function CompareIndexPage() {
       </div>
     </div>
   );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withSeo("/compare", pageMetadata);
 }

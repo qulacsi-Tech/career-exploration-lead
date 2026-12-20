@@ -1,3 +1,4 @@
+import { withSeo } from "@/lib/page-seo";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -31,7 +32,7 @@ async function loadCourse(slug: string) {
   }
 }
 
-export async function generateMetadata({
+async function pageMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -334,4 +335,8 @@ export default async function CourseDetailPage({
       </div>
     </div>
   );
+}
+
+export async function generateMetadata(props: Parameters<typeof pageMetadata>[0]): Promise<Metadata> {
+  return withSeo(`/courses/${(await props.params).slug}`, await pageMetadata(props));
 }
