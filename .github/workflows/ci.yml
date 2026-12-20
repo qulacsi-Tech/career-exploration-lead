@@ -2,7 +2,7 @@ name: CI/CD
 
 # CI/CD pipeline:
 #   push/PR to dev  ->  checks (dev stays on AWS / existing environment)
-#   push to main    ->  checks  ->  deploy to https://topcollegepath.com (DigitalOcean)
+#   push to main    ->  checks  ->  deploy to https://www.topcollegepath.com (DigitalOcean)
 # main only ever receives a merged pull request from dev. Pull requests run the checks but never
 # deploy. The deploy job runs only when every check has passed.
 
@@ -159,10 +159,10 @@ jobs:
     # GitHub "Environments": the production one can require a reviewer's approval (Settings > Environments).
     environment:
       name: production
-      url: https://topcollegepath.com
+      url: https://www.topcollegepath.com
     env:
       TARGET_ENV: prod
-      SITE: https://topcollegepath.com
+      SITE: https://www.topcollegepath.com
     steps:
       - name: Set up SSH
         env:
