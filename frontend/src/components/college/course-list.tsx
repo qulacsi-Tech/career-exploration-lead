@@ -138,7 +138,7 @@ function useGate(slug: string, course: string) {
 }
 
 /**
- * The Courses tab's list: three courses to begin with, each showing two specialisations. "N more courses available"
+ * The Courses tab's list: six courses to begin with, each showing two specialisations. "N more courses available"
  * (and "N more specialisations available" inside a course) fetches the next batch from the server; after that first
  * click, the rest keep loading as the visitor scrolls, until everything is shown. Clicking a course or
  * specialisation starts an application for it.

@@ -221,7 +221,8 @@ export function CollegeRecordEditor({
       case "infrastructure":
       case "scholarships": {
         const w = WRITTEN[tab];
-        return <WrittenTab {...props} tab={w.slug} title={w.title} description={w.description} />;
+        // Keyed by tab: the text editor reads its content only when it is created, so each tab needs its own.
+        return <WrittenTab key={w.slug} {...props} tab={w.slug} title={w.title} description={w.description} />;
       }
     }
   };

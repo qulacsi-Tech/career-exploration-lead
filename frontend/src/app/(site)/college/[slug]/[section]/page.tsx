@@ -316,7 +316,7 @@ async function Courses({ college }: { college: College }) {
   // What the Apply dialog offers, and the options its form needs. It still opens with none if either request fails.
   const programmes = college.courses.map((c, i) => ({ key: String(i), course: c.name, specialisation: c.specialisation ?? "", duration: c.duration, mode: c.mode, fees: c.fees }));
   // Three courses to begin with, two specialisations each. The rest are fetched as the visitor asks and scrolls.
-  const initial: ProgrammePage = await getProgrammesPage(college.slug, 0, 3, 2).catch(() => ({
+  const initial: ProgrammePage = await getProgrammesPage(college.slug, 0, 6, 2).catch(() => ({
     total: groups.length,
     items: groups.slice(0, 3).map((g) => {
       const specialised = g.rows.filter((r) => r.specialisation);

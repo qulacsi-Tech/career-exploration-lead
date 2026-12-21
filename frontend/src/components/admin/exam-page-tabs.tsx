@@ -1,5 +1,6 @@
 "use client";
 
+import { ExamSectionsField } from "@/components/admin/exam-extra-tabs";
 import { useEffect, useState } from "react";
 import type { Exam } from "@/lib/api";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
@@ -158,11 +159,7 @@ export function ExamEligibilityTab({ exam }: { exam: Exam }) {
 
   return (
     <div className="space-y-6" onKeyDown={noEnterSubmit}>
-      <div>
-        <label htmlFor="exam-eligibility" className="block text-xs font-semibold text-ink">Eligibility</label>
-        <textarea id="exam-eligibility" name="eligibility" rows={6} maxLength={5000} defaultValue={exam.eligibility ?? ""} className={field} />
-        <p className="mt-1 text-xs text-ink-faint">Who can sit the exam: qualification, marks, age. A blank line starts a new paragraph. Empty: the Eligibility tab is hidden.</p>
-      </div>
+      <ExamSectionsField name="eligibilitySections" label="Eligibility" hint="Who can sit the exam: headings, points, tables and pictures. Leave empty to hide the Eligibility tab." saved={exam.eligibilitySections} fallback={exam.eligibility ?? ""} />
 
       <div>
         <p className="text-xs font-semibold text-ink">

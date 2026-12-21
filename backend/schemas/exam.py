@@ -36,6 +36,10 @@ class ExamSchema(BaseModel):
     eligibility: str = ""
     syllabus: str = ""
     faqs: List[ExamFaqSchema] = []
+    eligibilitySections: List[ArticleSection] = []
+    syllabusSections: List[ArticleSection] = []
+    # Previous years' papers. The public gets {id, year, slot, hasPaper, hasAnswer}; only the admin list has the files.
+    papers: List[dict] = []
     # Extra page content built with the section editor (same blocks as a news article).
     contentSections: List[ArticleSection] = []
     # The page's headings and short lines set in the admin, by key. Missing: the usual wording.

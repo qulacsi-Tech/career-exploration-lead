@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { scoreProblem } from "@/lib/college-rules";
 import { FEE_PERIODS, type AdditionalFee, type CollegeRankings, type PlacementBreakdown, type RankingListHead, type RecordCourse, type RecordCutoff, type RecordPlacement } from "@/lib/api";
+import { sameScore } from "@/lib/rank-tie";
 import { checkRankHolder, loadCollegeRankings, pinCollegeRanking, removeCollegeRanking, setCollegeRanking } from "@/lib/admin-actions";
 import { AmountField } from "@/components/admin/range-field";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
@@ -49,17 +50,20 @@ export function CoursesTab({ record, update, pools, mode }: EditorProps) {
   const patch = (i: number, change: Partial<RecordCourse>) => set(rows.map((c, n) => (n === i ? { ...c, ...change } : c)));
   const same = (a: CoursePick, b: CoursePick) => a.name === b.name && a.specialisation === b.specialisation;
   // Ticking adds a row of figures for the course; unticking removes it. Rows the catalogue does not know are kept as they are.
-  // A newly ticked one goes to the top of step 3, where its blank figures are the thing to do next. The rest keep their place.
+  // A newly ticked one goes to the end, so ticking does not change the order the college page shows.
   const pick = (next: CoursePick[]) => {
     const kept = rows.filter((r) => next.some((p) => same(r, p)));
     const added = next.filter((p) => !rows.some((r) => same(r, p))).map((p) => ({ ...blankCourse(), name: p.name, specialisation: p.specialisation }));
-    set([...added, ...kept]);
+    set([...kept, ...added]);
   };
   // A programme can be taught online when its course is, and its specialisation too if it has one.
   const canOnline = (c: RecordCourse) =>
     (pools.onlineCourses ?? []).includes(c.name) && (!c.specialisation || (pools.onlineSpecialisations ?? []).includes(c.specialisation));
   const onlineIncomplete = (c: RecordCourse) => (c.onlineOffered && (!c.onlineDuration.trim() || !c.onlineFees.trim())) || (!!c.certificateOffered && (c.certificateName ?? "").trim().length < 2);
   const missing = rows.filter((c) => !c.duration.trim() || !c.fees.trim() || onlineIncomplete(c)).length;
+  // The college page lists courses in the order of these rows; moving a course takes its specialisations with it.
+  const courseNames = [...new Set(rows.map((c) => c.name))];
+  const moveCourse = (i: number, by: -1 | 1) => set(move(courseNames, i, by).flatMap((name) => rows.filter((r) => r.name === name)));
 
   return (
     <div className="space-y-5">
@@ -77,6 +81,23 @@ export function CoursesTab({ record, update, pools, mode }: EditorProps) {
           <CourseTicks categories={record.streams} pools={pools} value={rows.map((r) => ({ name: r.name, specialisation: r.specialisation }))} onChange={pick} />
         </div>
       </section>
+
+      {courseNames.length > 1 && (
+        <section className="space-y-2 border-t border-line pt-5">
+          <h4 className="text-sm font-semibold text-ink">Order on the college page</h4>
+          <p className="text-xs text-ink-faint">The Courses tab lists them top to bottom and shows the first six before the “more courses” button.</p>
+          <ol className="max-w-md space-y-1.5">
+            {courseNames.map((name, i) => (
+              <li key={name} className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink">
+                <span className="w-6 text-xs font-semibold tabular-nums text-ink-faint">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate">{name}</span>
+                <button type="button" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => moveCourse(i, -1)} className="rounded border border-line px-2 py-0.5 text-xs hover:border-brand hover:text-brand disabled:opacity-30">↑</button>
+                <button type="button" aria-label={`Move ${name} down`} disabled={i === courseNames.length - 1} onClick={() => moveCourse(i, 1)} className="rounded border border-line px-2 py-0.5 text-xs hover:border-brand hover:text-brand disabled:opacity-30">↓</button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section className="space-y-3 border-t border-line pt-5">
         <Step n={3} title="Fill in the duration and fees">
@@ -619,8 +640,8 @@ export function RankingsTab({ slug, record, update, pools, mode }: EditorProps) 
   const [error, setError] = useState<string | null>(null);
   const [listSlug, setListSlug] = useState("");
   const [rank, setRank] = useState<number | null>(null);
-  /** Who already has the rank typed in the chosen list. A rank belongs to one college in a list. */
-  const [taken, setTaken] = useState<string | null>(null);
+  /** Who already has the rank typed in the chosen list. It is shared only when the score is the same. */
+  const [holder, setHolder] = useState<{ name: string; score: string | null; list: string; rank: number } | null>(null);
   const [score, setScore] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -638,13 +659,13 @@ export function RankingsTab({ slug, record, update, pools, mode }: EditorProps) 
   useEffect(() => {
     if (!listSlug || rank === null || rank < 1 || !Number.isInteger(rank)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setTaken(null);
+      setHolder(null);
       return;
     }
     let current = true;
     const timer = setTimeout(async () => {
       const result = await checkRankHolder(listSlug, rank, slug);
-      if (current) setTaken("error" in result || !result.holder ? null : `Rank ${rank} in ${result.list} is already held by ${result.holder.name}. Choose another rank, or change theirs first.`);
+      if (current) setHolder("error" in result || !result.holder ? null : { name: result.holder.name, score: result.holder.score, list: result.list, rank });
     }, 300);
     return () => {
       current = false;
@@ -671,6 +692,8 @@ export function RankingsTab({ slug, record, update, pools, mode }: EditorProps) 
       },
     );
   };
+
+  const tie = holder !== null && sameScore(holder.score, score);
 
   const label = (l: RankingListHead) => `${l.name}${l.name.includes(String(l.year)) ? "" : ` (${l.year})`}`;
 
@@ -754,14 +777,20 @@ export function RankingsTab({ slug, record, update, pools, mode }: EditorProps) 
                 <button
                   type="button"
                   onClick={add}
-                  disabled={pending || !listSlug || rank === null || rank < 1 || !Number.isInteger(rank) || taken !== null}
+                  disabled={pending || !listSlug || rank === null || rank < 1 || !Number.isInteger(rank) || (holder !== null && !tie)}
                   className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50"
                 >
                   {pending ? "Adding…" : "Add ranking"}
                 </button>
               </div>
             )}
-            {taken && <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{taken}</p>}
+            {holder && (
+              <p role={tie ? "status" : "alert"} className={`mt-3 rounded-lg border px-3 py-2 text-sm ${tie ? "border-sky-200 bg-sky-50 text-sky-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}>
+                {tie
+                  ? `Joint rank: ${holder.name} is also #${holder.rank} in ${holder.list} with the same score.`
+                  : `Rank ${holder.rank} in ${holder.list} is already held by ${holder.name}${holder.score ? ` (score ${holder.score})` : " (no score)"}. Enter the same score to share the rank, or choose another rank.`}
+              </p>
+            )}
           </div>
         </>
       )}

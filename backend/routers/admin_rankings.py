@@ -2,8 +2,9 @@
 
 A list's entries are replaced as a whole on save, so the order the editor shows
 is the order stored. Every entry names an existing college, each college appears
-once per list, and ranks are unique positive integers. A list that a collection
-still orders by cannot be deleted.
+once per list, and ranks are positive integers. Colleges may share a rank only when
+their score is the same too (a tie). A list that a collection still orders by cannot
+be deleted.
 """
 
 import uuid
@@ -78,20 +79,27 @@ def _validate(model: type[BaseModel], raw: dict) -> BaseModel:
     return validate_body(model, raw)
 
 
+def _same_score(a: Optional[str], b: Optional[str]) -> bool:
+    """Whether two entries are tied on score. No score on either counts as the same; "90" and "90.0" do too."""
+    a, b = (a or "").strip(), (b or "").strip()
+    try:
+        return float(a) == float(b)
+    except ValueError:
+        return a == b
+
+
 async def _check_entries(db, entries: list[EntryBody]) -> None:
-    """Every college must exist, appear once, and have a unique rank."""
+    """Every college must exist and appear once. A rank is shared only by colleges with the same score."""
     slugs = [e.collegeSlug for e in entries]
-    ranks = [e.rank for e in entries]
     if len(set(slugs)) != len(slugs):
         raise ValidationError("entries: a college appears more than once.")
     known_names = {slug: name for slug, name in (await db.execute(select(College.slug, College.name).where(College.slug.in_(slugs)))).all()} if slugs else {}
-    if len(set(ranks)) != len(ranks):
-        # Say who: the first rank given to two colleges, and both of them.
-        holders: dict[int, list[str]] = {}
-        for e in entries:
-            holders.setdefault(e.rank, []).append(known_names.get(e.collegeSlug, e.collegeSlug))
-        rank, who = next((r, w) for r, w in holders.items() if len(w) > 1)
-        raise ValidationError(f"entries: rank {rank} is given to both {who[0]} and {who[1]}. Each rank belongs to one college in a list.")
+    first: dict[int, EntryBody] = {}
+    for e in entries:
+        other = first.setdefault(e.rank, e)
+        if other is not e and not _same_score(other.score, e.score):
+            who = [known_names.get(x.collegeSlug, x.collegeSlug) for x in (other, e)]
+            raise ValidationError(f"entries: rank {e.rank} is given to both {who[0]} and {who[1]} with different scores. Colleges share a rank only when their score is the same.")
     if not slugs:
         return
     missing = [s for s in slugs if s not in known_names]
@@ -221,7 +229,7 @@ async def admin_rank_holder(slug: str, rank: int, _admin: AdminPayload, db: DbSe
     if entry is None:
         return SuccessResponse[dict](data={"holder": None, "list": rl.name})
     name = (await db.execute(select(College.name).where(College.slug == entry.college_slug))).scalar_one_or_none() or entry.college_slug
-    return SuccessResponse[dict](data={"holder": {"slug": entry.college_slug, "name": name}, "list": rl.name})
+    return SuccessResponse[dict](data={"holder": {"slug": entry.college_slug, "name": name, "score": entry.score}, "list": rl.name})
 
 
 @router.put("/{slug}/entries/{college_slug}", response_model=SuccessResponse[dict])
@@ -231,10 +239,10 @@ async def admin_set_entry(slug: str, college_slug: str, _admin: AdminPayload, db
     rl = await _by_slug(db, slug)
     if (await db.execute(select(College.slug).where(College.slug == college_slug))).scalar_one_or_none() is None:
         raise NotFoundError("College")
-    clash = next((e for e in rl.entries if e.rank == data.rank and e.college_slug != college_slug), None)
+    clash = next((e for e in rl.entries if e.rank == data.rank and e.college_slug != college_slug and not _same_score(e.score, data.score)), None)
     if clash is not None:
         holder = (await db.execute(select(College.name).where(College.slug == clash.college_slug))).scalar_one_or_none() or clash.college_slug
-        raise ConflictError("RANK_TAKEN", f"Rank {data.rank} in {rl.name} is already held by {holder}. Choose another rank, or change theirs first.")
+        raise ConflictError("RANK_TAKEN", f"Rank {data.rank} in {rl.name} is already held by {holder} with a different score. Use the same score to share the rank, or choose another rank.")
     entry = next((e for e in rl.entries if e.college_slug == college_slug), None)
     if entry is None:
         db.add(RankingEntry(id=uuid.uuid4(), ranking_list_id=rl.id, college_slug=college_slug, rank=data.rank, score=data.score))

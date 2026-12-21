@@ -25,6 +25,7 @@ import { ActionButton } from "@/components/college/college-actions";
 import { DeadlineCountdown } from "@/components/exams/deadline-countdown";
 import { ExamTabs, type ExamTab } from "@/components/exams/exam-tabs";
 import { ExamStatsCard } from "@/components/exams/exam-stats-card";
+import { ExamPapers } from "@/components/exams/exam-papers";
 import { examShortName } from "@/lib/exam-insights";
 import { examLinksFor } from "@/lib/exam-links";
 import { pageTextReader } from "@/lib/exam-page-text";
@@ -173,7 +174,7 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
 
   const tabs: ExamTab[] = [{ id: "overview", label: "Overview", content: overview }];
 
-  if (exam.eligibility) {
+  if (exam.eligibility || exam.eligibilitySections?.length) {
     tabs.push({
       id: "eligibility",
       label: "Eligibility",
@@ -181,13 +182,20 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
         <Section>
           <h2 className={H2}>{text("eligibilityHeading")}</h2>
           <Kicker>{text("eligibilityKicker")}</Kicker>
-          <Paragraphs text={exam.eligibility} />
+          {exam.eligibilitySections?.length ? (
+            <div className="mt-5 max-w-3xl">
+              <ArticleSections sections={exam.eligibilitySections} bare />
+            </div>
+          ) : (
+            <Paragraphs text={exam.eligibility ?? ""} />
+          )}
         </Section>
       ),
     });
   }
 
-  if (sectionCount > 0 || exam.syllabus) {
+  const hasSyllabus = !!(exam.syllabus || exam.syllabusSections?.length);
+  if (sectionCount > 0 || hasSyllabus) {
     tabs.push({
       id: "pattern",
       label: "Pattern & syllabus",
@@ -221,14 +229,34 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
               </ol>
             </Section>
           )}
-          {exam.syllabus && (
+          {hasSyllabus && (
             <Section>
               <h2 className={H2}>{text("syllabusHeading")}</h2>
               <Kicker>{text("syllabusKicker")}</Kicker>
-              <Paragraphs text={exam.syllabus} />
+              {exam.syllabusSections?.length ? (
+                <div className="mt-5 max-w-3xl">
+                  <ArticleSections sections={exam.syllabusSections} bare />
+                </div>
+              ) : (
+                <Paragraphs text={exam.syllabus ?? ""} />
+              )}
             </Section>
           )}
         </>
+      ),
+    });
+  }
+
+  if (exam.papers?.length) {
+    tabs.push({
+      id: "papers",
+      label: "Previous papers",
+      count: exam.papers.length,
+      content: (
+        <Section>
+          <h2 className={H2}>Previous year question papers</h2>
+          <ExamPapers examSlug={exam.slug} papers={exam.papers} />
+        </Section>
       ),
     });
   }

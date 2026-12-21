@@ -1,5 +1,6 @@
 "use client";
 
+import { sameScore } from "@/lib/rank-tie";
 import { useState } from "react";
 import { createRanking, saveRanking } from "@/lib/admin-actions";
 import type { AdminRanking, AdminRankingEntry } from "@/lib/api";
@@ -41,8 +42,16 @@ function EntriesEditor({
   );
 
   const available = colleges.filter((c) => !used.has(c.slug));
-  // A rank belongs to one college in a list: a row that repeats one says who has it.
-  const sharedWith = (row: Row) => (/^\d+$/.test(row.rank) ? rows.find((r) => r !== row && r.rank.trim() === row.rank.trim()) : undefined);
+  // Colleges with the same score may share a rank. A row that repeats one says who with, or why it cannot be saved.
+  const sharedWith = (row: Row) => (/^\d+$/.test(row.rank) ? rows.filter((r) => r !== row && r.rank.trim() === row.rank.trim()) : []);
+  const note = (row: Row) => {
+    const others = sharedWith(row);
+    if (others.length === 0) return null;
+    const clash = others.find((r) => !sameScore(r.score, row.score));
+    return clash
+      ? { tie: false, text: `Rank ${row.rank} is already held by ${nameOf(clash.collegeSlug)} with a different score. Use the same score to share the rank, or change the rank.` }
+      : { tie: true, text: `Joint rank ${row.rank}: shared with ${others.map((r) => nameOf(r.collegeSlug)).join(", ")} (same score).` };
+  };
 
   return (
     <div className="space-y-3">
@@ -90,9 +99,12 @@ function EntriesEditor({
                 className="mt-1.5 w-full rounded-lg border border-line bg-bg px-2 py-1.5 text-sm text-ink focus:border-brand focus:outline-none"
               />
             </div>
-            {sharedWith(row) && (
-              <p role="alert" className="col-span-full -mt-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
-                Rank {row.rank} is already held by {nameOf(sharedWith(row)!.collegeSlug)}. Each rank belongs to one college in a list.
+            {note(row) && (
+              <p
+                role={note(row)!.tie ? "status" : "alert"}
+                className={`col-span-full -mt-1 rounded-lg border px-3 py-1.5 text-xs ${note(row)!.tie ? "border-sky-200 bg-sky-50 text-sky-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}
+              >
+                {note(row)!.text}
               </p>
             )}
             <button

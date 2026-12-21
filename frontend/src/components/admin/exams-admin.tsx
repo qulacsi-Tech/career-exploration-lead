@@ -15,9 +15,10 @@ import {
   NameSlugFields,
 } from "@/components/admin/admin-fields";
 import { FormDateField } from "@/components/admin/date-field";
-import { ExamContentTab, ExamDescriptionField, ExamPracticeTab } from "@/components/admin/exam-extra-tabs";
+import { ExamContentTab, ExamDescriptionField, ExamPracticeTab, ExamSectionsField } from "@/components/admin/exam-extra-tabs";
 import { ExamPriorityButton } from "@/components/admin/exam-priority-modal";
 import { ExamCardTab, ExamCollegePriorityTab, ExamEligibilityTab, ExamPageTextTab } from "@/components/admin/exam-page-tabs";
+import { ExamPapersTab } from "@/components/admin/exam-papers-tab";
 
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
@@ -281,14 +282,7 @@ export function ExamsAdmin({ exams }: { exams: Exam[] }) {
                 hint="Comma separated."
                 className="sm:col-span-2"
               />
-              <TextAreaField
-                label="Syllabus outline"
-                name="syllabus"
-                rows={6}
-                className="sm:col-span-2 lg:col-span-3"
-                placeholder="Topic breakdown per section."
-                defaultValue={exam.syllabus ?? ""}
-              />
+              <ExamSectionsField name="syllabusSections" label="Syllabus" hint="Topic breakdown: headings, points, tables and pictures." saved={exam.syllabusSections} fallback={exam.syllabus ?? ""} />
             </FieldGrid>
           ),
         },
@@ -306,6 +300,11 @@ export function ExamsAdmin({ exams }: { exams: Exam[] }) {
           id: "practice",
           label: "Practice tests",
           render: (exam) => <ExamPracticeTab exam={exam} />,
+        },
+        {
+          id: "papers",
+          label: "Previous papers",
+          render: (exam) => <ExamPapersTab exam={exam} />,
         },
         {
           id: "colleges",

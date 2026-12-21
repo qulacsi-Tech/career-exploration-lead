@@ -120,6 +120,21 @@ async def upload_image(
 BROCHURE_MAX_BYTES = 4 * 1024 * 1024
 
 
+@router.post("/paper", response_model=SuccessResponse[dict], status_code=201)
+async def upload_paper(_admin: AdminPayload, file: UploadFile = File(...)):
+    """A previous year's question paper or answer sheet, as a PDF."""
+    raw = await file.read(BROCHURE_MAX_BYTES + 1)
+    if len(raw) > BROCHURE_MAX_BYTES:
+        raise ValidationError("The PDF is larger than 4 MB. Compress it and try again.")
+    if not raw.lstrip()[:5] == b"%PDF-":
+        raise ValidationError("That file is not a PDF.")
+    folder = Path(settings.UPLOAD_DIR)
+    folder.mkdir(parents=True, exist_ok=True)
+    name = f"paper-{uuid.uuid4().hex}.pdf"
+    (folder / name).write_bytes(raw)
+    return SuccessResponse[dict](data={"url": f"/api/uploads/{name}", "size": len(raw)})
+
+
 @router.post("/brochure", response_model=SuccessResponse[dict], status_code=201)
 async def upload_brochure(_admin: AdminPayload, file: UploadFile = File(...)):
     """A college's brochure: a PDF. Stored under a random name; the path goes into the college's page record.

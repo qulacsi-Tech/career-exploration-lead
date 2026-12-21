@@ -226,7 +226,7 @@ async def admin_create_college(body: CollegeCreateBody, _admin: AdminPayload, db
         if key in seen:
             continue
         seen.add(key)
-        db.add(Course(id=uuid.uuid4(), college_id=college.id, name=c.name.strip(), specialisation=c.specialisation.strip(),
+        db.add(Course(id=uuid.uuid4(), college_id=college.id, position=len(seen), name=c.name.strip(), specialisation=c.specialisation.strip(),
                       duration="", mode="Full Time", fees="", exams=[], eligibility=""))
     await db.commit()
     return SuccessResponse[MessageResponse](data=MessageResponse(message=f"College '{body.slug}' created as a draft."))
@@ -395,6 +395,39 @@ def _seo(value):
     return out
 
 
+def _exam_sections(value: Optional[list[str]]) -> Optional[list[str]]:
+    """Section names such as VARC, DILR, QA. A bare number ("3") is how many there are, not a section."""
+    if value is None:
+        return None
+    names = [v.strip() for v in value if v.strip()]
+    if any(not any(c.isalpha() for c in n) for n in names):
+        raise ValueError("Sections takes the names of the sections, separated by commas (e.g. VARC, DILR, QA), not how many there are.")
+    return names
+
+
+class ExamPaperBody(BaseModel):
+    """One year's (and slot's) question paper and answer sheet, as PDFs uploaded in the admin."""
+
+    id: str = Field(pattern=r"^[a-z0-9]{6,40}$")
+    year: int = Field(ge=1990, le=2100)
+    slot: str = Field(default="", max_length=40)
+    paperUrl: str = Field(default="", pattern=r"^(/api/uploads/paper-[a-f0-9]{32}\.pdf)?$")
+    answerUrl: str = Field(default="", pattern=r"^(/api/uploads/paper-[a-f0-9]{32}\.pdf)?$")
+
+
+def _exam_papers(value):
+    if value is None:
+        return None
+    if any(not (x.paperUrl or x.answerUrl) for x in value):
+        raise ValueError("Each previous paper needs a question paper or an answer sheet PDF.")
+    keys = [(x.year, x.slot.strip().lower()) for x in value]
+    if len(set(keys)) != len(keys):
+        raise ValueError("A year and slot is listed twice in the previous papers.")
+    if len({x.id for x in value}) != len(value):
+        raise ValueError("Two previous papers share an id. Reload the page and try again.")
+    return value
+
+
 class ExamUpdateBody(BaseModel):
     name: Optional[str] = None
     shortName: Optional[str] = Field(default=None, max_length=100)
@@ -433,9 +466,14 @@ class ExamUpdateBody(BaseModel):
     virtualStudents: Optional[int] = Field(default=None, ge=0, le=10_000_000)
     seo: Optional[dict[str, str]] = None
     isArchived: Optional[bool] = None
+    eligibilitySections: Optional[list[ArticleSection]] = Field(default=None, max_length=40)
+    syllabusSections: Optional[list[ArticleSection]] = Field(default=None, max_length=40)
+    papers: Optional[list[ExamPaperBody]] = Field(default=None, max_length=100)
+    _paper_check = field_validator("papers")(_exam_papers)
     model_config = ConfigDict(populate_by_name=True)
 
     _image = field_validator("image", "pageImage")(_card_photo)
+    _sections = field_validator("sections")(_exam_sections)
     _text = field_validator("pageText")(_page_text)
     _order = field_validator("collegePriority")(_college_priority)
     _seo_check = field_validator("seo")(_seo)
@@ -488,6 +526,7 @@ class ExamCreateBody(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     _image = field_validator("image", "pageImage")(_card_photo)
+    _sections = field_validator("sections")(_exam_sections)
     _text = field_validator("pageText")(_page_text)
     _order = field_validator("collegePriority")(_college_priority)
     _seo_check = field_validator("seo")(_seo)
@@ -510,9 +549,11 @@ async def admin_list_exams(_admin: AdminPayload, db: DbSession):
     from sqlalchemy import select
     from models.exam import Exam
 
-    virtual = dict((await db.execute(select(Exam.slug, Exam.virtual_students))).all())
+    private = {r.slug: r for r in (await db.execute(select(Exam.slug, Exam.virtual_students, Exam.papers))).all()}
     for exam in exams:
-        exam.virtualStudents = virtual.get(exam.slug, 0)
+        mine = private.get(exam.slug)
+        exam.virtualStudents = mine.virtual_students if mine else 0
+        exam.papers = list(mine.papers or []) if mine else []
     return ListResponse[ExamSchema](data=exams, meta=Meta(total=len(exams), page=1, limit=len(exams) or 1, pages=1))
 
 
@@ -625,6 +666,9 @@ async def admin_update_exam(slug: str, body: ExamUpdateBody, _admin: AdminPayloa
     if body.eligibility is not None:         values["eligibility"] = body.eligibility
     if body.syllabus is not None:            values["syllabus"] = body.syllabus
     if body.faqs is not None:                values["faqs"] = [f.model_dump() for f in body.faqs]
+    if body.eligibilitySections is not None: values["eligibility_sections"] = [s.model_dump(mode="json") for s in body.eligibilitySections]
+    if body.syllabusSections is not None:    values["syllabus_sections"] = [s.model_dump(mode="json") for s in body.syllabusSections]
+    if body.papers is not None:              values["papers"] = [{**x.model_dump(), "slot": x.slot.strip()} for x in body.papers]
     if body.contentSections is not None:     values["content_sections"] = [s.model_dump(mode="json") for s in body.contentSections]
     if body.pageText is not None:            values["page_text"] = body.pageText
     if body.collegePriority is not None:     values["college_priority"] = body.collegePriority

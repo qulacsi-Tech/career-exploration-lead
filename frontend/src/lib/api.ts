@@ -12,6 +12,7 @@ import type { RichTextDoc } from "@/lib/rich-text";
 import type { HomeCopy } from "@/lib/home-copy";
 import type { MockTest, TestSummary } from "@/lib/practice-data";
 import type { AttemptResult } from "@/lib/practice-attempt";
+import type { ArticleSection } from "@/lib/article-sections";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
@@ -259,6 +260,11 @@ export type Exam = {
   listingPriority?: number | null;
   /** Starting number of students for practice tests, added to the real one. Sent to the admin only. */
   virtualStudents?: number | null;
+  /** Eligibility and syllabus built with the section editor; empty: the plain text is shown. */
+  eligibilitySections?: ArticleSection[];
+  syllabusSections?: ArticleSection[];
+  /** Previous years' papers. The public gets `hasPaper`/`hasAnswer`; the admin gets the file addresses. */
+  papers?: ExamPaper[];
   /** Detail page content, written in the admin. Empty or absent: the page leaves the section out. */
   eligibility?: string;
   syllabus?: string;
@@ -1126,6 +1132,22 @@ export async function adminShareLeads(token: string, slug: string, body: ShareLe
 
 export async function adminUnshareLead(token: string, slug: string, leadId: string) {
   return adminRequest<{ message: string }>(token, "DELETE", `/admin/colleges/${encodeURIComponent(slug)}/shared-leads/${encodeURIComponent(leadId)}`);
+}
+
+export type ExamPaper = { id: string; year: number; slot: string; hasPaper?: boolean; hasAnswer?: boolean; paperUrl?: string; answerUrl?: string };
+
+/** Where a previous paper's PDF is. Signed-in students only. */
+export async function getExamPaperFile(token: string, exam: string, paperId: string, kind: "paper" | "answers"): Promise<{ url: string }> {
+  return adminRequest<{ url: string }>(token, "GET", `/exams/${encodeURIComponent(exam)}/papers/${encodeURIComponent(paperId)}/${kind}`);
+}
+
+export async function adminUploadPaper(token: string, file: File): Promise<{ url: string; size: number }> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${API_BASE}/admin/uploads/paper`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form, cache: "no-store" });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, json?.error?.message ?? json?.message ?? "Could not upload the PDF.");
+  return json.data;
 }
 
 /** A course with its first specialisations, as the Courses tab pages them in. */
@@ -2202,7 +2224,7 @@ export async function adminDeleteLocation(token: string, slug: string) {
  * Admin: upload one image for a homepage slot. The API checks the file's real
  * type, size and pixel dimensions and returns the relative path to store.
  */
-export async function adminUploadImage(token: string, kind: "hero" | "banner" | "location" | "college" | "exam" | "practice" | "program" | "article" | "article_figure" | "logo" | "site_logo" | "recruiter_logo" | "gallery" | "ranking_banner" | "award" | "faculty_photo" | "og" | "message", file: File) {
+export async function adminUploadImage(token: string, kind: "hero" | "banner" | "location" | "college" | "exam" | "practice" | "program" | "article" | "article_figure" | "article_page" | "exam_page" | "course_page" | "logo" | "site_logo" | "recruiter_logo" | "gallery" | "ranking_banner" | "award" | "faculty_photo" | "og" | "message", file: File) {
   const form = new FormData();
   form.append("kind", kind);
   form.append("file", file);
@@ -2874,9 +2896,15 @@ export type AdminPracticeTest = {
   sections: AdminPracticeSection[];
 };
 
-export async function adminListPracticeTests(token: string, exam: string): Promise<AdminPracticeCard[]> {
-  const data = await adminRequest<{ tests: AdminPracticeCard[] }>(token, "GET", `/admin/practice/tests?exam=${encodeURIComponent(exam)}`);
-  return data.tests;
+/** An exam's tests, and those saved under other exams (`examName` empty: that exam no longer exists). */
+export type AdminPracticeList = { tests: AdminPracticeCard[]; elsewhere: (AdminPracticeCard & { examName: string })[] };
+
+export async function adminListPracticeTests(token: string, exam: string): Promise<AdminPracticeList> {
+  return adminRequest<AdminPracticeList>(token, "GET", `/admin/practice/tests?exam=${encodeURIComponent(exam)}`);
+}
+
+export async function adminMovePracticeTest(token: string, slug: string, examSlug: string): Promise<{ message: string }> {
+  return adminRequest<{ message: string }>(token, "POST", `/admin/practice/tests/${encodeURIComponent(slug)}/move`, { examSlug });
 }
 
 export async function adminGetPracticeTest(token: string, slug: string): Promise<AdminPracticeTest & { slug: string; examSlug: string }> {
@@ -3452,7 +3480,7 @@ export async function adminSetMenuPriorities(token: string, menu: string, priori
 
 /** Who holds a rank in a ranking list. `exclude` is the college being edited, which may keep its own rank. */
 export async function adminRankHolder(token: string, list: string, rank: number, exclude: string) {
-  return adminRequest<{ holder: { slug: string; name: string } | null; list: string }>(token, "GET", `/admin/rankings/${encodeURIComponent(list)}/rank/${rank}?exclude=${encodeURIComponent(exclude)}`);
+  return adminRequest<{ holder: { slug: string; name: string; score: string | null } | null; list: string }>(token, "GET", `/admin/rankings/${encodeURIComponent(list)}/rank/${rank}?exclude=${encodeURIComponent(exclude)}`);
 }
 
 export async function adminGetNavMenuConfig(token: string, menu: NavMenuName = "colleges"): Promise<NavMenuConfig> {
