@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Crown, Target, TrendingUp, Users } from "lucide-react";
 import type { ExamStats } from "@/lib/api";
 import { loadExamStats } from "@/lib/practice-actions";
-import { compactCount } from "@/lib/exam-insights";
 import { SESSION_CHANGED_EVENT } from "@/lib/user-session-cookie";
 
 /** A line that cheers the student on, from where they stand. */
@@ -40,13 +39,13 @@ export function ExamStatsCard({ examSlug, shortName, hasTests }: { examSlug: str
   if (stats === undefined) {
     return <div className="h-64 animate-pulse rounded-2xl border border-line bg-surface" aria-label="Loading the practice statistics" />;
   }
-  if (!stats || stats.students === 0) {
+  if (!stats || stats.students === 0 || stats.hasScores === false) {
     if (!hasTests) return null;
     return (
       <div className="rounded-2xl border border-line bg-surface p-5">
         <p className="flex items-center gap-2 text-xs font-bold text-brand"><Target className="h-4 w-4" aria-hidden="true" /> Practice leaderboard</p>
-        <p className="mt-2 font-display text-lg font-bold text-ink">Be the first to set the bar</p>
-        <p className="mt-1 text-sm text-ink-soft">Nobody has sat a {shortName} mock yet. Take one and you lead the board.</p>
+        <p className="mt-2 font-display text-lg font-bold text-ink">{stats?.students ? `${stats.students.toLocaleString("en-IN")} students have taken a mock` : "Be the first to set the bar"}</p>
+        <p className="mt-1 text-sm text-ink-soft">{stats?.students ? `Take a ${shortName} mock and see where you stand.` : `Nobody has sat a ${shortName} mock yet. Take one and you lead the board.`}</p>
         <Link href={practise} className="mt-4 block rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-bold text-white transition hover:bg-brand-dark">
           Take a mock test
         </Link>
@@ -65,7 +64,7 @@ export function ExamStatsCard({ examSlug, shortName, hasTests }: { examSlug: str
           <p className="flex items-center gap-2 text-xs font-bold text-white/80"><Crown className="h-4 w-4 text-amber-300" aria-hidden="true" /> Where you stand</p>
           <p className="mt-2 flex items-baseline gap-2">
             <span className="font-display text-5xl font-extrabold leading-none">#{you.rank}</span>
-            <span className="text-sm text-white/80">of {compactCount(stats.students)} {stats.students === 1 ? "student" : "students"}</span>
+            <span className="text-sm text-white/80">of {stats.students.toLocaleString("en-IN")} {stats.students === 1 ? "student" : "students"}</span>
           </p>
           <p className="mt-2 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
             {stats.students === 1 ? "Only you so far" : `Top ${topShare}% · ahead of ${Math.round(you.percentile)}%`}
@@ -103,11 +102,11 @@ export function ExamStatsCard({ examSlug, shortName, hasTests }: { examSlug: str
         <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-bg-alt px-3 py-2.5">
             <dt className="flex items-center gap-1 text-[11px] font-bold text-ink-faint"><Users className="h-3.5 w-3.5" aria-hidden="true" /> Students</dt>
-            <dd className="font-display text-2xl font-extrabold text-ink">{compactCount(stats.students)}</dd>
+            <dd className="font-display text-2xl font-extrabold text-ink">{stats.students.toLocaleString("en-IN")}</dd>
           </div>
           <div className="rounded-xl bg-bg-alt px-3 py-2.5">
             <dt className="flex items-center gap-1 text-[11px] font-bold text-ink-faint"><TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Attempts</dt>
-            <dd className="font-display text-2xl font-extrabold text-ink">{compactCount(stats.attempts)}</dd>
+            <dd className="font-display text-2xl font-extrabold text-ink">{stats.attempts.toLocaleString("en-IN")}</dd>
           </div>
           <div className="rounded-xl bg-bg-alt px-3 py-2.5">
             <dt className="text-[11px] font-bold text-ink-faint">Average score</dt>

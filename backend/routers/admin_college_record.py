@@ -324,7 +324,7 @@ def _record(c: College) -> dict:
             {"name": x.name, "specialisation": x.specialisation or "", "duration": x.duration, "mode": x.mode, "fees": x.fees, "exams": x.exams or [], "eligibility": x.eligibility or "", "seats": x.seats,
              "onlineOffered": bool(x.online_offered), "onlineEnabled": bool(x.online_enabled), "onlineDuration": x.online_duration or "", "onlineFees": x.online_fees or "",
              "certificateOffered": bool(x.certificate_offered), "certificateName": x.certificate_name or ""}
-            for x in sorted(c.courses or [], key=lambda x: x.created_at or 0)
+            for x in sorted(c.courses or [], key=lambda x: (x.position or 0, x.created_at.timestamp() if x.created_at else 0, x.name))
         ],
         "placements": [
             {
@@ -384,7 +384,7 @@ async def pools(_admin: AdminPayload, db: DbSession):
     from models.specialisation import Specialisation
     from routers.admin_eligibility import pool as eligibility_pool
 
-    fields = (await db.execute(select(HomeField.name).order_by(HomeField.name))).scalars().all()
+    fields = (await db.execute(select(HomeField.name).where(HomeField.archived.is_(False)).order_by(HomeField.name))).scalars().all()
     streams = sorted({*fields, *(await db.execute(select(College.stream).distinct())).scalars().all()} - {""})
     exams = (await db.execute(select(Exam.name).order_by(Exam.name))).scalars().all()
     course_rows = (await db.execute(select(CourseCatalogue.name, CourseCatalogue.slug, CourseCatalogue.stream, CourseCatalogue.streams, CourseCatalogue.delivery).where(CourseCatalogue.is_published.is_(True)).order_by(CourseCatalogue.name))).all()
@@ -392,7 +392,7 @@ async def pools(_admin: AdminPayload, db: DbSession):
     # Which categories each course sits under, so the form offers only the courses of the chosen category.
     course_streams = {r.name: list(r.streams or [r.stream]) for r in course_rows}
     slug_to_name = {r.slug: r.name for r in course_rows}
-    spec_rows = (await db.execute(select(Specialisation.name, Specialisation.course_slug, Specialisation.course_slugs, Specialisation.delivery).order_by(Specialisation.name))).all()
+    spec_rows = (await db.execute(select(Specialisation.name, Specialisation.course_slug, Specialisation.course_slugs, Specialisation.delivery).where(Specialisation.archived.is_(False)).order_by(Specialisation.name))).all()
     specialisations = [r.name for r in spec_rows]
     specialisation_courses = {r.name: [slug_to_name[c] for c in (r.course_slugs or [r.course_slug]) if c in slug_to_name] for r in spec_rows}
     # Only colleges the site shows can be pinned as similar.
@@ -604,8 +604,8 @@ async def save_record(slug: str, _admin: AdminPayload, db: DbSession, body: dict
     await db.execute(delete(Course).where(Course.college_id == row.id))
     await db.execute(delete(Placement).where(Placement.college_id == row.id))
     await db.execute(delete(Cutoff).where(Cutoff.college_id == row.id))
-    for c in data.courses:
-        db.add(Course(id=uuid.uuid4(), college_id=row.id, name=c.name.strip(), specialisation=c.specialisation.strip(), duration=c.duration.strip(), mode=c.mode, fees=c.fees.strip(),
+    for position, c in enumerate(data.courses):
+        db.add(Course(id=uuid.uuid4(), college_id=row.id, position=position, name=c.name.strip(), specialisation=c.specialisation.strip(), duration=c.duration.strip(), mode=c.mode, fees=c.fees.strip(),
                       exams=[e.strip() for e in c.exams if e.strip()], eligibility=c.eligibility.strip(), seats=c.seats,
                       online_offered=c.onlineOffered, online_enabled=c.onlineEnabled, online_duration=c.onlineDuration, online_fees=c.onlineFees,
                       certificate_offered=c.certificateOffered, certificate_name=c.certificateName))

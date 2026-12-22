@@ -1,5 +1,6 @@
 "use client";
 
+import { ExamSectionsField } from "@/components/admin/exam-extra-tabs";
 import { useEffect, useState } from "react";
 import type { Exam } from "@/lib/api";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
@@ -98,6 +99,24 @@ export function ExamCardTab({ exam, streams }: { exam: Exam; streams: string[] }
           <p className="mt-1 text-xs text-ink-faint">The coloured badge beside the name: green for Live, amber for Upcoming, grey for Expired.</p>
         </div>
         <div>
+          <label htmlFor="exam-virtual-students" className="block text-xs font-semibold text-ink">Students already attempted</label>
+          <input
+            id="exam-virtual-students"
+            name="virtualStudents"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={9999999}
+            step={1}
+            defaultValue={exam.virtualStudents || ""}
+            placeholder="Real number only"
+            className={field}
+          />
+          <p className="mt-1 text-xs text-ink-faint">
+            A starting number for the practice tests. It is added to the real number of students and attempts, so it goes up as new students take a test.
+          </p>
+        </div>
+        <div>
           <label htmlFor="exam-priority" className="block text-xs font-semibold text-ink">Listing priority</label>
           <input
             id="exam-priority"
@@ -140,11 +159,7 @@ export function ExamEligibilityTab({ exam }: { exam: Exam }) {
 
   return (
     <div className="space-y-6" onKeyDown={noEnterSubmit}>
-      <div>
-        <label htmlFor="exam-eligibility" className="block text-xs font-semibold text-ink">Eligibility</label>
-        <textarea id="exam-eligibility" name="eligibility" rows={6} maxLength={5000} defaultValue={exam.eligibility ?? ""} className={field} />
-        <p className="mt-1 text-xs text-ink-faint">Who can sit the exam: qualification, marks, age. A blank line starts a new paragraph. Empty: the Eligibility tab is hidden.</p>
-      </div>
+      <ExamSectionsField name="eligibilitySections" label="Eligibility" hint="Who can sit the exam: headings, points, tables and pictures. Leave empty to hide the Eligibility tab." saved={exam.eligibilitySections} fallback={exam.eligibility ?? ""} />
 
       <div>
         <p className="text-xs font-semibold text-ink">

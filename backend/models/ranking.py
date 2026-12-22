@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -19,6 +19,7 @@ class RankingList(Base):
     stream = Column(String(100), nullable=True, index=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
+    archived = Column(Boolean, nullable=False, default=False, server_default="false")
     entries = relationship("RankingEntry", back_populates="ranking_list", cascade="all, delete-orphan", order_by="RankingEntry.rank", lazy="select")
 
 

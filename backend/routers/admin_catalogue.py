@@ -143,6 +143,7 @@ def _course_out(c: CourseCatalogue, counts: CollegeCounts) -> dict:
         "image": c.image or "",
         "priority": c.priority,
         "isPublished": c.is_published,
+        "archived": not c.is_published,
     }
 
 
@@ -153,6 +154,7 @@ def _spec_out(s: Specialisation, counts: CollegeCounts) -> dict:
         "name": s.name,
         "courseSlug": s.course_slug,
         "courseName": s.course_name,
+        "archived": bool(s.archived),
         "courseSlugs": s.course_slugs or ([s.course_slug] if s.course_slug else []),
         "stream": s.stream,
         "delivery": s.delivery or "offline",
@@ -252,6 +254,9 @@ async def admin_delete_courses(_admin: AdminPayload, db: DbSession, body: dict):
     """Deletes the chosen courses, and their specialisations with them (cascade)."""
     data = _validate(DeleteBody, body)
     courses = (await db.execute(select(CourseCatalogue).where(CourseCatalogue.slug.in_(data.slugs)))).scalars().all()
+    live = next((c for c in courses if c.is_published), None)
+    if live is not None:
+        raise ValidationError(f"Archive “{live.name}” first. Only an archived course can be deleted.")
     for course in courses:
         await db.delete(course)
     await db.commit()
@@ -367,6 +372,9 @@ async def admin_update_specialisation(slug: str, _admin: AdminPayload, db: DbSes
 async def admin_delete_specialisations(_admin: AdminPayload, db: DbSession, body: dict):
     data = _validate(DeleteBody, body)
     specs = (await db.execute(select(Specialisation).where(Specialisation.slug.in_(data.slugs)))).scalars().all()
+    live = next((s for s in specs if not s.archived), None)
+    if live is not None:
+        raise ValidationError(f"Archive “{live.name}” first. Only an archived specialisation can be deleted.")
     for spec in specs:
         await db.delete(spec)
     await db.commit()
@@ -628,14 +636,22 @@ async def admin_set_course_colleges(slug: str, _admin: AdminPayload, db: DbSessi
     # The online offering and the certificate live on the college's own record, not here, so they are carried over to the rewritten rows.
     online = {(c.college_id, (c.specialisation or "").strip().lower()): (c.online_offered, c.online_enabled, c.online_duration, c.online_fees, c.certificate_offered, c.certificate_name) for c in existing}
     affected = {c.college_id for c in existing} | {chosen[s].id for s in chosen}
+    # Each college keeps this course where it had it; a course new to a college goes after its others.
+    places: dict = {}
+    for c in existing:
+        places[c.college_id] = min(c.position or 0, places.get(c.college_id, c.position or 0))
     for c in existing:
         await db.delete(c)
     await db.flush()
+    for college in chosen.values():
+        if college.id not in places:
+            last = (await db.execute(select(func.max(Course.position)).where(Course.college_id == college.id))).scalar_one()
+            places[college.id] = 0 if last is None else last + 1
     for entry in data.colleges:
         for row in entry.rows:
             offered, enabled, online_duration, online_fees, certificate_offered, certificate_name = online.get((chosen[entry.slug].id, row.specialisation.strip().lower()), (False, True, "", "", False, ""))
             db.add(Course(
-                id=uuid.uuid4(), college_id=chosen[entry.slug].id, name=course.name.strip(), specialisation=row.specialisation.strip(),
+                id=uuid.uuid4(), college_id=chosen[entry.slug].id, position=places[chosen[entry.slug].id], name=course.name.strip(), specialisation=row.specialisation.strip(),
                 duration=row.duration, mode=row.mode, fees=row.fees.strip(), exams=row.exams, eligibility=row.eligibility.strip(), seats=row.seats,
                 online_offered=offered, online_enabled=enabled, online_duration=online_duration, online_fees=online_fees,
                 certificate_offered=certificate_offered, certificate_name=certificate_name,
@@ -646,3 +662,28 @@ async def admin_set_course_colleges(slug: str, _admin: AdminPayload, db: DbSessi
         await db.execute(update(College).where(College.id == college_id).values(courses_offered=count))
     await db.commit()
     return SuccessResponse[dict](data={"message": f"{len(slugs)} colleges teach {course.name}."})
+
+
+class ArchiveBody(BaseModel):
+    archived: bool
+    model_config = ConfigDict(extra="forbid")
+
+
+@router.post("/courses/{slug}/archive", response_model=SuccessResponse[dict])
+async def admin_archive_course(slug: str, _admin: AdminPayload, db: DbSession, body: dict):
+    data = _validate(ArchiveBody, body)
+    course = await _course_by_slug(db, slug)
+    course.is_published = not data.archived
+    await db.commit()
+    return SuccessResponse[dict](data={"message": f"{course.name} {'archived' if data.archived else 'restored'}."})
+
+
+@router.post("/specialisations/{slug}/archive", response_model=SuccessResponse[dict])
+async def admin_archive_specialisation(slug: str, _admin: AdminPayload, db: DbSession, body: dict):
+    data = _validate(ArchiveBody, body)
+    spec = (await db.execute(select(Specialisation).where(Specialisation.slug == slug))).scalar_one_or_none()
+    if spec is None:
+        raise NotFoundError("Specialisation")
+    spec.archived = data.archived
+    await db.commit()
+    return SuccessResponse[dict](data={"message": f"{spec.name} {'archived' if data.archived else 'restored'}."})

@@ -34,6 +34,12 @@ def _to_schema(exam: Exam) -> ExamSchema:
         syllabus=exam.syllabus or "",
         faqs=[f for f in (exam.faqs or []) if f.get("question") and f.get("answer")],
         contentSections=list(exam.content_sections or []),
+        eligibilitySections=list(exam.eligibility_sections or []),
+        syllabusSections=list(exam.syllabus_sections or []),
+        papers=[
+            {"id": x["id"], "year": x["year"], "slot": x.get("slot", ""), "hasPaper": bool(x.get("paperUrl")), "hasAnswer": bool(x.get("answerUrl"))}
+            for x in sorted(exam.papers or [], key=lambda x: (-x["year"], x.get("slot", "")))
+        ],
         pageText=dict(exam.page_text or {}),
         collegePriority=dict(exam.college_priority or {}),
         image=exam.image or "",

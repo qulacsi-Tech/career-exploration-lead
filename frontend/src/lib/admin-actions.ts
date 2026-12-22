@@ -26,11 +26,16 @@ import {
   ApiError,
   adminCreateCollege,
   adminListPracticeTests,
+  adminMovePracticeTest,
+  adminUploadPaper,
+  adminSetArchived,
+  adminDeleteExam,
+  adminDeleteRanking,
+  type AdminPracticeList,
   adminGetPracticeTest,
   adminCreatePracticeTest,
   adminSavePracticeTest,
   adminDeletePracticeTest,
-  type AdminPracticeCard,
   type AdminPracticeTest,
   adminCreateExam,
   adminCreateCourse,
@@ -388,6 +393,23 @@ export async function saveExam(slug: string, form: FormData): Promise<AdminActio
       return { error: "The page content could not be read. Reload the page and try again." };
     }
   }
+  // Eligibility and syllabus from the section editor. Their plain text goes along for anything that only reads text.
+  for (const [field, textKey, label, limit] of [
+    ["eligibilitySections", "eligibility", "eligibility", 4900],
+    ["syllabusSections", "syllabus", "syllabus", 7900],
+  ] as const) {
+    const raw = form.get(field);
+    if (typeof raw !== "string" || raw === "") continue;
+    try {
+      const cleaned = cleanSections(JSON.parse(raw) as ArticleSection[]);
+      const empty = cleaned.find((section) => section.heading && section.blocks.length === 0);
+      if (empty) return { error: `The ${label} section “${empty.heading}” has a heading but no content. Add something under it, or remove the section.` };
+      payload[field] = cleaned;
+      payload[textKey] = plainTextOf(cleaned, limit);
+    } catch {
+      return { error: `The ${label} could not be read. Reload the page and try again.` };
+    }
+  }
   // The place on the exams listing: blank clears it (sent as 0), otherwise a whole number from 1 to 999.
   const priority = form.get("listingPriority");
   if (typeof priority === "string") {
@@ -396,13 +418,20 @@ export async function saveExam(slug: string, form: FormData): Promise<AdminActio
     else if (!/^\d{1,3}$/.test(raw) || Number(raw) < 1) return { error: "Listing priority must be a whole number from 1 to 999, or blank." };
     else payload.listingPriority = Number(raw);
   }
+  // The starting number of students on the practice tests: blank is 0, the real number alone.
+  const virtual = form.get("virtualStudents");
+  if (typeof virtual === "string") {
+    const raw = virtual.trim();
+    if (raw !== "" && !/^\d{1,7}$/.test(raw)) return { error: "Students already attempted must be a whole number, or blank." };
+    payload.virtualStudents = Number(raw || 0);
+  }
   // Fields that may be emptied on purpose (an empty eligibility hides its tab), so they are sent even when blank.
-  for (const key of ["eligibility", "stream", "statusLabel", "image", "pageImage"] as const) {
+  for (const key of ["stream", "statusLabel", "image", "pageImage"] as const) {
     const value = form.get(key);
     if (typeof value === "string") payload[key] = value.trim();
   }
   // The FAQs, the page wording and the college order travel as JSON from their tabs.
-  for (const key of ["faqs", "pageText", "collegePriority"] as const) {
+  for (const key of ["faqs", "pageText", "collegePriority", "papers"] as const) {
     const raw = form.get(key);
     if (typeof raw !== "string" || raw === "") continue;
     try {
@@ -1186,7 +1215,7 @@ export async function saveMenuPriorities(menu: string, priority: Record<string, 
 }
 
 /** Who already holds a rank in a ranking list, for the warning shown while a rank is typed. */
-export async function checkRankHolder(list: string, rank: number, exclude: string): Promise<{ holder: { slug: string; name: string } | null; list: string } | { error: string }> {
+export async function checkRankHolder(list: string, rank: number, exclude: string): Promise<{ holder: { slug: string; name: string; score: string | null } | null; list: string } | { error: string }> {
   const token = await requireAdminToken();
   try {
     return await adminRankHolder(token, list, rank, exclude);
@@ -1289,7 +1318,7 @@ export type UploadResult = { url: string; width: number; height: number; /** Sma
 export async function uploadHomeImage(form: FormData): Promise<UploadResult> {
   const kind = form.get("kind");
   const file = form.get("file");
-  if (kind !== "hero" && kind !== "banner" && kind !== "location" && kind !== "college" && kind !== "exam" && kind !== "practice" && kind !== "program" && kind !== "article" && kind !== "article_figure" && kind !== "logo" && kind !== "site_logo" && kind !== "recruiter_logo" && kind !== "gallery" && kind !== "ranking_banner" && kind !== "award" && kind !== "faculty_photo" && kind !== "og" && kind !== "message") {
+  if (kind !== "hero" && kind !== "banner" && kind !== "location" && kind !== "college" && kind !== "exam" && kind !== "practice" && kind !== "program" && kind !== "article" && kind !== "article_figure" && kind !== "article_page" && kind !== "exam_page" && kind !== "course_page" && kind !== "logo" && kind !== "site_logo" && kind !== "recruiter_logo" && kind !== "gallery" && kind !== "ranking_banner" && kind !== "award" && kind !== "faculty_photo" && kind !== "og" && kind !== "message") {
     return { error: "Unknown image slot." };
   }
   if (!(file instanceof File) || file.size === 0) return { error: "Choose an image first." };
@@ -1314,6 +1343,19 @@ export async function uploadBrochure(form: FormData): Promise<{ url: string; siz
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) redirect("/login");
     if (err instanceof ApiError) return { error: err.message };
     return { error: "Could not upload the brochure. Try again." };
+  }
+}
+
+export async function uploadPaper(form: FormData): Promise<{ url: string } | { error: string }> {
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a PDF first." };
+  const token = await requireAdminToken();
+  try {
+    return await adminUploadPaper(token, file);
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) redirect("/login");
+    if (err instanceof ApiError) return { error: err.message };
+    return { error: "Could not upload the PDF. Try again." };
   }
 }
 
@@ -1445,7 +1487,13 @@ async function practiceCall<T>(call: (token: string) => Promise<T>, fallback: st
   }
 }
 
-export async function loadPracticeTests(exam: string): Promise<AdminPracticeCard[] | { error: string }> {
+export async function movePracticeTest(slug: string, examSlug: string): Promise<{ message: string } | { error: string }> {
+  const result = await practiceCall((token) => adminMovePracticeTest(token, slug, examSlug), "Could not move the test. Try again.");
+  if (!("error" in result)) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function loadPracticeTests(exam: string): Promise<AdminPracticeList | { error: string }> {
   return practiceCall((token) => adminListPracticeTests(token, exam), "Could not load the practice tests. Try again.");
 }
 
@@ -1907,7 +1955,7 @@ export async function loadCollegeNews(slug: string) {
     const [news, fields, picker] = await Promise.all([adminGetNews(token), adminGetFields(token), adminGetLocationPicker(token)]);
     return {
       articles: news.articles.filter((a) => a.relatedCollegeSlugs.includes(slug)),
-      categories: fields.map((f) => f.name),
+      categories: fields.filter((f) => !f.archived).map((f) => f.name),
       picker,
     };
   } catch (err) {
@@ -2167,6 +2215,27 @@ export async function savePageSeo(path: string, value: PageSeo): Promise<AdminAc
 
 export async function removePageSeo(path: string): Promise<AdminActionResult> {
   const result = await attempt("/admin/seo", (token) => adminDeletePageSeo(token, path));
+  if ("ok" in result) revalidatePath("/", "layout");
+  return result;
+}
+
+
+export async function setArchived(kind: "rankings" | "courses" | "specialisations" | "fields", slug: string, archived: boolean): Promise<AdminActionResult> {
+  const path = kind === "rankings" ? "/admin/rankings" : "/admin/catalogue";
+  const result = await attempt(path, (token) => adminSetArchived(token, kind, slug, archived));
+  if ("ok" in result) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function deleteExam(slug: string): Promise<AdminActionResult> {
+  const result = await attempt("/admin/exams", (token) => adminDeleteExam(token, slug));
+  if ("ok" in result) revalidatePath("/", "layout");
+  return result;
+}
+
+
+export async function deleteRanking(slug: string): Promise<AdminActionResult> {
+  const result = await attempt("/admin/rankings", (token) => adminDeleteRanking(token, slug));
   if ("ok" in result) revalidatePath("/", "layout");
   return result;
 }

@@ -24,7 +24,7 @@ _FIXED = {
 async def _wanted(db: AsyncSession) -> dict[str, list[tuple[str, str]]]:
     """Every option a list can be narrowed by right now: code -> [(value, label)]."""
     facets = await CollegeRepository(db).facets()
-    lists = (await db.execute(select(RankingList.slug, RankingList.name))).all()
+    lists = (await db.execute(select(RankingList.slug, RankingList.name).where(RankingList.archived.is_(False)))).all()
     same = lambda names: [(n, n) for n in names]  # noqa: E731
     wanted = {
         "c": same(facets["courses"]), "sm": same(facets["streams"]), "sp": same(facets["specialisations"]),

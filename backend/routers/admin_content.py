@@ -84,7 +84,7 @@ async def admin_link_pool(_admin: AdminPayload, db: DbSession):
     def group(label: str, rows, path) -> dict:
         return {"label": label, "items": [{"label": name, "path": path(slug)} for slug, name in rows]}
 
-    fields = (await db.execute(select(HomeField.slug, HomeField.name).order_by(HomeField.name))).all()
+    fields = (await db.execute(select(HomeField.slug, HomeField.name).where(HomeField.archived.is_(False)).order_by(HomeField.name))).all()
     exams = (await db.execute(select(Exam.slug, Exam.name).order_by(Exam.name))).all()
     courses = (await db.execute(select(CourseCatalogue.slug, CourseCatalogue.name).where(CourseCatalogue.is_published.is_(True)).order_by(CourseCatalogue.name))).all()
     programs = (await db.execute(select(Program.slug, Program.name).where(Program.is_active.is_(True)).order_by(Program.name))).all()

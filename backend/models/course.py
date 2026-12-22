@@ -33,5 +33,7 @@ class Course(Base):
     certificate_offered = Column(Boolean, nullable=False, default=False, server_default="false")
     certificate_name = Column(String(200), nullable=False, default="", server_default="")
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    # Its place in the college's own order, set in the college editor. 0 for every row: the order they were added.
+    position = Column(Integer, nullable=False, default=0, server_default="0")
 
     college = relationship("College", back_populates="courses")

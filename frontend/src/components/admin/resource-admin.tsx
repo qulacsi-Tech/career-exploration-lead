@@ -134,7 +134,7 @@ export function ResourceAdmin<T>({
   renderAddForm: () => ReactNode;
   /** Persists an edit. Without it the edit form closes without saving. */
   onSave?: (row: T, data: FormData) => Promise<AdminActionResult>;
-  /** Deletes a record from its edit form. The server decides whether it is allowed. */
+  /** Deletes a record from its edit form. Where records can be archived, only an archived one offers it. */
   onDelete?: (row: T) => Promise<AdminActionResult>;
   /** Deletes several records at once. Adds a checkbox column and a "Delete selected" bar. */
   onBulkDelete?: (rows: T[]) => Promise<AdminActionResult>;
@@ -207,6 +207,10 @@ export function ResourceAdmin<T>({
     if (!onBulkDelete) return;
     const chosen = rows.filter((row) => selected.has(getKey(row)));
     if (chosen.length === 0) return;
+    if (isArchived && chosen.some((row) => !isArchived(row))) {
+      showFlash("error", "Only archived items can be deleted. Open each one and choose Archive first.");
+      return;
+    }
     if (!(await confirmToast("This cannot be undone.", { title: `Delete ${chosen.length} selected ${title.toLowerCase()}?`, confirmLabel: "Delete", tone: "danger" }))) return;
     clearFlash();
     startBulkDelete(async () => {
@@ -327,9 +331,10 @@ export function ResourceAdmin<T>({
                       />
                     </td>
                   )}
-                  {columns.map((column) => (
+                  {columns.map((column, i) => (
                     <td key={column.key} className={`py-3 pr-3 ${column.className ?? "text-ink-soft"}`}>
                       {column.render(row)}
+                      {i === 0 && isArchived?.(row) && <span className="rounded bg-bg-alt px-1.5 py-0.5 text-[10px] font-semibold uppercase text-ink-faint">Archived</span>}
                     </td>
                   ))}
                   <td className="py-3 pl-3">
@@ -403,7 +408,7 @@ export function ResourceAdmin<T>({
         title={editing ? `Edit — ${searchIn(editing)[0]}` : ""}
         footer={
           <>
-            {onDelete && editing && (
+            {onDelete && editing && (!onArchive || isArchived?.(editing)) && (
               <button
                 type="button"
                 disabled={deleting}
@@ -450,7 +455,7 @@ export function ResourceAdmin<T>({
                     }
                   });
                 }}
-                className={`${onDelete ? "" : "mr-auto "}rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-soft transition hover:border-red-700 hover:text-red-700 disabled:opacity-50`}
+                className={`${onDelete && isArchived?.(editing) ? "" : "mr-auto "}rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-soft transition hover:border-red-700 hover:text-red-700 disabled:opacity-50`}
               >
                 {archiving ? "Working…" : isArchived?.(editing) ? "Restore" : "Archive"}
               </button>

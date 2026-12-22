@@ -191,7 +191,7 @@ async def _matches(db, body: CollectionBody | PreviewBody, limit: int = 8) -> tu
 
 async def _check_references(db, body: CollectionBody) -> None:
     if body.rankingListSlug and not (await db.execute(
-        select(RankingList.id).where(RankingList.slug == body.rankingListSlug))).scalar_one_or_none():
+        select(RankingList.id).where(RankingList.slug == body.rankingListSlug, RankingList.archived.is_(False)))).scalar_one_or_none():
         raise ValidationError(f"rankingListSlug: no ranking list '{body.rankingListSlug}'.")
 
     if len(set(body.collegeSlugs)) != len(body.collegeSlugs):
@@ -252,7 +252,7 @@ async def admin_collection_options(admin: AdminPayload, db: DbSession):
     """Everything the editor can choose from, in one response."""
     pools = (await college_pools(admin, db)).data
     facets = await CollegeRepository(db).facets()
-    rankings = (await db.execute(select(RankingList.slug, RankingList.name).order_by(RankingList.name))).all()
+    rankings = (await db.execute(select(RankingList.slug, RankingList.name).where(RankingList.archived.is_(False)).order_by(RankingList.name))).all()
     colleges = (await db.execute(
         select(College.slug, College.name, College.city, College.stream).where(College.status == "published").order_by(College.name)
     )).all()

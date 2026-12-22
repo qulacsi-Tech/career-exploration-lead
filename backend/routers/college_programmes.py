@@ -1,8 +1,8 @@
 """A college's courses, a page at a time, for the Courses tab.
 
 A college can list many courses and each course many specialisations, so the tab shows the first few and loads the
-rest as the visitor asks for them (and keeps loading as they scroll). The order is fixed (the order the courses were
-added, then by name), so the first page, the next and the next never repeat or skip a course.
+rest as the visitor asks for them (and keeps loading as they scroll). The order is fixed (the college's own order, set
+in its editor; then the order the courses were added, then by name), so the first page, the next and the next never repeat or skip a course.
 """
 
 from fastapi import APIRouter, Query
@@ -56,13 +56,13 @@ async def programmes(
     first = func.min(Course.created_at)
     names = select(Course.name).where(Course.college_id == college_id).group_by(Course.name)
     total = (await db.execute(select(func.count()).select_from(names.subquery()))).scalar_one()
-    page = (await db.execute(names.order_by(first, Course.name).offset(offset).limit(limit))).scalars().all()
+    page = (await db.execute(names.order_by(func.min(Course.position), first, Course.name).offset(offset).limit(limit))).scalars().all()
     if not page:
         return SuccessResponse[dict](data={"total": int(total), "items": []})
 
     rows = (
         await db.execute(
-            select(Course).where(Course.college_id == college_id, Course.name.in_(page)).order_by(Course.created_at, Course.specialisation)
+            select(Course).where(Course.college_id == college_id, Course.name.in_(page)).order_by(Course.position, Course.created_at, Course.specialisation)
         )
     ).scalars().all()
     items = []
@@ -93,5 +93,5 @@ async def specialisations(
     college_id = await _college_id(db, slug)
     base = (Course.college_id == college_id, Course.name == course, Course.specialisation != "")
     total = (await db.execute(select(func.count()).select_from(Course).where(*base))).scalar_one()
-    rows = (await db.execute(select(Course).where(*base).order_by(Course.created_at, Course.specialisation).offset(offset).limit(limit))).scalars().all()
+    rows = (await db.execute(select(Course).where(*base).order_by(Course.position, Course.created_at, Course.specialisation).offset(offset).limit(limit))).scalars().all()
     return SuccessResponse[dict](data={"total": int(total), "items": [_out(r) for r in rows]})

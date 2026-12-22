@@ -131,7 +131,7 @@ def _apply_filters(stmt, params: CollegeFilterParams):
         list_rank = (
             select(RankingEntry.rank)
             .join(RankingList, RankingEntry.ranking_list_id == RankingList.id)
-            .where(RankingList.slug == params.ranking_list, RankingEntry.college_slug == College.slug)
+            .where(RankingList.slug == params.ranking_list, RankingList.archived.is_(False), RankingEntry.college_slug == College.slug)
             .scalar_subquery()
         )
         stmt = stmt.where(list_rank.is_not(None))
@@ -183,7 +183,7 @@ def _apply_filters(stmt, params: CollegeFilterParams):
             picked_rank = (
                 select(func.min(RankingEntry.rank))
                 .join(RankingList, RankingEntry.ranking_list_id == RankingList.id)
-                .where(RankingList.slug == params.order_list, RankingEntry.college_slug == College.slug)
+                .where(RankingList.slug == params.order_list, RankingList.archived.is_(False), RankingEntry.college_slug == College.slug)
                 .scalar_subquery()
             )
             stmt = stmt.order_by(*menu_first, general_priority, func.coalesce(picked_rank, 1000000), position, College.id)
@@ -287,7 +287,7 @@ class CollegeRepository:
             .where(CourseCatalogue.is_published == True)  # noqa: E712
         )).all()
         slug_to_name = {r.slug: r.name for r in course_rows}
-        spec_rows = (await self.db.execute(select(Specialisation.name, Specialisation.course_slug, Specialisation.course_slugs))).all()
+        spec_rows = (await self.db.execute(select(Specialisation.name, Specialisation.course_slug, Specialisation.course_slugs).where(Specialisation.archived.is_(False)))).all()
 
         return {
             "courseStreams": {r.name: list(r.streams or [r.stream]) for r in course_rows},
@@ -300,7 +300,7 @@ class CollegeRepository:
             "approvals": await column(select(func.jsonb_array_elements_text(College.approvals)).where(live).distinct()),
             "modes": await column(select(Course.mode).where(Course.college_id.in_(select(College.id).where(live))).distinct()),
             "courses": await column(select(CourseCatalogue.name).where(CourseCatalogue.is_published == True)),  # noqa: E712
-            "specialisations": await column(select(Specialisation.name).distinct()),
+            "specialisations": await column(select(Specialisation.name).where(Specialisation.archived.is_(False)).distinct()),
         }
 
     async def get_all_slugs(self) -> List[str]:

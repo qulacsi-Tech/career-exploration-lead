@@ -20,12 +20,13 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, ValidationError as PydanticValidationError
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from core.dependencies import AdminPayload, DbSession
 from core.exceptions import NotFoundError, ValidationError
 from models.exam import Exam
 from models.practice import PracticeItem
+from models.practice_attempt import PracticeAttempt
 from schemas.common import SuccessResponse
 
 router = APIRouter(prefix="/admin/practice", tags=["admin"])
@@ -250,10 +251,34 @@ def _card(test: dict) -> dict:
 
 @router.get("/tests", response_model=SuccessResponse[dict])
 async def list_tests(_admin: AdminPayload, db: DbSession, exam: str):
-    """Every test of an exam, published or not."""
-    tests = [t.data for t in (await _items(db, "test")).values() if t.data.get("examSlug") == exam]
-    tests.sort(key=lambda t: (0 if t.get("isFree") else 1, t["title"]))
-    return SuccessResponse[dict](data={"tests": [_card(t) for t in tests]})
+    """Every test of an exam, published or not, and the tests saved under other exams (titles are unique across all of
+    them, so a title that is taken has to be findable here)."""
+    every = [t.data for t in (await _items(db, "test")).values()]
+    every.sort(key=lambda t: (0 if t.get("isFree") else 1, t["title"]))
+    names = dict((await db.execute(select(Exam.slug, Exam.name))).all())
+    return SuccessResponse[dict](
+        data={
+            "tests": [_card(t) for t in every if t.get("examSlug") == exam],
+            # examName is empty when the exam a test was saved under no longer exists.
+            "elsewhere": [{**_card(t), "examName": names.get(t.get("examSlug"), "")} for t in every if t.get("examSlug") != exam],
+        }
+    )
+
+
+@router.post("/tests/{slug}/move", response_model=SuccessResponse[dict])
+async def move_test(slug: str, _admin: AdminPayload, db: DbSession, body: dict):
+    """Puts a test under another exam, with the attempts students have made at it."""
+    target = str(body.get("examSlug") or "")
+    exam = (await db.execute(select(Exam).where(Exam.slug == target))).scalar_one_or_none()
+    if exam is None:
+        raise ValidationError(f"examSlug: no exam '{target}'.")
+    row = (await _items(db, "test")).get(slug)
+    if row is None:
+        raise NotFoundError("Practice test")
+    row.data = {**row.data, "examSlug": exam.slug}
+    await db.execute(update(PracticeAttempt).where(PracticeAttempt.test_slug == slug).values(exam_slug=exam.slug, exam_name=exam.name))
+    await db.commit()
+    return SuccessResponse[dict](data={"message": f"{row.data['title']} moved to {exam.name}."})
 
 
 @router.get("/tests/{slug}", response_model=SuccessResponse[dict])
@@ -342,8 +367,15 @@ async def create_test(_admin: AdminPayload, db: DbSession, body: dict):
     slug = _slugify(data.title)
     if len(slug) < 2:
         raise ValidationError("title: use letters or numbers.")
-    if slug in await _items(db, "test"):
-        raise ValidationError(f"title: a test called '{data.title.strip()}' already exists. Choose another title.")
+    taken = (await _items(db, "test")).get(slug)
+    if taken is not None:
+        other = taken.data.get("examSlug")
+        if other == data.examSlug:
+            where = "in the list above"
+        else:
+            name = (await db.execute(select(Exam.name).where(Exam.slug == other))).scalar_one_or_none()
+            where = (f"saved under {name}" if name else "saved under an exam that no longer exists") + " (see “Tests under other exams”)"
+        raise ValidationError(f"title: a test called '{data.title.strip()}' already exists, {where}. Choose another title, or use that test.")
 
     test = {
         "slug": slug,

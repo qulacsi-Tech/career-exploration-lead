@@ -226,7 +226,7 @@ async def admin_create_college(body: CollegeCreateBody, _admin: AdminPayload, db
         if key in seen:
             continue
         seen.add(key)
-        db.add(Course(id=uuid.uuid4(), college_id=college.id, name=c.name.strip(), specialisation=c.specialisation.strip(),
+        db.add(Course(id=uuid.uuid4(), college_id=college.id, position=len(seen), name=c.name.strip(), specialisation=c.specialisation.strip(),
                       duration="", mode="Full Time", fees="", exams=[], eligibility=""))
     await db.commit()
     return SuccessResponse[MessageResponse](data=MessageResponse(message=f"College '{body.slug}' created as a draft."))
@@ -395,6 +395,39 @@ def _seo(value):
     return out
 
 
+def _exam_sections(value: Optional[list[str]]) -> Optional[list[str]]:
+    """Section names such as VARC, DILR, QA. A bare number ("3") is how many there are, not a section."""
+    if value is None:
+        return None
+    names = [v.strip() for v in value if v.strip()]
+    if any(not any(c.isalpha() for c in n) for n in names):
+        raise ValueError("Sections takes the names of the sections, separated by commas (e.g. VARC, DILR, QA), not how many there are.")
+    return names
+
+
+class ExamPaperBody(BaseModel):
+    """One year's (and slot's) question paper and answer sheet, as PDFs uploaded in the admin."""
+
+    id: str = Field(pattern=r"^[a-z0-9]{6,40}$")
+    year: int = Field(ge=1990, le=2100)
+    slot: str = Field(default="", max_length=40)
+    paperUrl: str = Field(default="", pattern=r"^(/api/uploads/paper-[a-f0-9]{32}\.pdf)?$")
+    answerUrl: str = Field(default="", pattern=r"^(/api/uploads/paper-[a-f0-9]{32}\.pdf)?$")
+
+
+def _exam_papers(value):
+    if value is None:
+        return None
+    if any(not (x.paperUrl or x.answerUrl) for x in value):
+        raise ValueError("Each previous paper needs a question paper or an answer sheet PDF.")
+    keys = [(x.year, x.slot.strip().lower()) for x in value]
+    if len(set(keys)) != len(keys):
+        raise ValueError("A year and slot is listed twice in the previous papers.")
+    if len({x.id for x in value}) != len(value):
+        raise ValueError("Two previous papers share an id. Reload the page and try again.")
+    return value
+
+
 class ExamUpdateBody(BaseModel):
     name: Optional[str] = None
     shortName: Optional[str] = Field(default=None, max_length=100)
@@ -429,11 +462,18 @@ class ExamUpdateBody(BaseModel):
     statusLabel: Optional[str] = Field(default=None, max_length=40)
     # Place on the exams listing: 1 is first. None or 0: no priority (the usual order).
     listingPriority: Optional[int] = Field(default=None, ge=0, le=999)
+    # Added to the real number of students on the practice tests. 0: the real number alone.
+    virtualStudents: Optional[int] = Field(default=None, ge=0, le=10_000_000)
     seo: Optional[dict[str, str]] = None
     isArchived: Optional[bool] = None
+    eligibilitySections: Optional[list[ArticleSection]] = Field(default=None, max_length=40)
+    syllabusSections: Optional[list[ArticleSection]] = Field(default=None, max_length=40)
+    papers: Optional[list[ExamPaperBody]] = Field(default=None, max_length=100)
+    _paper_check = field_validator("papers")(_exam_papers)
     model_config = ConfigDict(populate_by_name=True)
 
     _image = field_validator("image", "pageImage")(_card_photo)
+    _sections = field_validator("sections")(_exam_sections)
     _text = field_validator("pageText")(_page_text)
     _order = field_validator("collegePriority")(_college_priority)
     _seo_check = field_validator("seo")(_seo)
@@ -486,6 +526,7 @@ class ExamCreateBody(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     _image = field_validator("image", "pageImage")(_card_photo)
+    _sections = field_validator("sections")(_exam_sections)
     _text = field_validator("pageText")(_page_text)
     _order = field_validator("collegePriority")(_college_priority)
     _seo_check = field_validator("seo")(_seo)
@@ -505,6 +546,14 @@ class ExamCreateBody(BaseModel):
 async def admin_list_exams(_admin: AdminPayload, db: DbSession):
     """Every exam, archived ones included, for the admin list."""
     exams = await ExamService(db).list_all()
+    from sqlalchemy import select
+    from models.exam import Exam
+
+    private = {r.slug: r for r in (await db.execute(select(Exam.slug, Exam.virtual_students, Exam.papers))).all()}
+    for exam in exams:
+        mine = private.get(exam.slug)
+        exam.virtualStudents = mine.virtual_students if mine else 0
+        exam.papers = list(mine.papers or []) if mine else []
     return ListResponse[ExamSchema](data=exams, meta=Meta(total=len(exams), page=1, limit=len(exams) or 1, pages=1))
 
 
@@ -617,6 +666,9 @@ async def admin_update_exam(slug: str, body: ExamUpdateBody, _admin: AdminPayloa
     if body.eligibility is not None:         values["eligibility"] = body.eligibility
     if body.syllabus is not None:            values["syllabus"] = body.syllabus
     if body.faqs is not None:                values["faqs"] = [f.model_dump() for f in body.faqs]
+    if body.eligibilitySections is not None: values["eligibility_sections"] = [s.model_dump(mode="json") for s in body.eligibilitySections]
+    if body.syllabusSections is not None:    values["syllabus_sections"] = [s.model_dump(mode="json") for s in body.syllabusSections]
+    if body.papers is not None:              values["papers"] = [{**x.model_dump(), "slot": x.slot.strip()} for x in body.papers]
     if body.contentSections is not None:     values["content_sections"] = [s.model_dump(mode="json") for s in body.contentSections]
     if body.pageText is not None:            values["page_text"] = body.pageText
     if body.collegePriority is not None:     values["college_priority"] = body.collegePriority
@@ -627,6 +679,7 @@ async def admin_update_exam(slug: str, body: ExamUpdateBody, _admin: AdminPayloa
     if body.isArchived is not None:          values["archived"] = body.isArchived
     # 0 clears it: the exam goes back to the usual order.
     if body.listingPriority is not None:     values["listing_priority"] = body.listingPriority or None
+    if body.virtualStudents is not None:     values["virtual_students"] = body.virtualStudents
 
     if body.name is not None:
         from sqlalchemy import select as sql_select
@@ -933,3 +986,44 @@ async def admin_update_lead_status(
     if result.rowcount == 0:
         raise NotFoundError("Lead")
     return SuccessResponse[MessageResponse](data=MessageResponse(message="Lead status updated."))
+
+
+@router.delete("/exams/{slug}", response_model=SuccessResponse[MessageResponse])
+async def admin_delete_exam(slug: str, _admin: AdminPayload, db: DbSession):
+    """Removes an archived exam that no student has used, with its practice tests and empty community."""
+    from sqlalchemy import func, select
+
+    from models.community import Community, CommunityMember, CommunityPost
+    from models.exam import Exam
+    from models.practice_attempt import PracticeAttempt
+    from routers.admin_practice import _drop_unshared, _items
+
+    exam = (await db.execute(select(Exam).where(Exam.slug == slug))).scalar_one_or_none()
+    if exam is None:
+        raise NotFoundError("Exam")
+    if not exam.archived:
+        raise ValidationError("Archive the exam first. Only an archived exam can be deleted.")
+
+    community = select(Community.id).where(Community.exam_id == exam.id)
+    used = []
+    for label, query in (
+        ("practice attempts", select(func.count()).select_from(PracticeAttempt).where(PracticeAttempt.exam_slug == slug)),
+        ("community members", select(func.count()).select_from(CommunityMember).where(CommunityMember.community_id.in_(community))),
+        ("community posts", select(func.count()).select_from(CommunityPost).where(CommunityPost.community_id.in_(community))),
+    ):
+        count = (await db.execute(query)).scalar_one()
+        if count:
+            used.append(f"{count} {label}")
+    if used:
+        raise ValidationError(f"Students have used this exam ({', '.join(used)}), so it cannot be deleted. It stays archived, hidden from the site.")
+
+    tests = await _items(db, "test")
+    gone = {k for k, t in tests.items() if t.data.get("examSlug") == slug}
+    kept = [t.data for k, t in tests.items() if k not in gone]
+    for key in gone:
+        await _drop_unshared(db, tests[key].data, kept, await _items(db, "question"))
+        await db.delete(tests[key])
+        await db.flush()
+    await db.delete(exam)
+    await db.commit()
+    return SuccessResponse[MessageResponse](data=MessageResponse(message=f"Exam '{slug}' deleted."))

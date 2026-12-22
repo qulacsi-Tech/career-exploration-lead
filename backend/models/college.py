@@ -69,7 +69,8 @@ class College(Base):
 
     # Relationships
     courses = relationship(
-        "Course", back_populates="college", cascade="all, delete-orphan", lazy="select"
+        "Course", back_populates="college", cascade="all, delete-orphan", lazy="select",
+        order_by="[Course.position, Course.created_at, Course.name]"
     )
     placements = relationship(
         "Placement", back_populates="college", cascade="all, delete-orphan", lazy="select"

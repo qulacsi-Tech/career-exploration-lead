@@ -75,7 +75,7 @@ def _to_list_schema(c: CourseCatalogue, counts: "CollegeCounts", specialisations
 
 
 def _to_detail_schema(c: CourseCatalogue, counts: "CollegeCounts") -> CourseCatalogueDetailSchema:
-    base = _to_list_schema(c, counts, c.specialisations or [])
+    base = _to_list_schema(c, counts, [s for s in (c.specialisations or []) if not s.archived])
     return CourseCatalogueDetailSchema(**base.model_dump())
 
 

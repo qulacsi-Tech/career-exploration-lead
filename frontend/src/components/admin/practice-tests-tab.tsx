@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { createPracticeTest, loadPracticeTests } from "@/lib/admin-actions";
+import { createPracticeTest, loadPracticeTests, movePracticeTest } from "@/lib/admin-actions";
 import type { AdminPracticeCard } from "@/lib/api";
 
 /*
@@ -33,6 +33,8 @@ export function PracticeTestsTab({
   onEdit: (slug: string) => void;
 }) {
   const [tests, setTests] = useState<AdminPracticeCard[] | null>(null);
+  const [elsewhere, setElsewhere] = useState<(AdminPracticeCard & { examName: string })[]>([]);
+  const [moved, setMoved] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -45,13 +47,24 @@ export function PracticeTestsTab({
       if ("error" in result) setLoadError(result.error);
       else {
         setLoadError(null);
-        setTests(result);
+        setTests(result.tests);
+        setElsewhere(result.elsewhere);
       }
     });
     return () => {
       alive = false;
     };
-  }, [examSlug, refreshKey]);
+  }, [examSlug, refreshKey, moved]);
+
+  const moveHere = (test: AdminPracticeCard & { examName: string }) => {
+    if (!window.confirm(`Move “${test.title}” from ${test.examName || "a removed exam"} to this exam? It leaves the other exam's page.`)) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await movePracticeTest(test.slug, examSlug);
+      if ("error" in result) setError(result.error);
+      else setMoved((m) => m + 1);
+    });
+  };
 
   const create = () => {
     setError(null);
@@ -113,6 +126,28 @@ export function PracticeTestsTab({
             </li>
           ))}
         </ul>
+      )}
+
+      {elsewhere.length > 0 && (
+        <details className="rounded-xl border border-line p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-ink">Tests under other exams ({elsewhere.length})</summary>
+          <p className="mt-1 text-xs text-ink-soft">Move one here to edit, unpublish or delete it on this tab.</p>
+          <ul className="mt-2 space-y-2">
+            {elsewhere.map((t) => (
+              <li key={t.slug} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-ink">{t.title}</p>
+                  <p className="truncate text-xs text-ink-soft">
+                    {t.examName || "Exam no longer exists"} · {t.questionCount} question{t.questionCount === 1 ? "" : "s"} · {t.isPublished ? "Published" : "Draft"}
+                  </p>
+                </div>
+                <button type="button" onClick={() => moveHere(t)} disabled={pending} className="rounded-lg border border-brand px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white disabled:opacity-50">
+                  Move to this exam
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       <div className="max-w-xl">

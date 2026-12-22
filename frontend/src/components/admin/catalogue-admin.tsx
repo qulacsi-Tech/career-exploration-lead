@@ -74,7 +74,7 @@ export function CatalogueAdmin({
       </div>
 
       {active === "categories" && <CategoriesAdmin categories={categories} courses={courses} />}
-      {active === "courses" && <CoursesAdmin courses={courses} streams={categories.map((c) => c.name)} specialisations={specialisations} exams={exams} />}
+      {active === "courses" && <CoursesAdmin courses={courses} streams={categories.filter((c) => !c.archived).map((c) => c.name)} specialisations={specialisations} exams={exams} />}
       {active === "specialisations" && <SpecialisationsAdmin specialisations={specialisations} courses={courses} />}
       {active === "eligibility" && <EligibilityAdmin lines={eligibility} categories={categories.map((c) => c.name)} />}
     </div>

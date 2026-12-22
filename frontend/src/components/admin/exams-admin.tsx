@@ -5,7 +5,7 @@ import type { Exam } from "@/lib/api";
 import { SeoAvailability } from "@/components/admin/seo-availability";
 import { ExamSeoTab } from "@/components/admin/exam-seo-tab";
 import { AdminSubsection } from "@/components/admin/admin-section";
-import { createExam, saveExam, setExamArchived } from "@/lib/admin-actions";
+import { createExam, deleteExam, saveExam, setExamArchived } from "@/lib/admin-actions";
 import { ResourceAdmin, FieldGrid } from "@/components/admin/resource-admin";
 import {
   TextField,
@@ -15,9 +15,10 @@ import {
   NameSlugFields,
 } from "@/components/admin/admin-fields";
 import { FormDateField } from "@/components/admin/date-field";
-import { ExamContentTab, ExamDescriptionField, ExamPracticeTab } from "@/components/admin/exam-extra-tabs";
+import { ExamContentTab, ExamDescriptionField, ExamPracticeTab, ExamSectionsField } from "@/components/admin/exam-extra-tabs";
 import { ExamPriorityButton } from "@/components/admin/exam-priority-modal";
 import { ExamCardTab, ExamCollegePriorityTab, ExamEligibilityTab, ExamPageTextTab } from "@/components/admin/exam-page-tabs";
+import { ExamPapersTab } from "@/components/admin/exam-papers-tab";
 
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
@@ -71,6 +72,7 @@ export function ExamsAdmin({ exams }: { exams: Exam[] }) {
       onAdd={(data) => createExam(undefined, data)}
       isArchived={(exam) => !!exam.archived}
       onArchive={(exam, archived) => setExamArchived(exam.slug, archived)}
+      onDelete={(exam) => deleteExam(exam.slug)}
       getKey={(exam) => exam.slug}
       searchIn={(exam) => [exam.name, exam.conductingBody, exam.level, exam.mode ?? "", exam.slug]}
       searchPlaceholder="Search name, body, level, mode"
@@ -83,7 +85,6 @@ export function ExamsAdmin({ exams }: { exams: Exam[] }) {
             <div className="w-64 max-w-64">
               <p className="truncate font-medium text-ink" title={exam.name}>
                 {exam.name}
-                {exam.archived && <span className="ml-2 rounded bg-bg-alt px-1.5 py-0.5 text-[10px] font-semibold uppercase text-ink-faint">Archived</span>}
               </p>
               <p className="truncate text-xs text-ink-faint" title={exam.conductingBody}>{exam.conductingBody}</p>
             </div>
@@ -281,14 +282,7 @@ export function ExamsAdmin({ exams }: { exams: Exam[] }) {
                 hint="Comma separated."
                 className="sm:col-span-2"
               />
-              <TextAreaField
-                label="Syllabus outline"
-                name="syllabus"
-                rows={6}
-                className="sm:col-span-2 lg:col-span-3"
-                placeholder="Topic breakdown per section."
-                defaultValue={exam.syllabus ?? ""}
-              />
+              <ExamSectionsField name="syllabusSections" label="Syllabus" hint="Topic breakdown: headings, points, tables and pictures." saved={exam.syllabusSections} fallback={exam.syllabus ?? ""} />
             </FieldGrid>
           ),
         },
@@ -306,6 +300,11 @@ export function ExamsAdmin({ exams }: { exams: Exam[] }) {
           id: "practice",
           label: "Practice tests",
           render: (exam) => <ExamPracticeTab exam={exam} />,
+        },
+        {
+          id: "papers",
+          label: "Previous papers",
+          render: (exam) => <ExamPapersTab exam={exam} />,
         },
         {
           id: "colleges",

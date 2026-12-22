@@ -1,6 +1,6 @@
 "use client";
 
-import { createCategory, deleteCategories, saveCategory } from "@/lib/admin-actions";
+import { createCategory, deleteCategories, saveCategory, setArchived } from "@/lib/admin-actions";
 import type { AdminCourse, AdminField } from "@/lib/api";
 import { ChildDelivery, DELIVERY_LABEL, DeliveryField } from "@/components/admin/delivery-fields";
 import { AdminSubsection } from "@/components/admin/admin-section";
@@ -97,6 +97,8 @@ export function CategoriesAdmin({ categories, courses = [] }: { categories: Admi
       onSave={(item, data) => saveCategory(item, data)}
       onAdd={(data) => createCategory(undefined, data)}
       onBulkDelete={(rows) => deleteCategories(rows.map((r) => r.slug))}
+      isArchived={(item) => !!item.archived}
+      onArchive={(item, archived) => setArchived("fields", item.slug, archived)}
       renderAddForm={() => (
         <>
           <TextField label="Name" name="name" placeholder="Engineering" required maxLength={30} />

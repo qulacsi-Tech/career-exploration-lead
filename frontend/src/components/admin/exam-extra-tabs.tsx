@@ -65,6 +65,25 @@ export function ExamDescriptionField({ exam }: { exam: Exam }) {
 }
 
 /**
+ * A long field built with the section editor (eligibility, syllabus). Text written before opens as paragraphs, one per
+ * line, so lists typed line by line keep their lines.
+ */
+export function ExamSectionsField({ name, label, hint, saved, fallback }: { name: string; label: string; hint: string; saved: unknown; fallback: string }) {
+  const [sections, setSections] = useState<ArticleSection[]>(() => {
+    const built = sectionsOf(saved);
+    return built.length ? built : sectionsFromBody(fallback.replace(/\n+/g, "\n\n"));
+  });
+  return (
+    <div className="space-y-2 sm:col-span-2 lg:col-span-3" onKeyDown={noEnterSubmit}>
+      <p className="text-sm font-semibold text-ink">{label}</p>
+      <p className="text-xs text-ink-faint">{hint}</p>
+      <input type="hidden" name={name} value={JSON.stringify(sections)} />
+      <ArticleSectionsEditor sections={sections} onChange={setSections} />
+    </div>
+  );
+}
+
+/**
  * The "Page content" tab of an exam's Edit form: the same section editor as a news article. Add a section, give it a
  * heading, then add text, points, tables, steps, key facts, notes, quotes or pictures. What is built here is shown
  * on the exam's page. It is saved with the form's Save button, as one hidden field.

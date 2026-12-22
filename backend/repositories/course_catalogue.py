@@ -39,7 +39,7 @@ class CourseCatalogueRepository:
 
     async def all_specialisations(self) -> List[Specialisation]:
         """Every specialisation, to attach to each course it sits under."""
-        return list((await self.db.execute(select(Specialisation).order_by(Specialisation.name))).scalars())
+        return list((await self.db.execute(select(Specialisation).where(Specialisation.archived.is_(False)).order_by(Specialisation.name))).scalars())
 
     async def college_course_names(self) -> List[Tuple[object, str]]:
         """Every (college, course name) pair in the directory, for counting colleges per course."""
@@ -64,6 +64,6 @@ class CourseCatalogueRepository:
 
     async def get_specialisations_for_course(self, course_slug: str) -> List[Specialisation]:
         result = await self.db.execute(
-            select(Specialisation).where(Specialisation.course_slug == course_slug)
+            select(Specialisation).where(Specialisation.course_slug == course_slug, Specialisation.archived.is_(False))
         )
         return list(result.scalars())

@@ -14,6 +14,7 @@ class RankingRepository:
     async def list_all(self) -> List[RankingList]:
         result = await self.db.execute(
             select(RankingList)
+            .where(RankingList.archived.is_(False))
             .options(selectinload(RankingList.entries))
             .order_by(RankingList.year.desc())
         )
@@ -22,7 +23,7 @@ class RankingRepository:
     async def get_by_slug(self, slug: str) -> Optional[RankingList]:
         result = await self.db.execute(
             select(RankingList)
-            .where(RankingList.slug == slug)
+            .where(RankingList.slug == slug, RankingList.archived.is_(False))
             .options(selectinload(RankingList.entries))
         )
         return result.scalar_one_or_none()
