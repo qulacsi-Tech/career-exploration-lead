@@ -1,6 +1,6 @@
 # One environment of the app: database, API and website. The same file runs both:
 #
-#   prod  (branch main)  https://topcollegepath.com      project "career-platform"
+#   prod  (branch main)  https://www.topcollegepath.com  project "career-platform"
 #   dev   (branch dev)   https://dev.topcollegepath.com  project "career-dev"
 #
 # deploy.sh passes the project name, so each environment gets its own database and uploads
@@ -10,6 +10,7 @@
 #
 # Needed in deploy/.env of the environment's checkout:
 #   APP_ENV  prod | dev          (set by deploy.sh)
+#   WWW_PREFIX  "www." for prod, empty for dev  (set by deploy.sh; give it too when building by hand)
 #   DOMAIN   the public host     (topcollegepath.com  or  dev.topcollegepath.com)
 #   POSTGRES_PASSWORD, GOOGLE_CLIENT_ID (optional)
 # Needed in deploy/backend.env: see backend.env.example.
@@ -72,14 +73,14 @@ services:
       context: ../frontend
       args:
         # Public address the browser will call, baked in at build time.
-        NEXT_PUBLIC_API_URL: https://${DOMAIN:?set DOMAIN in .env}/api/v1
-        NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+        NEXT_PUBLIC_API_URL: https://${WWW_PREFIX:-}${DOMAIN:?set DOMAIN in .env}/api/v1
+        NEXT_PUBLIC_SITE_URL: https://${WWW_PREFIX:-}${DOMAIN}
         # Sign in with Google. Empty hides the button. The same ID goes in backend.env as GOOGLE_CLIENT_ID.
         NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       # While building, pages are prerendered from the public API. Map the domain to this host so
       # the build reaches Caddy here, not the internet. Needs Docker 20.10+.
       extra_hosts:
-        - "${DOMAIN}:host-gateway"
+        - "${WWW_PREFIX:-}${DOMAIN}:host-gateway"
     restart: unless-stopped
     depends_on:
       - backend

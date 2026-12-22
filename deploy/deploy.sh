@@ -89,6 +89,7 @@ phase2() {
     printf '%s  %s  %s  FAILED (%s)\n' "$(date -u +%FT%TZ)" "$APP_ENV" "${TARGET:0:7}" "$1" > "$STATUS"
     if [ -n "$OLD" ] && git cat-file -e "$OLD^{commit}" 2>/dev/null; then
       git checkout -q --force -B "$BRANCH" "$OLD" || true
+      [ "$APP_ENV" = prod ] && { $EDGE exec -T caddy caddy reload --config /etc/caddy/Caddyfile || true; }
       [ "$BUILD_BACKEND" = 1 ] && { $COMPOSE build backend || true; }
       [ "$BUILD_FRONTEND" = 1 ] && { $COMPOSE build frontend || true; }
       $COMPOSE up -d --remove-orphans || true

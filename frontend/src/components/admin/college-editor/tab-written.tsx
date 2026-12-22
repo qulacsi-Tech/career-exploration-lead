@@ -93,7 +93,7 @@ export function WrittenTab({ record, update, pools, slug, mode, tab, title, desc
 
 const TITLE_MAX = 70;
 // The address the site is served from, so the preview reads like the real search result.
-const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "") || "topcollegepath.com";
+const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "") || "www.topcollegepath.com";
 const DESC_MAX = 170;
 
 export function SeoTab({ record, update, slug }: EditorProps) {

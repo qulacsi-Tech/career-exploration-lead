@@ -46,7 +46,7 @@ export function SeoManager({ initial }: { initial: Record<string, PageSeo> }) {
   const load = (e: React.FormEvent) => {
     e.preventDefault();
     const next = pathOf(url);
-    if (!next) return setNote({ error: true, text: "Paste the address of a public page of the site, such as https://topcollegepath.com/exams" });
+    if (!next) return setNote({ error: true, text: "Paste the address of a public page of the site, such as https://www.topcollegepath.com/exams" });
     open(next);
   };
 
@@ -120,7 +120,7 @@ export function SeoManager({ initial }: { initial: Record<string, PageSeo> }) {
       </div>
 
       <form onSubmit={load} className="flex flex-wrap gap-2">
-        <input value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Page URL" placeholder="https://topcollegepath.com/" className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none" />
+        <input value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Page URL" placeholder="https://www.topcollegepath.com/" className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none" />
         <button type="submit" className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Open page</button>
         <button type="button" onClick={() => open(ALL)} className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-soft hover:border-brand hover:text-brand">Code for all pages</button>
       </form>
