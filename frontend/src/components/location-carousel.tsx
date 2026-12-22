@@ -196,11 +196,11 @@ function DestinationCard({
             </span>
           </div>
 
-          {/* The college, as a heading in the middle of the photo: where it is, its name, a line about it. */}
+          {/* The college, as a heading low on the photo, where the shade is darkest: where it is, its name, a line about it. */}
           <div className="flex min-h-0 flex-1 flex-col items-center gap-2 px-2 pb-3 pt-2 text-center">
             {caption && (
               <>
-                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-end gap-2 pb-2">
                 {highlight && (highlight.stream || highlight.city) && (
                   <p className="text-[10px] font-medium text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.7)] sm:text-[11px]">
                     {[highlight.stream, highlight.city].filter(Boolean).join("  ·  ")}
