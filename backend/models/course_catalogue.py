@@ -31,6 +31,8 @@ class CourseCatalogue(Base):
     # 1 is shown first in the Courses list and menu; empty comes after those that have one.
     priority = Column(Integer, nullable=True, index=True)
     about = Column(Text, nullable=True)
+    # Slugs of the courses the colleges list counts as this one (MBA, PGDM, BBA). Kept two-way by the admin.
+    similar_slugs = Column(JSONB, nullable=False, default=list, server_default="[]")
     # The square picture or logo at the top of the course's page: /images/... or /api/uploads/... Empty: the usual icon.
     image = Column(String(200), nullable=False, default="", server_default="")
     is_published = Column(Boolean, nullable=False, default=True)

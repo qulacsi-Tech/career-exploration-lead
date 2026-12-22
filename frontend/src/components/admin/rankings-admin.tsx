@@ -8,7 +8,7 @@ import { AdminSubsection } from "@/components/admin/admin-section";
 import { ResourceAdmin, FieldGrid } from "@/components/admin/resource-admin";
 import { TextField, SelectField, NameSlugFields } from "@/components/admin/admin-fields";
 
-type Row = { collegeSlug: string; rank: string; score: string };
+type Row = { collegeSlug: string; rank: string; score: string; sponsored: boolean; priority: string };
 
 /**
  * The ordered college list. Rows are edited in place and written to one hidden
@@ -25,7 +25,7 @@ function EntriesEditor({
   stream?: string;
 }) {
   const [rows, setRows] = useState<Row[]>(() =>
-    initial.map((e) => ({ collegeSlug: e.collegeSlug, rank: String(e.rank), score: e.score ?? "" })),
+    initial.map((e) => ({ collegeSlug: e.collegeSlug, rank: e.rank === null ? "" : String(e.rank), score: e.score ?? "", sponsored: e.rank === null, priority: e.priority ? String(e.priority) : "" })),
   );
   const used = new Set(rows.map((r) => r.collegeSlug));
   const nameOf = (slug: string) => colleges.find((c) => c.slug === slug)?.name ?? slug;
@@ -36,14 +36,16 @@ function EntriesEditor({
   const serialized = JSON.stringify(
     rows.map((r) => ({
       collegeSlug: r.collegeSlug,
-      rank: /^\d+$/.test(r.rank) ? Number(r.rank) : r.rank,
+      // A sponsored college has no rank; it is listed first, in order of its priority.
+      rank: r.sponsored ? null : /^\d+$/.test(r.rank) ? Number(r.rank) : r.rank,
+      priority: r.sponsored && /^\d+$/.test(r.priority) ? Number(r.priority) : null,
       score: r.score.trim() === "" ? null : r.score.trim(),
     })),
   );
 
   const available = colleges.filter((c) => !used.has(c.slug));
   // Colleges with the same score may share a rank. A row that repeats one says who with, or why it cannot be saved.
-  const sharedWith = (row: Row) => (/^\d+$/.test(row.rank) ? rows.filter((r) => r !== row && r.rank.trim() === row.rank.trim()) : []);
+  const sharedWith = (row: Row) => (!row.sponsored && /^\d+$/.test(row.rank) ? rows.filter((r) => r !== row && !r.sponsored && r.rank.trim() === row.rank.trim()) : []);
   const note = (row: Row) => {
     const others = sharedWith(row);
     if (others.length === 0) return null;
@@ -70,19 +72,37 @@ function EntriesEditor({
                 {nameOf(row.collegeSlug)}
               </p>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink" htmlFor={`entry-${index}-rank`}>
-                Rank
-              </label>
-              <input
-                id={`entry-${index}-rank`}
-                type="number"
-                min="1"
-                value={row.rank}
-                onChange={(e) => update(index, { rank: e.target.value })}
-                className="mt-1.5 w-full rounded-lg border border-line bg-bg px-2 py-1.5 text-sm text-ink focus:border-brand focus:outline-none"
-              />
-            </div>
+            {row.sponsored ? (
+              <div>
+                <label className="block text-xs font-semibold text-ink" htmlFor={`entry-${index}-priority`}>
+                  Priority
+                </label>
+                <input
+                  id={`entry-${index}-priority`}
+                  type="number"
+                  min="1"
+                  max="999"
+                  placeholder="1 = first"
+                  value={row.priority}
+                  onChange={(e) => update(index, { priority: e.target.value })}
+                  className="mt-1.5 w-full rounded-lg border border-line bg-bg px-2 py-1.5 text-sm text-ink focus:border-brand focus:outline-none"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-semibold text-ink" htmlFor={`entry-${index}-rank`}>
+                  Rank
+                </label>
+                <input
+                  id={`entry-${index}-rank`}
+                  type="number"
+                  min="1"
+                  value={row.rank}
+                  onChange={(e) => update(index, { rank: e.target.value })}
+                  className="mt-1.5 w-full rounded-lg border border-line bg-bg px-2 py-1.5 text-sm text-ink focus:border-brand focus:outline-none"
+                />
+              </div>
+            )}
             <div>
               <label className="block text-xs font-semibold text-ink" htmlFor={`entry-${index}-score`}>
                 Score
@@ -99,14 +119,6 @@ function EntriesEditor({
                 className="mt-1.5 w-full rounded-lg border border-line bg-bg px-2 py-1.5 text-sm text-ink focus:border-brand focus:outline-none"
               />
             </div>
-            {note(row) && (
-              <p
-                role={note(row)!.tie ? "status" : "alert"}
-                className={`col-span-full -mt-1 rounded-lg border px-3 py-1.5 text-xs ${note(row)!.tie ? "border-sky-200 bg-sky-50 text-sky-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}
-              >
-                {note(row)!.text}
-              </p>
-            )}
             <button
               type="button"
               aria-label={`Remove ${nameOf(row.collegeSlug)}`}
@@ -115,6 +127,24 @@ function EntriesEditor({
             >
               Remove
             </button>
+            {note(row) && (
+              <p
+                role={note(row)!.tie ? "status" : "alert"}
+                className={`col-span-full -mt-1 rounded-lg border px-3 py-1.5 text-xs ${note(row)!.tie ? "border-sky-200 bg-sky-50 text-sky-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}
+              >
+                {note(row)!.text}
+              </p>
+            )}
+            <label className="col-span-full -mt-1 flex cursor-pointer items-center gap-2 text-xs text-ink-soft">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={row.sponsored}
+                onChange={(e) => update(index, { sponsored: e.target.checked })}
+                className="h-4 w-4 accent-[var(--color-brand)]"
+              />
+              Sponsored: no rank, listed at the top in order of priority
+            </label>
           </li>
         ))}
       </ul>
@@ -122,7 +152,7 @@ function EntriesEditor({
       <AddEntry
         available={available}
         stream={stream}
-        onAdd={(slug) => setRows((prev) => [...prev, { collegeSlug: slug, rank: String(Math.max(0, ...prev.map((r) => (/^\d+$/.test(r.rank) ? Number(r.rank) : 0))) + 1), score: "" }])}
+        onAdd={(slug) => setRows((prev) => [...prev, { collegeSlug: slug, rank: String(Math.max(0, ...prev.map((r) => (!r.sponsored && /^\d+$/.test(r.rank) ? Number(r.rank) : 0))) + 1), score: "", sponsored: false, priority: "" }])}
       />
     </div>
   );

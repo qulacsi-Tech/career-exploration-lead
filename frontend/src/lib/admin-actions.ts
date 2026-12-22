@@ -689,7 +689,13 @@ async function saveChildren(children: Record<string, DeliveryValue>, kind: "cour
 
 export async function saveCourse(slug: string, form: FormData): Promise<AdminActionResult> {
   const result = await attempt("/admin/catalogue", (token) =>
-    adminUpdateCourse(token, slug, { name: String(form.get("name") ?? "").trim(), streams: ticked(form, "streams"), delivery: deliveryOf(form) })
+    adminUpdateCourse(token, slug, {
+      name: String(form.get("name") ?? "").trim(),
+      streams: ticked(form, "streams"),
+      delivery: deliveryOf(form),
+      // Sent only when the picker was on the form, so saving from elsewhere never clears the list.
+      ...(form.has("similarCoursesSet") ? { similarCourses: form.getAll("similarCourses").map(String) } : {}),
+    })
   );
   if (!("ok" in result)) return result;
   const children = await saveChildren(childDeliveries(form), "specialisations");
@@ -1249,8 +1255,8 @@ export async function loadLinkInstitutes(href: string): Promise<{ colleges: { sl
 }
 
 /** Saves what the admin decided about the header's colleges menu: shown or hidden, order, names and SEO. */
-export async function saveNavMenu(config: NavMenuConfig, menu: NavMenuName = "colleges"): Promise<AdminActionResult> {
-  const result = await attempt("/admin/sections/navigation", (token) => adminPutNavMenuConfig(token, config, menu));
+export async function saveNavMenu(config: NavMenuConfig, menu: NavMenuName = "colleges", part?: "popular" | "rest"): Promise<AdminActionResult> {
+  const result = await attempt("/admin/sections/navigation", (token) => adminPutNavMenuConfig(token, config, menu, part));
   if ("ok" in result) revalidatePath("/", "layout");
   return result;
 }
@@ -1713,7 +1719,7 @@ export async function loadListingAddress(scope: string): Promise<{ words: string
   const key = scope.slice(0, at);
   const value = scope.slice(at + 1);
   const found = (await listingEntities()).find((e) => e.key === key && e.value === value);
-  return found ? { words: segmentWords(found.key, found.label), code: found.code, id: found.id } : null;
+  return found ? { words: segmentWords(found.key, found.label, undefined, found.similar), code: found.code, id: found.id } : null;
 }
 
 /** What the header dialog offers to edit: every selection in the colleges menu, and which already have their own header. */

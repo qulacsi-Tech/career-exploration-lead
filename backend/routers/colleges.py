@@ -62,6 +62,10 @@ async def list_colleges(
     # Priority is a place in the list. Colleges sharing a place take turns: a new seed (a page opened afresh)
     # shuffles them, and the pages of one visit keep the seed they started with.
     promoted = await resolve_priorities(db, params)
+    if params.ranking_list:
+        # A ranking list's page keeps the list's own order (sponsored colleges first by priority, then rank); only a
+        # header-menu link's own priorities may still move colleges.
+        promoted = [(dict(params.priority), True)] if params.priority else []
     if promoted and sort == "popularity" and not params.slugs:
         params.slot_priority = promoted
         params.seed = seed if seed is not None else random.SystemRandom().randrange(1, 2**31)

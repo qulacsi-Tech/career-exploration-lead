@@ -138,7 +138,7 @@ export function applyMenuConfig(source: SourceGroup[], config: NavMenuConfig, ma
  * list for that course or specialisation. They are still set up (names, order, hidden links, priorities) on the
  * colleges menu's Navigation screen, so their saved choices and the `menu=` marks on their links keep working.
  */
-const COURSE_MENU_GROUPS = new Set(["course", "specialisation"]);
+export const COURSE_MENU_GROUPS = new Set(["course", "specialisation"]);
 
 /** The Top Ranked Colleges menu: everything but the course groups, which the Courses menu shows. */
 export async function getCollegesMenu(maxItems = MAX_ITEMS): Promise<MenuGroup[]> {
@@ -147,11 +147,14 @@ export async function getCollegesMenu(maxItems = MAX_ITEMS): Promise<MenuGroup[]
   return applyMenuConfig(source, config, maxItems);
 }
 
-/** Popular Courses and Popular Specialisations, as the header's Courses menu shows them (first in that menu). */
-export async function getPopularCourseGroups(maxItems = MAX_ITEMS): Promise<MenuGroup[]> {
+/**
+ * Popular Courses and Popular Specialisations with the settings saved for them (the colleges menu's record, which is
+ * where their institutes, priorities and SEO live), to be shown and ordered with the Courses menu.
+ */
+export async function getPopularCourseSource(): Promise<{ source: SourceGroup[]; config: NavMenuConfig }> {
   const config = await getNavMenuConfig().catch((): NavMenuConfig => EMPTY_NAV);
   const source = (await getMenuSource(config)).filter((g) => COURSE_MENU_GROUPS.has(g.id));
-  return applyMenuConfig(source, config, maxItems);
+  return { source, config };
 }
 
 /** The title and description the admin wrote for the selection a /colleges address stands for, if any. */

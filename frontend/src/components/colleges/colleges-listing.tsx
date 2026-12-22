@@ -345,7 +345,7 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside className="filter-scroll lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
           <div className="mb-3 rounded-2xl bg-gradient-to-br from-brand-soft to-bg-alt px-4 py-3">
             <p className="font-display text-lg font-extrabold text-brand-ink">Filters</p>
             <p className="text-sm text-ink-soft">Narrow it down. We will keep the list tidy.</p>

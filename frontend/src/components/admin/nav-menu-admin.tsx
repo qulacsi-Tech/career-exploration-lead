@@ -1,16 +1,18 @@
 "use client";
 
 import { confirmToast } from "@/components/ui/confirm-toast";
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition, type DragEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, FolderPlus, Search, Trash2, Users, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, FolderPlus, GripVertical, Search, Trash2, Users, X } from "lucide-react";
 import { loadLinkInstitutes, saveNavMenu } from "@/lib/admin-actions";
 import type { NavGroupConfig, NavItemConfig, NavMenuConfig, NavMenuName } from "@/lib/api";
-import { ordered, withCollections, type SourceGroup, type SourceItem } from "@/components/colleges-menu-data";
+import { COURSE_MENU_GROUPS, ordered, withCollections, type SourceGroup, type SourceItem } from "@/components/colleges-menu-data";
 import { AdminSection } from "@/components/admin/admin-section";
 import { AdminModal } from "@/components/admin/admin-modal";
 
 const input = "w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
+/** Links to a row in the header menu. */
+const COLUMNS = 3;
 const iconButton = "grid h-8 w-8 place-items-center rounded-lg border border-line text-ink-soft transition hover:border-brand hover:text-brand disabled:opacity-30 disabled:hover:border-line disabled:hover:text-ink-soft";
 const ghostButton = "rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-soft transition hover:border-brand hover:text-brand";
 const primaryButton = "rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50";
@@ -53,7 +55,7 @@ function tidy(config: NavMenuConfig, source: SourceGroup[]): NavMenuConfig {
  * title and description each link's listing page gets, and which institutes a link leaves out. It
  * also adds categories of its own, each made of collections.
  */
-export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions }: { menu: NavMenuName; source: SourceGroup[]; links: CollectionLink[]; initial: NavMenuConfig; actions?: ReactNode }) {
+export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions, part }: { menu: NavMenuName; source: SourceGroup[]; links: CollectionLink[]; initial: NavMenuConfig; actions?: ReactNode; /** The colleges menu without Popular Courses and Specialisations, which are edited in the Courses menu. */ part?: "rest" }) {
   // The colleges menu adds collections and can leave institutes out of a link; the courses menu adds courses and specialisations.
   const isCourses = menu === "courses";
   const noun = isCourses ? "course" : "collection";
@@ -61,6 +63,8 @@ export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions }:
   const [config, setConfig] = useState<NavMenuConfig>(initial);
   const [activeId, setActiveId] = useState(builtIn[0]?.id ?? "");
   const [openItem, setOpenItem] = useState<string | null>(null);
+  /** "layout": the links as tiles in the rows and columns the menu shows them in. "details": a list to rename them and set institutes and SEO. */
+  const [view, setView] = useState<"layout" | "details">("layout");
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -90,6 +94,61 @@ export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions }:
       const ids = ordered(source, c.order, (g) => g.id).map((g) => g.id);
       return { ...c, order: move(ids, ids.indexOf(id), by) };
     });
+  /** What is being dragged (a category or a link) and the row it is over. */
+  const [drag, setDrag] = useState<{ kind: "group" | "item"; key: string } | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const grip = (kind: "group" | "item", key: string) => ({
+    draggable: true,
+    onDragStart: (e: DragEvent<HTMLElement>) => {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", key);
+      const row = e.currentTarget.closest("li");
+      if (row) e.dataTransfer.setDragImage(row, 16, 16);
+      setDrag({ kind, key });
+    },
+    onDragEnd: () => {
+      setDrag(null);
+      setOver(null);
+    },
+  });
+  const dropOn = (kind: "group" | "item", key: string, onDropped: (from: string) => void) => ({
+    onDragOver: (e: DragEvent<HTMLElement>) => {
+      if (drag?.kind !== kind) return;
+      e.preventDefault();
+      if (over !== key) setOver(key);
+    },
+    onDrop: (e: DragEvent<HTMLElement>) => {
+      e.preventDefault();
+      if (drag?.kind === kind && drag.key !== key) onDropped(drag.key);
+      setDrag(null);
+      setOver(null);
+    },
+  });
+  /** Takes `from` out and puts it where `to` is: before it when moving up, after it when moving down. */
+  const relocate = (list: string[], from: string, to: string) => {
+    const at = list.indexOf(to);
+    const next = list.filter((k) => k !== from);
+    next.splice(at, 0, from);
+    return next;
+  };
+  const dropGroup = (from: string, to: string) =>
+    change((c) => {
+      const ids = ordered(source, c.order, (g) => g.id).map((g) => g.id);
+      return { ...c, order: relocate(ids, from, to) };
+    });
+  const dropItem = (groupId: string, from: string, to: string) => {
+    const g = source.find((s) => s.id === groupId);
+    if (!g) return;
+    const parentOf = (k: string) => {
+      const p = g.items.find((i) => i.key === k)?.parent;
+      return p && g.items.some((i) => i.key === p) ? p : "";
+    };
+    // A link stays under its own parent: it can only change places with the links beside it.
+    if (parentOf(from) !== parentOf(to)) return setMessage({ kind: "error", text: "A specialisation stays under its course. Drag it among the specialisations of the same course." });
+    const keys = ordered(g.items, groupConfig(groupId).order, (i) => i.key).map((i) => i.key);
+    setGroup(groupId, { order: relocate(keys, from, to) });
+  };
+
   const moveItem = (id: string, key: string, by: number) => {
     const g = source.find((s) => s.id === id);
     if (!g) return;
@@ -150,7 +209,18 @@ export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions }:
     startTransition(async () => {
       const blank = config.custom.find((c) => !c.label.trim());
       if (blank) return setMessage({ kind: "error", text: "Every added category needs a name." });
-      const result = await saveNavMenu(tidy(config, source), menu);
+      const full = tidy(config, source);
+      // In the Courses menu, Popular Courses and Specialisations keep their settings with the colleges menu's record.
+      const isPopular = (id: string) => COURSE_MENU_GROUPS.has(id);
+      let result = await saveNavMenu(
+        menu === "courses" ? { ...full, groups: Object.fromEntries(Object.entries(full.groups).filter(([id]) => !isPopular(id))) } : full,
+        menu,
+        part,
+      );
+      if (menu === "courses" && !("error" in result)) {
+        const popular = { order: full.order.filter(isPopular), groups: Object.fromEntries(Object.entries(full.groups).filter(([id]) => isPopular(id))), custom: [] };
+        result = await saveNavMenu(popular, "colleges", "popular");
+      }
       if ("error" in result) {
         setMessage({ kind: "error", text: result.error });
         return;
@@ -195,7 +265,7 @@ export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions }:
       <div className="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <AdminSection
           title="Categories"
-          description="Order, and whether each is shown."
+          description="Drag the ⋮⋮ handle to set the order. Number 1 shows first in the menu. The arrows work too."
           actions={
             <button type="button" onClick={() => setPicker({ id: "" })} disabled={config.custom.length >= 12} className="inline-flex items-center gap-1.5 rounded-lg border border-brand px-3 py-1.5 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white disabled:opacity-40">
               <FolderPlus className="h-4 w-4" aria-hidden="true" /> Add
@@ -207,7 +277,15 @@ export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions }:
               const c = groupConfig(g.id);
               const on = g.id === group?.id;
               return (
-                <li key={g.id} className="flex items-center gap-1.5 py-2">
+                <li
+                  key={g.id}
+                  {...dropOn("group", g.id, (from) => dropGroup(from, g.id))}
+                  className={`flex items-center gap-1.5 py-2 transition ${drag?.kind === "group" && drag.key === g.id ? "opacity-40" : ""} ${over === g.id && drag?.kind === "group" && drag.key !== g.id ? "border-t-2 border-brand" : ""}`}
+                >
+                  <span {...grip("group", g.id)} title="Drag to move this category" aria-label={`Drag ${g.label} to move it`} className="grid h-8 w-6 shrink-0 cursor-grab place-items-center rounded text-ink-faint hover:text-brand active:cursor-grabbing">
+                    <GripVertical className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-bg-alt text-xs font-semibold text-ink-soft" aria-hidden="true">{i + 1}</span>
                   <button
                     type="button"
                     onClick={() => { setActiveId(g.id); setOpenItem(null); }}
@@ -227,12 +305,14 @@ export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions }:
         {group && (
           <AdminSection
             title={gc.label || group.label}
-            description={gc.hidden ? "This category is hidden from the menu." : `${shown} of ${group.items.length} links shown.`}
+            description={gc.hidden ? "This category is hidden from the menu." : `${shown} of ${group.items.length} links shown. Drag the ⋮⋮ handle to reorder them: number 1 shows first.`}
             actions={
               <>
-                <button type="button" onClick={() => setPicker({ id: group.id })} className="inline-flex items-center gap-1.5 rounded-lg border border-brand px-3 py-1.5 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white">
-                  <FolderPlus className="h-4 w-4" aria-hidden="true" /> Add {noun}s
-                </button>
+                {!(isCourses && COURSE_MENU_GROUPS.has(group.id)) && (
+                  <button type="button" onClick={() => setPicker({ id: group.id })} className="inline-flex items-center gap-1.5 rounded-lg border border-brand px-3 py-1.5 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white">
+                    <FolderPlus className="h-4 w-4" aria-hidden="true" /> Add {noun}s
+                  </button>
+                )}
                 {custom && (
                   <>
                     <button
@@ -270,23 +350,78 @@ export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions }:
                 {custom ? `No ${noun}s in this category yet. Use “Add ${noun}s” to add some.` : "The directory has nothing in this category yet, so it is not in the menu."}
               </p>
             ) : (
+              <>
+              <div role="tablist" aria-label="How to show the links" className="mb-3 inline-flex rounded-lg border border-line p-0.5 text-sm">
+                {([["layout", "Menu layout"], ["details", "Names, institutes & SEO"]] as const).map(([id, label]) => (
+                  <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`rounded-md px-3 py-1.5 font-semibold transition ${view === id ? "bg-brand-soft text-brand-ink" : "text-ink-soft hover:text-ink"}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {view === "layout" ? (
+                <div>
+                  <p className="mb-3 text-xs text-ink-faint">
+                    The links as the menu shows them, {COLUMNS} to a row, reading left to right. Drag a tile to move it. Untick to hide a link. A dashed tile is beyond “Most links to show”, so the menu leaves it out.
+                  </p>
+                  <ul className="grid grid-cols-3 gap-3 rounded-xl border border-line bg-bg/60 p-3">
+                    {items.filter((i) => !nested(i)).map((item, n) => {
+                      const c = gc.items[item.key] ?? emptyItem();
+                      const under = items.filter((o) => o.parent === item.key).length;
+                      const visibleBefore = items.filter((o) => !nested(o)).slice(0, n).filter((o) => !gc.items[o.key]?.hidden).length;
+                      // A hidden link takes no place in the menu, so the row and column count only the ones shown.
+                      const place = c.hidden ? null : visibleBefore;
+                      const beyond = place !== null && place >= (gc.limit || 24);
+                      return (
+                        <li
+                          key={item.key}
+                          {...grip("item", item.key)}
+                          {...dropOn("item", item.key, (from) => dropItem(group.id, from, item.key))}
+                          className={`relative flex cursor-grab items-center gap-2 rounded-xl border bg-surface px-3 py-3.5 shadow-sm transition active:cursor-grabbing ${beyond ? "border-dashed border-line opacity-60" : "border-line"} ${c.hidden ? "opacity-50" : ""} ${drag?.kind === "item" && drag.key === item.key ? "opacity-30" : ""} ${over === item.key && drag?.kind === "item" && drag.key !== item.key ? "ring-2 ring-brand" : ""}`}
+                        >
+                          <GripVertical className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
+                          {item.collection ? (
+                            <button type="button" onClick={() => removeCollection(group.id, item.key)} aria-label={`Remove ${item.label} from this category`} className="shrink-0 text-ink-faint hover:text-red-700"><X className="h-4 w-4" /></button>
+                          ) : (
+                            <input type="checkbox" draggable={false} aria-label={`Show ${item.label}`} checked={!c.hidden} onChange={(e) => setItem(group.id, item.key, { hidden: !e.target.checked })} className="h-4 w-4 shrink-0 accent-brand" />
+                          )}
+                          <span className={`min-w-0 flex-1 truncate text-sm font-medium text-ink ${c.hidden ? "line-through" : ""}`}>{c.label || item.label}</span>
+                          {under > 0 && <span className="shrink-0 rounded-full bg-bg-alt px-2 py-0.5 text-[11px] text-ink-soft">+{under}</span>}
+                          <span className="absolute -top-2 left-3 rounded bg-bg-alt px-1.5 text-[10px] font-semibold text-ink-soft">
+                            {place === null ? "hidden" : `Row ${Math.floor(place / COLUMNS) + 1} · Column ${(place % COLUMNS) + 1}`}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : (
               <ul className="max-h-[34rem] divide-y divide-line-soft overflow-y-auto rounded-lg border border-line">
                 {items.map((item) => {
                   const c = gc.items[item.key] ?? emptyItem();
                   const open = openItem === item.key;
                   const hasSeo = Boolean(c.seoTitle || c.seoDescription);
                   // A collection carries its own SEO, set where the collection is edited.
-                  const seoHere = !item.collection && !isCourses;
+                  // Popular Courses and Specialisations open the colleges list, so they keep the institutes and SEO controls even in the Courses menu.
+                  const collegeLink = !isCourses || COURSE_MENU_GROUPS.has(group.id);
+                  const seoHere = !item.collection && collegeLink;
                   return (
-                    <li key={item.key} className={c.hidden ? "bg-bg/60" : ""}>
+                    <li
+                      key={item.key}
+                      {...dropOn("item", item.key, (from) => dropItem(group.id, from, item.key))}
+                      className={`${c.hidden ? "bg-bg/60" : ""} ${drag?.kind === "item" && drag.key === item.key ? "opacity-40" : ""} ${over === item.key && drag?.kind === "item" && drag.key !== item.key ? "border-t-2 border-brand" : ""}`}
+                    >
                       <div className={`flex items-center gap-2 py-2 pr-3 ${nested(item) ? "bg-bg-alt/40 pl-10" : "pl-3"}`}>
+                        <span {...grip("item", item.key)} title="Drag to move this link" aria-label={`Drag ${item.label} to move it`} className="grid h-8 w-6 shrink-0 cursor-grab place-items-center rounded text-ink-faint hover:text-brand active:cursor-grabbing">
+                          <GripVertical className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        {!nested(item) && <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-bg-alt text-xs font-semibold text-ink-soft" aria-hidden="true">{beside(item).indexOf(item) + 1}</span>}
                         {item.collection ? (
                           <button type="button" onClick={() => removeCollection(group.id, item.key)} aria-label={`Remove ${item.label} from this category`} className={`${iconButton} hover:border-red-700 hover:text-red-700`}><X className="h-4 w-4" /></button>
                         ) : (
                           <input type="checkbox" aria-label={`Show ${item.label}`} checked={!c.hidden} onChange={(e) => setItem(group.id, item.key, { hidden: !e.target.checked })} className="h-4 w-4 accent-brand" />
                         )}
                         <input aria-label={`Name for ${item.label}`} className={`${input} ${c.hidden ? "opacity-50" : ""}`} value={c.label} maxLength={80} placeholder={item.label} onChange={(e) => setItem(group.id, item.key, { label: e.target.value })} />
-                        {!isCourses && (
+                        {collegeLink && (
                         <button
                           type="button"
                           onClick={() => setViewing({ groupId: group.id, key: item.key, label: c.label || item.label, href: item.href })}
@@ -323,6 +458,8 @@ export function NavMenuAdmin({ menu, source: builtIn, links, initial, actions }:
                   );
                 })}
               </ul>
+              )}
+              </>
             )}
           </AdminSection>
         )}

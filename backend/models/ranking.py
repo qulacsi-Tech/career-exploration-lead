@@ -20,7 +20,7 @@ class RankingList(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     archived = Column(Boolean, nullable=False, default=False, server_default="false")
-    entries = relationship("RankingEntry", back_populates="ranking_list", cascade="all, delete-orphan", order_by="RankingEntry.rank", lazy="select")
+    entries = relationship("RankingEntry", back_populates="ranking_list", cascade="all, delete-orphan", order_by="(RankingEntry.rank.asc().nullsfirst(), RankingEntry.priority.asc().nullslast())", lazy="select")
 
 
 class RankingEntry(Base):
@@ -29,7 +29,9 @@ class RankingEntry(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     ranking_list_id = Column(UUID(as_uuid=True), ForeignKey("ranking_lists.id", ondelete="CASCADE"), nullable=False, index=True)
     college_slug = Column(String(200), nullable=False, index=True)
-    rank = Column(Integer, nullable=False)
+    # Empty: a sponsored college, listed above the ranked ones by `priority`.
+    rank = Column(Integer, nullable=True)
+    priority = Column(Integer, nullable=True)
     score = Column(String(50), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 

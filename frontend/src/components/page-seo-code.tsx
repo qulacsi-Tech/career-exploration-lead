@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { getConsent } from "@/lib/analytics";
 
-export type PageCode = Record<string, { schema: string; code: string }>;
+export type PageCode = Record<string, { schema: string; code: string; headCode: string }>;
 
 /**
  * The structured data and tracking code set for this address in Admin → SEO.
@@ -30,6 +30,12 @@ export function PageSeoCode({ pages }: { pages: PageCode }) {
       window.removeEventListener("tcp-consent", read);
     };
   }, []);
+
+  // Header code goes in for every visitor, with no consent step; it is for site verification and the like, not tracking.
+  const headEverywhere = pages["*"]?.headCode ?? "";
+  const headHere = pages[path]?.headCode ?? "";
+  useEffect(() => addCode(headEverywhere), [headEverywhere]);
+  useEffect(() => addCode(headHere), [headHere, path]);
 
   // Code for every page is added once; this page's own goes again when the visitor leaves it.
   useEffect(() => (allowed ? addCode(everywhere) : undefined), [allowed, everywhere]);

@@ -8,6 +8,7 @@ import { ResourceAdmin, FieldGrid } from "@/components/admin/resource-admin";
 import { TextField, Field, NamesInput, ParentPicker } from "@/components/admin/admin-fields";
 import { CourseCollegesEditor } from "@/components/admin/course-colleges-editor";
 import { CoursePageEditor } from "@/components/admin/course-page-editor";
+import { SimilarCoursesPicker } from "@/components/admin/similar-courses-picker";
 
 /**
  * The second level: B.Tech, B.E., MBA, BBA. A course is a name and the categories it sits under;
@@ -54,6 +55,7 @@ export function CoursesAdmin({ courses, streams, specialisations = [], exams = [
             <Field label="Categories" value={course.streams.join(", ") || "—"} />
             <Field label="Availability" value={DELIVERY_LABEL[course.delivery ?? "offline"]} />
             <Field label="Colleges offering" value={course.shownCount.toLocaleString("en-IN")} />
+            <Field label="Similar courses" value={(course.similarCourses ?? []).map((s) => courses.find((c) => c.slug === s)?.name ?? s).join(", ") || "—"} />
             <Field label="Full name" value={course.fullName || "—"} />
             <Field label="Level" value={course.level || "—"} />
             <Field label="Duration" value={course.duration || "—"} />
@@ -71,6 +73,12 @@ export function CoursesAdmin({ courses, streams, specialisations = [], exams = [
             <FieldGrid>
               <TextField label="Name" name="name" defaultValue={course.name} required maxLength={200} />
               {picker(course.streams)}
+              <SimilarCoursesPicker
+                courseName={course.name}
+                options={courses.filter((c) => c.slug !== course.slug && !c.archived).map((c) => ({ slug: c.slug, name: c.name }))}
+                defaultSlugs={course.similarCourses ?? []}
+                className="sm:col-span-2"
+              />
               <DeliveryField defaultValue={course.delivery} className="sm:col-span-2" />
               <ChildDelivery
                 label={`Specialisations under ${course.name}`}

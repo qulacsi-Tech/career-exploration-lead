@@ -4,6 +4,7 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from models.course_catalogue import CourseCatalogue
 from models.filter_entity import FilterEntity
 from models.ranking import RankingList
 from repositories.college import CollegeRepository, _CREDENTIAL_PATTERNS
@@ -55,4 +56,16 @@ async def sync_and_list(db: AsyncSession) -> list[dict]:
         await db.execute(update(FilterEntity).where(FilterEntity.id.in_(gone)).values(is_active=False))
     await db.commit()
     live = (await db.execute(select(FilterEntity).where(FilterEntity.is_active.is_(True)).order_by(FilterEntity.id))).scalars().all()
-    return [{"id": e.id, "code": e.type_code, "key": KEY_OF_CODE[e.type_code], "value": e.value, "label": e.label} for e in live]
+    # A course's address carries the words of the courses marked similar to it: /mba-pgdm-bba-c3.
+    names = {slug: name for slug, name in (await db.execute(select(CourseCatalogue.slug, CourseCatalogue.name).where(CourseCatalogue.is_published.is_(True)))).all()}
+    similar = {
+        name: [names[s] for s in (slugs or []) if s in names]
+        for name, slugs in (await db.execute(select(CourseCatalogue.name, CourseCatalogue.similar_slugs).where(CourseCatalogue.is_published.is_(True)))).all()
+    }
+    out = []
+    for e in live:
+        item = {"id": e.id, "code": e.type_code, "key": KEY_OF_CODE[e.type_code], "value": e.value, "label": e.label}
+        if e.type_code == "c" and similar.get(e.value):
+            item["similar"] = similar[e.value]
+        out.append(item)
+    return out

@@ -16,8 +16,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   // Only the schema and code travel to the browser; the tags are written by each page on the server.
   const code = Object.fromEntries(
     Object.entries(await allPageSeo())
-      .filter(([, v]) => v.schema || v.code)
-      .map(([path, v]) => [path, { schema: v.schema, code: v.code }]),
+      .filter(([, v]) => v.schema || v.code || v.headCode)
+      .map(([path, v]) => [path, { schema: v.schema, code: v.code, headCode: v.headCode ?? "" }]),
   );
   return (
     <CompareProvider>

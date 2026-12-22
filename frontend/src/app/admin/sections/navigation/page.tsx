@@ -2,7 +2,7 @@ import { adminGetCatalogue, adminGetCollegePools, adminGetNavMenuConfig, adminGe
 import { getFooterSource } from "@/lib/footer-data";
 import { CHROME_DEFAULTS } from "@/lib/site-chrome";
 import { withAdminToken } from "@/lib/admin-session";
-import { EMPTY_NAV, getMenuSource } from "@/components/colleges-menu-data";
+import { COURSE_MENU_GROUPS, EMPTY_NAV, getMenuSource, getPopularCourseSource } from "@/components/colleges-menu-data";
 import { getCoursesMenuData } from "@/components/courses-menu-data";
 import { NavigationAdmin } from "@/components/admin/navigation-admin";
 
@@ -13,7 +13,7 @@ import { NavigationAdmin } from "@/components/admin/navigation-admin";
   the browser from the choices, so they change as they are edited.
 */
 export default async function AdminNavigationPage() {
-  const [collegeSource, collectionLinks, collegeConfig, courseData, courseConfig, catalogue, pools, chrome, footerSource] = await Promise.all([
+  const [collegeSource, collectionLinks, collegeConfig, courseData, courseConfig, catalogue, pools, chrome, footerSource, popular] = await Promise.all([
     getMenuSource(EMPTY_NAV, false),
     getCollectionLinks().catch(() => []),
     withAdminToken((token) => adminGetNavMenuConfig(token, "colleges")),
@@ -24,11 +24,20 @@ export default async function AdminNavigationPage() {
     withAdminToken((token) => adminGetCollegePools(token)).catch(() => null),
     withAdminToken((token) => adminGetSiteChrome(token)).catch(() => CHROME_DEFAULTS),
     getFooterSource(),
+    getPopularCourseSource(),
   ]);
+  // Popular Courses and Popular Specialisations are shown in the Courses menu, so they are set up with it. Their
+  // settings stay in the colleges menu's record, read here as part of the courses config.
+  const popularSettings = Object.fromEntries(Object.entries(collegeConfig.groups).filter(([id]) => COURSE_MENU_GROUPS.has(id)));
+  const coursesConfig = {
+    order: courseConfig.order.some((id) => COURSE_MENU_GROUPS.has(id)) ? courseConfig.order : [...popular.source.map((g) => g.id), ...courseConfig.order],
+    groups: { ...courseConfig.groups, ...popularSettings },
+    custom: courseConfig.custom,
+  };
   return (
     <NavigationAdmin
-      colleges={{ source: collegeSource, links: collectionLinks, initial: collegeConfig }}
-      courses={{ source: courseData.directory, links: courseData.options, initial: courseConfig }}
+      colleges={{ source: collegeSource.filter((g) => !COURSE_MENU_GROUPS.has(g.id)), links: collectionLinks, initial: collegeConfig }}
+      courses={{ source: [...collegeSource.filter((g) => COURSE_MENU_GROUPS.has(g.id)), ...courseData.directory], links: courseData.options, initial: coursesConfig }}
       courseInfo={{ courses: catalogue.courses, exams: pools?.exams ?? [] }}
       chrome={{ initial: chrome, source: footerSource }}
     />

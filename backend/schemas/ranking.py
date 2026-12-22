@@ -4,7 +4,9 @@ from pydantic import BaseModel, ConfigDict
 
 class RankingEntrySchema(BaseModel):
     collegeSlug: str
-    rank: int
+    # None: a sponsored college, listed first, in order of priority.
+    rank: Optional[int] = None
+    priority: Optional[int] = None
     score: Optional[str] = None
 
     model_config = ConfigDict(populate_by_name=True)
