@@ -1,6 +1,6 @@
 "use client";
 
-import { createCourse, deleteCourses, saveCourse } from "@/lib/admin-actions";
+import { createCourse, deleteCourses, saveCourse, setArchived } from "@/lib/admin-actions";
 import type { AdminCourse, AdminSpecialisation } from "@/lib/api";
 import { ChildDelivery, DELIVERY_LABEL, DeliveryField } from "@/components/admin/delivery-fields";
 import { AdminSubsection } from "@/components/admin/admin-section";
@@ -95,6 +95,8 @@ export function CoursesAdmin({ courses, streams, specialisations = [], exams = [
       onSave={(course, data) => saveCourse(course.slug, data)}
       onAdd={(data) => createCourse(undefined, data)}
       onBulkDelete={(rows) => deleteCourses(rows.map((c) => c.slug))}
+      isArchived={(item) => !!item.archived}
+      onArchive={(item, archived) => setArchived("courses", item.slug, archived)}
       renderAddForm={() => (
         <>
           <NamesInput label="Names" name="name" placeholder="B.Tech" className="sm:col-span-2" />

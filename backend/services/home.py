@@ -153,7 +153,7 @@ async def _home_fields(db: AsyncSession) -> list[HomeFieldSchema]:
     from models.home_field import HomeField
     rows = (
         await db.execute(
-            select(HomeField).where(HomeField.show_on_home.is_(True)).order_by(HomeField.home_order, HomeField.name)
+            select(HomeField).where(HomeField.show_on_home.is_(True), HomeField.archived.is_(False)).order_by(HomeField.home_order, HomeField.name)
         )
     ).scalars().all()
     return [

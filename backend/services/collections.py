@@ -90,7 +90,7 @@ class CollectionService:
             entries = (await self.db.execute(
                 select(RankingEntry.college_slug, RankingEntry.rank)
                 .join(RankingList, RankingEntry.ranking_list_id == RankingList.id)
-                .where(RankingList.slug == data["rankingListSlug"])
+                .where(RankingList.slug == data["rankingListSlug"], RankingList.archived.is_(False))
             )).all()
             rank = {slug: position for slug, position in entries}
 

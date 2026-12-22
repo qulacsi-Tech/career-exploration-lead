@@ -384,7 +384,7 @@ async def pools(_admin: AdminPayload, db: DbSession):
     from models.specialisation import Specialisation
     from routers.admin_eligibility import pool as eligibility_pool
 
-    fields = (await db.execute(select(HomeField.name).order_by(HomeField.name))).scalars().all()
+    fields = (await db.execute(select(HomeField.name).where(HomeField.archived.is_(False)).order_by(HomeField.name))).scalars().all()
     streams = sorted({*fields, *(await db.execute(select(College.stream).distinct())).scalars().all()} - {""})
     exams = (await db.execute(select(Exam.name).order_by(Exam.name))).scalars().all()
     course_rows = (await db.execute(select(CourseCatalogue.name, CourseCatalogue.slug, CourseCatalogue.stream, CourseCatalogue.streams, CourseCatalogue.delivery).where(CourseCatalogue.is_published.is_(True)).order_by(CourseCatalogue.name))).all()
@@ -392,7 +392,7 @@ async def pools(_admin: AdminPayload, db: DbSession):
     # Which categories each course sits under, so the form offers only the courses of the chosen category.
     course_streams = {r.name: list(r.streams or [r.stream]) for r in course_rows}
     slug_to_name = {r.slug: r.name for r in course_rows}
-    spec_rows = (await db.execute(select(Specialisation.name, Specialisation.course_slug, Specialisation.course_slugs, Specialisation.delivery).order_by(Specialisation.name))).all()
+    spec_rows = (await db.execute(select(Specialisation.name, Specialisation.course_slug, Specialisation.course_slugs, Specialisation.delivery).where(Specialisation.archived.is_(False)).order_by(Specialisation.name))).all()
     specialisations = [r.name for r in spec_rows]
     specialisation_courses = {r.name: [slug_to_name[c] for c in (r.course_slugs or [r.course_slug]) if c in slug_to_name] for r in spec_rows}
     # Only colleges the site shows can be pinned as similar.

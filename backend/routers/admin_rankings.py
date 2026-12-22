@@ -123,6 +123,7 @@ def _list_out(rl: RankingList) -> dict:
         "authority": rl.authority,
         "year": rl.year,
         "stream": rl.stream,
+        "archived": bool(rl.archived),
         "entries": _entries_out(rl.entries or []),
     }
 
@@ -162,7 +163,7 @@ async def _sync_primary(db, college_slugs) -> None:
         rows = (await db.execute(
             select(RankingList.authority, RankingList.year, RankingEntry.rank)
             .join(RankingEntry, RankingEntry.ranking_list_id == RankingList.id)
-            .where(RankingEntry.college_slug == slug)
+            .where(RankingEntry.college_slug == slug, RankingList.archived.is_(False))
         )).all()
         if not rows:
             college.ranking_authority = None
@@ -187,6 +188,8 @@ async def admin_college_rankings(college_slug: str, _admin: AdminPayload, db: Db
     )).scalars().unique().all()
     mine, available = [], []
     for rl in lists:
+        if rl.archived:
+            continue
         entry = next((e for e in rl.entries if e.college_slug == college_slug), None)
         head = {"slug": rl.slug, "name": rl.name, "authority": rl.authority, "year": rl.year, "stream": rl.stream}
         if entry:
@@ -322,10 +325,8 @@ async def admin_update_ranking(slug: str, _admin: AdminPayload, db: DbSession, b
     return SuccessResponse[dict](data={"message": f"Ranking list '{slug}' saved."})
 
 
-@router.delete("/{slug}", response_model=SuccessResponse[dict])
-async def admin_delete_ranking(slug: str, _admin: AdminPayload, db: DbSession):
-    rl = await _by_slug(db, slug)
-    # A collection that orders by this list would lose its ordering, so it is refused.
+async def _refuse_if_used(db, slug: str) -> None:
+    """A collection that orders by this list would lose its ordering."""
     using = (await db.execute(
         select(func.count()).select_from(Collection).where(Collection.data["rankingListSlug"].astext == slug)
     )).scalar_one()
@@ -334,6 +335,32 @@ async def admin_delete_ranking(slug: str, _admin: AdminPayload, db: DbSession):
             "RANKING_IN_USE",
             f"{using} collection{'s' if using != 1 else ''} order by this list. Change them first.",
         )
+
+
+@router.post("/{slug}/archive", response_model=SuccessResponse[dict])
+async def admin_archive_ranking(slug: str, _admin: AdminPayload, db: DbSession, body: dict):
+    """Hides a list from the site (colleges lose its rank on their pages) until it is restored."""
+    archived = body.get("archived")
+    if not isinstance(archived, bool):
+        raise ValidationError("archived: true or false.")
+    rl = await _by_slug(db, slug)
+    if archived:
+        await _refuse_if_used(db, slug)
+        await db.execute(update(College).where(College.pinned_ranking == slug).values(pinned_ranking=None))
+    rl.archived = archived
+    members = [e.college_slug for e in rl.entries]
+    await db.flush()
+    await _sync_primary(db, members)
+    await db.commit()
+    return SuccessResponse[dict](data={"message": f"{rl.name} {'archived' if archived else 'restored'}."})
+
+
+@router.delete("/{slug}", response_model=SuccessResponse[dict])
+async def admin_delete_ranking(slug: str, _admin: AdminPayload, db: DbSession):
+    rl = await _by_slug(db, slug)
+    if not rl.archived:
+        raise ValidationError(f"Archive “{rl.name}” first. Only an archived list can be deleted.")
+    await _refuse_if_used(db, slug)
     members = [e.college_slug for e in rl.entries]
     await db.delete(rl)
     await db.flush()

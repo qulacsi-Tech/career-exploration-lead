@@ -293,7 +293,7 @@ class CollegeService:
             found = (await self.repo.db.execute(
                 select(RankingList.authority, RankingEntry.college_slug, RankingEntry.rank)
                 .join(RankingEntry, RankingEntry.ranking_list_id == RankingList.id)
-                .where(RankingList.slug == params.ranking_list, RankingEntry.college_slug.in_([r.slug for r in rows]))
+                .where(RankingList.slug == params.ranking_list, RankingList.archived.is_(False), RankingEntry.college_slug.in_([r.slug for r in rows]))
             )).all()
             by_slug = {f.college_slug: f for f in found}
             for row in rows:
@@ -311,7 +311,7 @@ class CollegeService:
         found = (await self.repo.db.execute(
             select(RankingList.name, RankingList.year, RankingList.slug, RankingList.authority, RankingList.stream, RankingList.short_name, RankingEntry.college_slug, RankingEntry.rank, RankingEntry.score)
             .join(RankingEntry, RankingEntry.ranking_list_id == RankingList.id)
-            .where(RankingEntry.college_slug.in_([r.slug for r in rows]))
+            .where(RankingEntry.college_slug.in_([r.slug for r in rows]), RankingList.archived.is_(False))
             .order_by(RankingEntry.rank, RankingList.year.desc())
         )).all()
         by_slug: dict[str, list[RankingRow]] = {}

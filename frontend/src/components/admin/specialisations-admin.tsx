@@ -1,6 +1,6 @@
 "use client";
 
-import { createSpecialisation, deleteSpecialisations, saveSpecialisation } from "@/lib/admin-actions";
+import { createSpecialisation, deleteSpecialisations, saveSpecialisation, setArchived } from "@/lib/admin-actions";
 import type { AdminCourse, AdminSpecialisation } from "@/lib/api";
 import { DELIVERY_LABEL, DeliveryField } from "@/components/admin/delivery-fields";
 import { AdminSubsection } from "@/components/admin/admin-section";
@@ -78,6 +78,8 @@ export function SpecialisationsAdmin({
       onSave={(item, data) => saveSpecialisation(item.slug, data)}
       onAdd={(data) => createSpecialisation(undefined, data)}
       onBulkDelete={(rows) => deleteSpecialisations(rows.map((r) => r.slug))}
+      isArchived={(item) => !!item.archived}
+      onArchive={(item, archived) => setArchived("specialisations", item.slug, archived)}
       renderAddForm={() => (
         <>
           <NamesInput label="Names" name="name" placeholder="Computer Science" className="sm:col-span-2" />

@@ -28,6 +28,9 @@ import {
   adminListPracticeTests,
   adminMovePracticeTest,
   adminUploadPaper,
+  adminSetArchived,
+  adminDeleteExam,
+  adminDeleteRanking,
   type AdminPracticeList,
   adminGetPracticeTest,
   adminCreatePracticeTest,
@@ -1952,7 +1955,7 @@ export async function loadCollegeNews(slug: string) {
     const [news, fields, picker] = await Promise.all([adminGetNews(token), adminGetFields(token), adminGetLocationPicker(token)]);
     return {
       articles: news.articles.filter((a) => a.relatedCollegeSlugs.includes(slug)),
-      categories: fields.map((f) => f.name),
+      categories: fields.filter((f) => !f.archived).map((f) => f.name),
       picker,
     };
   } catch (err) {
@@ -2212,6 +2215,27 @@ export async function savePageSeo(path: string, value: PageSeo): Promise<AdminAc
 
 export async function removePageSeo(path: string): Promise<AdminActionResult> {
   const result = await attempt("/admin/seo", (token) => adminDeletePageSeo(token, path));
+  if ("ok" in result) revalidatePath("/", "layout");
+  return result;
+}
+
+
+export async function setArchived(kind: "rankings" | "courses" | "specialisations" | "fields", slug: string, archived: boolean): Promise<AdminActionResult> {
+  const path = kind === "rankings" ? "/admin/rankings" : "/admin/catalogue";
+  const result = await attempt(path, (token) => adminSetArchived(token, kind, slug, archived));
+  if ("ok" in result) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function deleteExam(slug: string): Promise<AdminActionResult> {
+  const result = await attempt("/admin/exams", (token) => adminDeleteExam(token, slug));
+  if ("ok" in result) revalidatePath("/", "layout");
+  return result;
+}
+
+
+export async function deleteRanking(slug: string): Promise<AdminActionResult> {
+  const result = await attempt("/admin/rankings", (token) => adminDeleteRanking(token, slug));
   if ("ok" in result) revalidatePath("/", "layout");
   return result;
 }

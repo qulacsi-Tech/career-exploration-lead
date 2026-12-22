@@ -986,3 +986,44 @@ async def admin_update_lead_status(
     if result.rowcount == 0:
         raise NotFoundError("Lead")
     return SuccessResponse[MessageResponse](data=MessageResponse(message="Lead status updated."))
+
+
+@router.delete("/exams/{slug}", response_model=SuccessResponse[MessageResponse])
+async def admin_delete_exam(slug: str, _admin: AdminPayload, db: DbSession):
+    """Removes an archived exam that no student has used, with its practice tests and empty community."""
+    from sqlalchemy import func, select
+
+    from models.community import Community, CommunityMember, CommunityPost
+    from models.exam import Exam
+    from models.practice_attempt import PracticeAttempt
+    from routers.admin_practice import _drop_unshared, _items
+
+    exam = (await db.execute(select(Exam).where(Exam.slug == slug))).scalar_one_or_none()
+    if exam is None:
+        raise NotFoundError("Exam")
+    if not exam.archived:
+        raise ValidationError("Archive the exam first. Only an archived exam can be deleted.")
+
+    community = select(Community.id).where(Community.exam_id == exam.id)
+    used = []
+    for label, query in (
+        ("practice attempts", select(func.count()).select_from(PracticeAttempt).where(PracticeAttempt.exam_slug == slug)),
+        ("community members", select(func.count()).select_from(CommunityMember).where(CommunityMember.community_id.in_(community))),
+        ("community posts", select(func.count()).select_from(CommunityPost).where(CommunityPost.community_id.in_(community))),
+    ):
+        count = (await db.execute(query)).scalar_one()
+        if count:
+            used.append(f"{count} {label}")
+    if used:
+        raise ValidationError(f"Students have used this exam ({', '.join(used)}), so it cannot be deleted. It stays archived, hidden from the site.")
+
+    tests = await _items(db, "test")
+    gone = {k for k, t in tests.items() if t.data.get("examSlug") == slug}
+    kept = [t.data for k, t in tests.items() if k not in gone]
+    for key in gone:
+        await _drop_unshared(db, tests[key].data, kept, await _items(db, "question"))
+        await db.delete(tests[key])
+        await db.flush()
+    await db.delete(exam)
+    await db.commit()
+    return SuccessResponse[MessageResponse](data=MessageResponse(message=f"Exam '{slug}' deleted."))

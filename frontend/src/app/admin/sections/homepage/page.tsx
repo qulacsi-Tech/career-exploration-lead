@@ -26,7 +26,7 @@ export default async function AdminHomepageSectionsPage() {
       named("home locations", adminGetHomeLocations(token)),
       named("geo", adminGetGeo(token)),
       named("location labels", adminGetLocationLabels(token)),
-      named("fields", adminGetFields(token)),
+      named("fields", adminGetFields(token).then((all) => all.filter((f) => !f.archived))),
       named("hero items", adminGetHeroItems(token)),
       named("location picker", adminGetLocationPicker(token)),
       named("link pool", adminGetLinkPool(token)),

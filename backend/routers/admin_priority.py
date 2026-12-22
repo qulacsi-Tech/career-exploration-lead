@@ -111,7 +111,7 @@ class ScopeBody(BaseModel):
 async def admin_priority_scopes(_admin: AdminPayload, db: DbSession):
     """Every filter the college listing offers, with each of its values: what a priority can be set for."""
     facets = await CollegeRepository(db).facets()
-    lists = (await db.execute(select(RankingList.slug, RankingList.name, RankingList.short_name, RankingList.year).order_by(RankingList.year.desc(), RankingList.name))).all()
+    lists = (await db.execute(select(RankingList.slug, RankingList.name, RankingList.short_name, RankingList.year).where(RankingList.archived.is_(False)).order_by(RankingList.year.desc(), RankingList.name))).all()
 
     def group(gid: str, label: str, name: str, values: list[str]) -> dict:
         return {"id": gid, "label": label, "options": [{"scope": f"{name}={v}", "label": v} for v in values]}

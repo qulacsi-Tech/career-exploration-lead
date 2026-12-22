@@ -27,7 +27,7 @@ export default async function AdminNewsPage() {
           </>
         }
       />
-      <NewsManager news={news} categories={fields.map((f) => f.name)} picker={picker} />
+      <NewsManager news={news} categories={fields.filter((f) => !f.archived).map((f) => f.name)} picker={picker} />
     </div>
   );
 }

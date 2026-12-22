@@ -26,3 +26,5 @@ class HomeField(Base):
     delivery = Column(String(10), nullable=False, default="offline", server_default="offline")  # offline | online | both
     show_on_home = Column(Boolean, nullable=False, default=True, server_default="true")
     home_order = Column(Integer, nullable=False, default=0, server_default="0")
+    # Hidden from the site and from pickers until restored. Only an archived one can be deleted.
+    archived = Column(Boolean, nullable=False, default=False, server_default="false")

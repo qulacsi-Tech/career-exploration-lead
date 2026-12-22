@@ -2,7 +2,7 @@
 
 import { sameScore } from "@/lib/rank-tie";
 import { useState } from "react";
-import { createRanking, saveRanking } from "@/lib/admin-actions";
+import { createRanking, saveRanking, deleteRanking, setArchived } from "@/lib/admin-actions";
 import type { AdminRanking, AdminRankingEntry } from "@/lib/api";
 import { AdminSubsection } from "@/components/admin/admin-section";
 import { ResourceAdmin, FieldGrid } from "@/components/admin/resource-admin";
@@ -203,6 +203,9 @@ export function RankingsAdmin({
       addLabel="Add ranking list"
       addDescription="Details first, then the colleges in rank order. The slug cannot change later."
       rows={lists}
+      isArchived={(list) => !!list.archived}
+      onArchive={(list, archived) => setArchived("rankings", list.slug, archived)}
+      onDelete={(list) => deleteRanking(list.slug)}
       getKey={(list) => list.slug}
       searchIn={(list) => [list.name, list.authority, list.stream ?? "", String(list.year)]}
       searchPlaceholder="Search name, authority, stream"

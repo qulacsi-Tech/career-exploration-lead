@@ -66,7 +66,7 @@ async def _specialisations(db: AsyncSession, q: str, limit: int) -> list[SearchS
     rows = (
         await db.execute(
             select(Specialisation.slug, Specialisation.name, Specialisation.course_name, Specialisation.stream)
-            .where(or_(Specialisation.name.ilike(term), Specialisation.course_name.ilike(term)))
+            .where(Specialisation.archived.is_(False), or_(Specialisation.name.ilike(term), Specialisation.course_name.ilike(term)))
             .order_by(Specialisation.name)
             .limit(limit)
         )

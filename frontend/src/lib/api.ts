@@ -1740,6 +1740,7 @@ export async function getCollectionPage(slug: string): Promise<CollectionPagePay
 export type Delivery = "offline" | "online" | "both";
 
 export type AdminSpecialisation = {
+  archived?: boolean;
   id: string;
   slug: string;
   name: string;
@@ -1759,6 +1760,7 @@ export type AdminSpecialisation = {
 };
 
 export type AdminCourse = {
+  archived?: boolean;
   id: string;
   slug: string;
   name: string;
@@ -1834,6 +1836,7 @@ export async function adminDeleteSpecialisations(token: string, slugs: string[])
 export type AdminRankingEntry = { collegeSlug: string; rank: number; score: string | null };
 
 export type AdminRanking = {
+  archived?: boolean;
   id: string;
   slug: string;
   name: string;
@@ -2161,7 +2164,7 @@ export async function adminPutHeroOrder(token: string, ids: string[]) {
 }
 
 /** A field in the admin list. `collegeCount` is how many colleges its page would list; 0 means the link shows "not found". */
-export type AdminField = HomeField & { show: boolean; collegeCount: number; delivery: Delivery };
+export type AdminField = HomeField & { show: boolean; collegeCount: number; delivery: Delivery; archived?: boolean };
 
 /** What the field form sends. The slug is made from the name on create and never changes. */
 export type FieldInput = {
@@ -3929,4 +3932,14 @@ export async function adminPutPageSeo(token: string, path: string, value: PageSe
 }
 export async function adminDeletePageSeo(token: string, path: string) {
   return adminRequest<Record<string, PageSeo>>(token, "DELETE", `/admin/page-seo?path=${encodeURIComponent(path)}`);
+}
+
+
+/** Archives or restores a ranking list, course, specialisation or category (`fields`). */
+export async function adminSetArchived(token: string, kind: "rankings" | "courses" | "specialisations" | "fields", slug: string, archived: boolean) {
+  return adminRequest<{ message: string }>(token, "POST", `/admin/${kind}/${encodeURIComponent(slug)}/archive`, { archived });
+}
+
+export async function adminDeleteExam(token: string, slug: string) {
+  return adminRequest<{ message: string }>(token, "DELETE", `/admin/exams/${encodeURIComponent(slug)}`);
 }

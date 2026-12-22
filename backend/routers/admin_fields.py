@@ -86,6 +86,7 @@ def _card(row: HomeField, colleges: int) -> dict[str, Any]:
         "badge": row.badge,
         "avgCtc": row.avg_ctc,
         "show": row.show_on_home,
+        "archived": bool(row.archived),
         "delivery": row.delivery or "offline",
         # Colleges whose stream matches this field's page. Zero means the link shows "not found".
         "collegeCount": colleges,
@@ -170,6 +171,21 @@ async def delete_field(slug: str, _admin: AdminPayload, db: DbSession):
     row = (await db.execute(select(HomeField).where(HomeField.slug == slug))).scalar_one_or_none()
     if row is None:
         raise NotFoundError("Field")
+    if not row.archived:
+        raise ValidationError(f"Archive “{row.name}” first. Only an archived category can be deleted.")
     await db.delete(row)
     await db.commit()
     return SuccessResponse[dict](data={"message": "Field deleted."})
+
+
+@router.post("/{slug}/archive", response_model=SuccessResponse[dict])
+async def archive_field(slug: str, _admin: AdminPayload, db: DbSession, body: dict):
+    archived = body.get("archived")
+    if not isinstance(archived, bool):
+        raise ValidationError("archived: true or false.")
+    row = (await db.execute(select(HomeField).where(HomeField.slug == slug))).scalar_one_or_none()
+    if row is None:
+        raise NotFoundError("Field")
+    row.archived = archived
+    await db.commit()
+    return SuccessResponse[dict](data={"message": f"{row.name} {'archived' if archived else 'restored'}."})
