@@ -92,7 +92,7 @@ class CollectionService:
                 .join(RankingList, RankingEntry.ranking_list_id == RankingList.id)
                 .where(RankingList.slug == data["rankingListSlug"], RankingList.archived.is_(False))
             )).all()
-            rank = {slug: position for slug, position in entries}
+            rank = {slug: position for slug, position in entries if position is not None}
 
         ranked = sorted((c for c in chosen if c.slug in rank), key=lambda c: rank[c.slug])
         unranked = [c for c in chosen if c.slug not in rank]

@@ -36,10 +36,12 @@ class PageSeo(BaseModel):
     schema_: str = Field(default="", max_length=20000, alias="schema")
     # Tracking snippets as the provider gives them (<script>, <meta>, <noscript>).
     code: str = Field(default="", max_length=20000)
+    # Header code: tags for the page's <head> (site verification, fonts, pixels), run for every visitor.
+    headCode: str = Field(default="", max_length=20000)
 
     model_config = {"populate_by_name": True}
 
-    @field_validator("title", "description", "keywords", "canonical", "ogTitle", "ogDescription", "ogImage", "code", "schema_")
+    @field_validator("title", "description", "keywords", "canonical", "ogTitle", "ogDescription", "ogImage", "code", "headCode", "schema_")
     @classmethod
     def _trim(cls, value: str) -> str:
         return value.strip()

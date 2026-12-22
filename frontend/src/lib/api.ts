@@ -1358,7 +1358,8 @@ export type CourseCatalogue = {
 
 // ── Ranking types ─────────────────────────────────────────────────────────
 
-export type RankingEntry = { collegeSlug: string; rank: number; score?: string };
+/** `rank` is null for a sponsored college: listed at the top, by `priority`, without a number. */
+export type RankingEntry = { collegeSlug: string; rank: number | null; priority?: number | null; score?: string };
 export type RankingList = {
   slug: string;
   name: string;
@@ -1761,6 +1762,8 @@ export type AdminSpecialisation = {
 
 export type AdminCourse = {
   archived?: boolean;
+  /** Slugs of the courses the colleges list counts as this one (MBA, PGDM, BBA). */
+  similarCourses?: string[];
   id: string;
   slug: string;
   name: string;
@@ -1833,7 +1836,8 @@ export async function adminDeleteSpecialisations(token: string, slugs: string[])
 
 // ── Admin rankings ─────────────────────────────────────────────────────────
 
-export type AdminRankingEntry = { collegeSlug: string; rank: number; score: string | null };
+/** `rank` null: a sponsored college, listed above the ranked ones in order of `priority` (1 first). */
+export type AdminRankingEntry = { collegeSlug: string; rank: number | null; priority?: number | null; score: string | null };
 
 export type AdminRanking = {
   archived?: boolean;
@@ -3490,8 +3494,9 @@ export async function adminGetNavMenuConfig(token: string, menu: NavMenuName = "
   return adminRequest<NavMenuConfig>(token, "GET", `/admin/nav/${menu}-menu`);
 }
 
-export async function adminPutNavMenuConfig(token: string, value: NavMenuConfig, menu: NavMenuName = "colleges") {
-  return adminRequest<{ message: string }>(token, "PUT", `/admin/nav/${menu}-menu`, value);
+/** `part` saves only one side of the colleges menu: "popular" (Popular Courses and Specialisations, edited with the Courses menu) or "rest". */
+export async function adminPutNavMenuConfig(token: string, value: NavMenuConfig, menu: NavMenuName = "colleges", part?: "popular" | "rest") {
+  return adminRequest<{ message: string }>(token, "PUT", `/admin/nav/${menu}-menu${part ? `?part=${part}` : ""}`, value);
 }
 
 // ── Log in and sign up pages ────────────────────────────────────────────────
@@ -3918,6 +3923,8 @@ export type PageSeo = {
   schema: string;
   /** Tracking snippets as the provider gives them. */
   code: string;
+  /** Tags for the page's <head>, run for every visitor (not only those who accepted analytics). */
+  headCode?: string;
 };
 
 /** path ("/exams", or "*" for every page) -> what the admin set. */

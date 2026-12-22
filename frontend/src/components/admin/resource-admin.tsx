@@ -34,6 +34,66 @@ export function humanizeError(raw: string): string {
   return msg;
 }
 
+/** Server messages that do not start with a field name, matched to the field they are about. */
+const ERROR_FIELD_RULES: [RegExp, string][] = [
+  [/^Sections takes/i, "sections"],
+  [/previous paper|share an id/i, "papers"],
+  [/colleges? (can be given|needs) a place|at most 200 colleges/i, "collegePriority"],
+  [/^'?[a-z]+'? is longer than 300 characters|unknown page text/i, "pageText"],
+  [/^Canonical URL|^SEO |unknown SEO field/i, "seo"],
+  [/^Choose a state/i, "state"],
+  [/^Choose at least one category/i, "categories"],
+];
+
+/** The form control a server error is about, if it can be told from the message. */
+function fieldForError(form: HTMLFormElement, message: string): Element | null {
+  const named = (n: string) => form.querySelector(`[name="${CSS.escape(n)}"]`);
+  const prefix = message.match(/^([A-Za-z][\w]*)(?:\.\d+)*(?:\.[\w]+)*:\s/);
+  if (prefix) {
+    const el = named(prefix[1]);
+    if (el) return el;
+  }
+  for (const [re, name] of ERROR_FIELD_RULES) {
+    if (re.test(message)) {
+      const el = named(name);
+      if (el) return el;
+    }
+  }
+  return null;
+}
+
+function clearFieldErrors(form: HTMLFormElement) {
+  form.querySelectorAll("[data-field-error]").forEach((n) => n.remove());
+  form.querySelectorAll("[aria-invalid]").forEach((n) => n.removeAttribute("aria-invalid"));
+}
+
+/** Puts the message right under the field (or at the end of its editor, for fields set by custom editors). */
+function placeFieldError(el: Element, message: string) {
+  const note = document.createElement("p");
+  note.setAttribute("data-field-error", "");
+  note.setAttribute("role", "alert");
+  note.className = "mt-1 text-sm font-medium text-red-700";
+  note.textContent = message;
+  const hidden = el instanceof HTMLInputElement && el.type === "hidden";
+  if (hidden) el.parentElement?.appendChild(note);
+  else {
+    el.setAttribute("aria-invalid", "true");
+    el.insertAdjacentElement("afterend", note);
+    el.addEventListener(
+      "input",
+      () => {
+        note.remove();
+        el.removeAttribute("aria-invalid");
+      },
+      { once: true }
+    );
+  }
+  requestAnimationFrame(() => {
+    note.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (!hidden && el instanceof HTMLElement) el.focus({ preventScroll: true });
+  });
+}
+
 /** A form's values as one string, so "has anything changed since it opened?" is a comparison. */
 function snapshot(form: HTMLFormElement): string {
   return JSON.stringify(
@@ -644,6 +704,7 @@ function TabbedForm<T>({
         }
         setError(null);
         const form = e.currentTarget;
+        clearFieldErrors(form);
         const invalid = Array.from(form.elements).find(
           (el): el is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement =>
             (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) &&
@@ -655,24 +716,27 @@ function TabbedForm<T>({
           const tabId = panel?.id.replace(/^panel-/, "");
           const tab = tabs.find((t) => t.id === tabId);
           if (tab) setActive(tab.id);
-          const labelText = (invalid.id && form.querySelector(`label[for="${CSS.escape(invalid.id)}"]`)?.textContent) || "";
-          const fieldName = labelText.replace(/\s*\*\s*$/, "").trim() || "A field";
-          setError(`${fieldName}${tab ? ` (on the ${tab.label} tab)` : ""}: ${invalid.validationMessage}`);
-          // Tell assistive technology which field failed, and clear the flag as soon as it is edited.
-          invalid.setAttribute("aria-invalid", "true");
-          invalid.addEventListener("input", () => invalid.removeAttribute("aria-invalid"), { once: true });
-          // Wait for the tab to show before focusing, or the browser has nothing visible to point at.
-          requestAnimationFrame(() => {
-            invalid.focus();
-            invalid.reportValidity();
-          });
+          // The message sits under the field itself, on its own tab, not above the tabs.
+          requestAnimationFrame(() => placeFieldError(invalid, invalid.validationMessage));
           return;
         }
         const data = new FormData(form);
         startTransition(async () => {
           const result = await onSave(data);
-          if ("error" in result) setError(humanizeError(result.error));
-          else onDone(true, data);
+          if (!("error" in result)) {
+            onDone(true, data);
+            return;
+          }
+          const message = humanizeError(result.error);
+          const field = fieldForError(form, message);
+          if (!field) {
+            setError(message);
+            return;
+          }
+          const tabId = field.closest('[role="tabpanel"]')?.id.replace(/^panel-/, "");
+          if (tabId && tabs.some((t) => t.id === tabId)) setActive(tabId);
+          // Wait for the tab to show, so the message can be scrolled to.
+          requestAnimationFrame(() => placeFieldError(field, message.replace(/^[A-Za-z][\w.]*:\s/, "")));
         });
       }}
       className="flex h-full flex-col"

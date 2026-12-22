@@ -298,7 +298,8 @@ class CollegeService:
             by_slug = {f.college_slug: f for f in found}
             for row in rows:
                 hit = by_slug.get(row.slug)
-                row.ranking = RankingSchema(authority=hit.authority, rank=hit.rank) if hit else RankingSchema(authority="", rank=0)
+                # A sponsored college has no rank to show, like a college that is not in the list.
+                row.ranking = RankingSchema(authority=hit.authority, rank=hit.rank) if hit and hit.rank is not None else RankingSchema(authority="", rank=0)
         if rows:
             await self._attach_rankings(rows)
         return (
@@ -311,7 +312,7 @@ class CollegeService:
         found = (await self.repo.db.execute(
             select(RankingList.name, RankingList.year, RankingList.slug, RankingList.authority, RankingList.stream, RankingList.short_name, RankingEntry.college_slug, RankingEntry.rank, RankingEntry.score)
             .join(RankingEntry, RankingEntry.ranking_list_id == RankingList.id)
-            .where(RankingEntry.college_slug.in_([r.slug for r in rows]), RankingList.archived.is_(False))
+            .where(RankingEntry.college_slug.in_([r.slug for r in rows]), RankingList.archived.is_(False), RankingEntry.rank.is_not(None))
             .order_by(RankingEntry.rank, RankingList.year.desc())
         )).all()
         by_slug: dict[str, list[RankingRow]] = {}

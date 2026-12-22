@@ -32,7 +32,9 @@ SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 
 class EntryBody(BaseModel):
     collegeSlug: str = Field(min_length=2, max_length=200)
-    rank: int = Field(ge=1, le=100000)
+    # No rank: a sponsored college, shown above the ranked ones in order of `priority` (1 first).
+    rank: Optional[int] = Field(default=None, ge=1, le=100000)
+    priority: Optional[int] = Field(default=None, ge=1, le=999)
     score: Optional[str] = Field(default=None, max_length=50)
     model_config = ConfigDict(extra="forbid")
 
@@ -96,6 +98,8 @@ async def _check_entries(db, entries: list[EntryBody]) -> None:
     known_names = {slug: name for slug, name in (await db.execute(select(College.slug, College.name).where(College.slug.in_(slugs)))).all()} if slugs else {}
     first: dict[int, EntryBody] = {}
     for e in entries:
+        if e.rank is None:
+            continue
         other = first.setdefault(e.rank, e)
         if other is not e and not _same_score(other.score, e.score):
             who = [known_names.get(x.collegeSlug, x.collegeSlug) for x in (other, e)]
@@ -109,8 +113,8 @@ async def _check_entries(db, entries: list[EntryBody]) -> None:
 
 def _entries_out(entries: list[RankingEntry]) -> list[dict]:
     return [
-        {"collegeSlug": e.college_slug, "rank": e.rank, "score": e.score}
-        for e in sorted(entries, key=lambda e: e.rank)
+        {"collegeSlug": e.college_slug, "rank": e.rank, "score": e.score, "priority": e.priority}
+        for e in sorted(entries, key=lambda e: (e.rank is not None, e.priority if e.priority is not None else 1_000_000, e.rank or 0))
     ]
 
 
@@ -144,6 +148,8 @@ def _replace_entries(rl: RankingList, entries: list[EntryBody]) -> None:
             ranking_list_id=rl.id,
             college_slug=e.collegeSlug,
             rank=e.rank,
+            # The priority only means something without a rank.
+            priority=e.priority if e.rank is None else None,
             score=e.score,
         )
         for e in entries
@@ -163,7 +169,7 @@ async def _sync_primary(db, college_slugs) -> None:
         rows = (await db.execute(
             select(RankingList.authority, RankingList.year, RankingEntry.rank)
             .join(RankingEntry, RankingEntry.ranking_list_id == RankingList.id)
-            .where(RankingEntry.college_slug == slug, RankingList.archived.is_(False))
+            .where(RankingEntry.college_slug == slug, RankingList.archived.is_(False), RankingEntry.rank.is_not(None))
         )).all()
         if not rows:
             college.ranking_authority = None
@@ -192,6 +198,8 @@ async def admin_college_rankings(college_slug: str, _admin: AdminPayload, db: Db
             continue
         entry = next((e for e in rl.entries if e.college_slug == college_slug), None)
         head = {"slug": rl.slug, "name": rl.name, "authority": rl.authority, "year": rl.year, "stream": rl.stream}
+        if entry and entry.rank is None:
+            continue  # sponsored: no rank to edit here
         if entry:
             mine.append({**head, "rank": entry.rank, "score": entry.score})
         else:

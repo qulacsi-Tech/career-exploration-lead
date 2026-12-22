@@ -6,7 +6,7 @@ import { removePageSeo, savePageSeo } from "@/lib/admin-actions";
 import type { PageSeo } from "@/lib/api";
 
 const INPUT = "mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
-const EMPTY: PageSeo = { title: "", description: "", keywords: "", canonical: "", ogTitle: "", ogDescription: "", ogImage: "", noindex: false, schema: "", code: "" };
+const EMPTY: PageSeo = { title: "", description: "", keywords: "", canonical: "", ogTitle: "", ogDescription: "", ogImage: "", noindex: false, schema: "", code: "", headCode: "" };
 const ALL = "*";
 
 /** The page's address on this site from whatever was pasted: a full URL, or just the path. Null when it is not one. */
@@ -35,6 +35,8 @@ export function SeoManager({ initial }: { initial: Record<string, PageSeo> }) {
   const [version, setVersion] = useState(0);
   const [note, setNote] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  // The page itself is shown on request, so the form has the room by default.
+  const [showPreview, setShowPreview] = useState(false);
 
   const open = (next: string) => {
     setPath(next);
@@ -127,9 +129,17 @@ export function SeoManager({ initial }: { initial: Record<string, PageSeo> }) {
       {note && <p className={`rounded-lg border px-3 py-2 text-sm ${note.error ? "border-red-200 bg-red-50 text-red-700" : "border-line bg-bg-alt text-ink-soft"}`}>{note.text}</p>}
 
       {path && (
-        <div className="grid gap-5 xl:grid-cols-2">
-          <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
-            <p className="text-sm font-semibold text-ink">{path === ALL ? "Every public page" : path}</p>
+        <div className={`grid gap-5 ${showPreview && path !== ALL ? "xl:grid-cols-2" : ""}`}>
+          {/* The form scrolls inside its own box, with a bar that always shows, so it never depends on the page scrolling. */}
+          <div className="admin-scroll space-y-4 rounded-xl border border-line bg-surface p-4 xl:max-h-[calc(100vh-10rem)] xl:overflow-y-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-ink">{path === ALL ? "Every public page" : path}</p>
+              {path !== ALL && (
+                <button type="button" onClick={() => setShowPreview((v) => !v)} aria-pressed={showPreview} className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink-soft hover:border-brand hover:text-brand">
+                  {showPreview ? "Hide page preview" : "Show page preview"}
+                </button>
+              )}
+            </div>
             {path !== ALL && (
               <>
                 <p className="text-xs text-ink-faint">Anything left empty stays as the page writes it itself (shown in grey).</p>
@@ -152,6 +162,11 @@ export function SeoManager({ initial }: { initial: Record<string, PageSeo> }) {
               </>
             )}
             <div>
+              <label htmlFor="seo-head-code" className="block text-xs font-semibold text-ink">Header code (in the page&rsquo;s &lt;head&gt;)</label>
+              <textarea id="seo-head-code" rows={6} value={value.headCode ?? ""} onChange={(e) => set({ headCode: e.target.value })} spellCheck={false} placeholder={'<meta name="google-site-verification" content="…" />\n<link rel="preconnect" href="https://fonts.gstatic.com" />'} className={`${INPUT} font-mono text-xs`} />
+              <p className="mt-1 text-xs text-ink-faint">For tags that belong in the head, such as site verification. It is added for every visitor, without waiting for them to accept analytics, so keep tracking in the box below. Only paste code you trust.</p>
+            </div>
+            <div>
               <label htmlFor="seo-code" className="block text-xs font-semibold text-ink">Analytics / tracking code</label>
               <textarea id="seo-code" rows={8} value={value.code} onChange={(e) => set({ code: e.target.value })} spellCheck={false} placeholder={'<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>\n<script>…</script>'} className={`${INPUT} font-mono text-xs`} />
               <p className="mt-1 text-xs text-ink-faint">Paste it as the provider gives it. It runs for visitors who accept analytics. Only paste code from a provider you trust: it can do anything on the page.</p>
@@ -161,7 +176,7 @@ export function SeoManager({ initial }: { initial: Record<string, PageSeo> }) {
             </button>
           </div>
 
-          {path !== ALL && (
+          {path !== ALL && showPreview && (
             <div className="space-y-2 xl:sticky xl:top-4 xl:self-start">
               <div className="flex items-center justify-between text-xs text-ink-faint">
                 <span>Preview</span>

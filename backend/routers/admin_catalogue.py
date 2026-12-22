@@ -85,6 +85,7 @@ class CourseUpdateBody(_FormatChecks):
     examsAccepted: Optional[list[str]] = Field(default=None, max_length=30)
     collegeCount: Optional[int] = Field(default=None, ge=0, le=1_000_000)
     about: Optional[str] = Field(default=None, max_length=4000)
+    similarCourses: Optional[list[str]] = Field(default=None, max_length=30)
     model_config = ConfigDict(extra="forbid")
 
 
@@ -140,6 +141,7 @@ def _course_out(c: CourseCatalogue, counts: CollegeCounts) -> dict:
         # What the site shows: the typed figure if there is one, else the live count.
         "shownCount": counts.course(c.name, c.college_count),
         "about": c.about,
+        "similarCourses": list(c.similar_slugs or []),
         "image": c.image or "",
         "priority": c.priority,
         "isPublished": c.is_published,
@@ -257,10 +259,35 @@ async def admin_delete_courses(_admin: AdminPayload, db: DbSession, body: dict):
     live = next((c for c in courses if c.is_published), None)
     if live is not None:
         raise ValidationError(f"Archive “{live.name}” first. Only an archived course can be deleted.")
+    gone = {c.slug for c in courses}
     for course in courses:
         await db.delete(course)
+    # A deleted course is no longer "similar" to anything.
+    if gone:
+        for other in (await db.execute(select(CourseCatalogue).where(CourseCatalogue.slug.notin_(gone)))).scalars().all():
+            if gone & set(other.similar_slugs or []):
+                other.similar_slugs = [s for s in other.similar_slugs if s not in gone]
     await db.commit()
     return SuccessResponse[dict](data={"message": f"{len(courses)} course(s) deleted.", "deleted": len(courses)})
+
+
+async def _set_similar(db, course: CourseCatalogue, wanted: list[str]) -> None:
+    """Sets the courses this one is similar to, and mirrors it on theirs, so the link always works both ways."""
+    slugs = [s for s in dict.fromkeys(w.strip() for w in wanted) if s and s != course.slug]
+    found = (await db.execute(select(CourseCatalogue).where(CourseCatalogue.slug.in_(slugs)))).scalars().all() if slugs else []
+    missing = set(slugs) - {c.slug for c in found}
+    if missing:
+        raise ValidationError(f"similarCourses: unknown course '{sorted(missing)[0]}'. Reload the page and try again.")
+    before = set(course.similar_slugs or [])
+    course.similar_slugs = [s for s in slugs]
+    # Courses added gain this one; courses dropped lose it.
+    touched = (await db.execute(select(CourseCatalogue).where(CourseCatalogue.slug.in_(before | set(slugs))))).scalars().all()
+    for other in touched:
+        has = list(other.similar_slugs or [])
+        if other.slug in slugs and course.slug not in has:
+            other.similar_slugs = [*has, course.slug]
+        elif other.slug not in slugs and course.slug in has:
+            other.similar_slugs = [s for s in has if s != course.slug]
 
 
 @router.patch("/courses/{slug}", response_model=SuccessResponse[dict])
@@ -276,6 +303,9 @@ async def admin_update_course(slug: str, _admin: AdminPayload, db: DbSession, bo
             raise ValidationError("streams: choose a category.")
         changes["streams"], changes["stream"] = streams, streams[0]
 
+    similar = changes.pop("similarCourses", None)
+    similar_given = similar is not None
+
     mapping = {
         "name": "name", "streams": "streams", "stream": "stream", "delivery": "delivery", "fullName": "full_name", "level": "level",
         "duration": "duration", "modes": "modes", "eligibility": "eligibility",
@@ -283,10 +313,12 @@ async def admin_update_course(slug: str, _admin: AdminPayload, db: DbSession, bo
         "about": "about",
     }
     values = {mapping[k]: v for k, v in changes.items()}
-    if not values:
+    if not values and not similar_given:
         return SuccessResponse[dict](data={"message": "Nothing to update."})
     if "name" in values or "level" in values:
         await _reject_duplicate(db, values.get("name", course.name), values.get("level", course.level), course.id)
+    if similar_given:
+        await _set_similar(db, course, similar)
 
     for column, value in values.items():
         setattr(course, column, value)

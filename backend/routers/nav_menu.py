@@ -16,7 +16,7 @@ import re
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy import select
@@ -243,6 +243,24 @@ async def set_item_priority(db, menu: str, priority: dict[str, int]) -> None:
         row.data = value
 
 
+# Popular Courses and Popular Specialisations are shown in the Courses menu, so they are edited there while their
+# settings stay with the colleges menu (its links carry institutes, priorities and SEO).
+POPULAR_GROUPS = ("course", "specialisation")
+
+
+async def _merge_part(db, key: str, value: dict, part: str) -> dict:
+    """Saves one side of the colleges menu's config, "popular" (the two course groups) or "rest" (everything else),
+    and keeps the other side as it is stored, so the two screens never overwrite each other."""
+    current = await _current(db, key)
+    mine = (lambda gid: gid in POPULAR_GROUPS) if part == "popular" else (lambda gid: gid not in POPULAR_GROUPS)
+    groups = {gid: g for gid, g in current["groups"].items() if not mine(gid)}
+    groups.update({gid: g for gid, g in value["groups"].items() if mine(gid)})
+    order = [gid for gid in value["order"] if mine(gid)] + [gid for gid in current["order"] if not mine(gid)]
+    # The categories the admin added belong to the "rest" side.
+    custom = value["custom"] if part == "rest" else current["custom"]
+    return {"order": order, "groups": groups, "custom": custom}
+
+
 def _register(name: str, key: str) -> None:
     """The three routes of one menu: the public read, and the admin's read and write."""
 
@@ -255,7 +273,7 @@ def _register(name: str, key: str) -> None:
         return SuccessResponse[dict](data=await _current(db, key))
 
     @router.put(f"/{name}-menu", response_model=SuccessResponse[dict], name=f"admin_put_{name}_menu_config")
-    async def admin_put_config(_admin: AdminPayload, db: DbSession, body: dict):
+    async def admin_put_config(_admin: AdminPayload, db: DbSession, body: dict, part: Optional[str] = Query(None, pattern="^(popular|rest)$")):
         try:
             value = NavBody.model_validate(body).model_dump()
         except PydanticValidationError as exc:
@@ -269,6 +287,9 @@ def _register(name: str, key: str) -> None:
         names = [c["label"].lower() for c in value["custom"]]
         if len(set(names)) != len(names):
             raise ValidationError("custom: two added categories have the same name.")
+
+        if part and name == "colleges":
+            value = await _merge_part(db, key, value, part)
 
         row = (await db.execute(select(SiteContent).where(SiteContent.key == key))).scalar_one_or_none()
         if row is None:

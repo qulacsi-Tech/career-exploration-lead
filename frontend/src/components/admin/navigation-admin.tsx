@@ -50,7 +50,7 @@ export function NavigationAdmin({ colleges, courses, courseInfo, chrome }: { col
           {t.id === "chrome" ? (
             <ChromeAdmin initial={chrome.initial} source={chrome.source} />
           ) : (
-            <NavMenuAdmin menu={t.id} {...props[t.id]} actions={t.id === "courses" ? <CourseInfoButton courses={courseInfo.courses} exams={courseInfo.exams} /> : undefined} />
+            <NavMenuAdmin menu={t.id} part={t.id === "colleges" ? "rest" : undefined} {...props[t.id]} actions={t.id === "courses" ? <CourseInfoButton courses={courseInfo.courses} exams={courseInfo.exams} /> : undefined} />
           )}
         </div>
       ))}

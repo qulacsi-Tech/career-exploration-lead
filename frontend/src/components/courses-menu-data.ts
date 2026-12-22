@@ -1,5 +1,5 @@
 import { getCourses, getNavMenuConfig, type CourseCatalogue, type NavMenuConfig } from "@/lib/api";
-import { applyMenuConfig, EMPTY_NAV, getPopularCourseGroups, withCollections, type SourceGroup } from "@/components/colleges-menu-data";
+import { applyMenuConfig, COURSE_MENU_GROUPS, EMPTY_NAV, getPopularCourseSource, withCollections, type SourceGroup } from "@/components/colleges-menu-data";
 import type { MenuGroup } from "@/components/colleges-menu";
 
 /**
@@ -62,14 +62,30 @@ export async function getCoursesMenuData() {
 }
 
 /**
- * The courses menu the header shows: Popular Courses and Popular Specialisations first (each link opens the colleges
- * list for that course, "Top B.Tech colleges"), then the catalogue's categories with the admin's choices on top.
+ * Everything the Courses menu is made of: Popular Courses and Popular Specialisations (each link opens the colleges
+ * list for that course, "Top B.Tech colleges"), then the catalogue's categories and the ones the admin added. The
+ * courses menu's saved order covers all of them; Popular Courses and Specialisations keep their other settings with
+ * the colleges menu's record, so the two records are read as one config.
  */
-export async function getCoursesMenu(maxItems = 24): Promise<MenuGroup[]> {
+export async function getCoursesMenuSource() {
   const [{ directory, options }, config, popular] = await Promise.all([
     getCoursesMenuData(),
     getNavMenuConfig("courses").catch((): NavMenuConfig => EMPTY_NAV),
-    getPopularCourseGroups(maxItems),
+    getPopularCourseSource(),
   ]);
-  return [...popular, ...applyMenuConfig(withCollections(directory, config, options), config, maxItems)];
+  const popularGroups = Object.fromEntries(Object.entries(popular.config.groups).filter(([id]) => COURSE_MENU_GROUPS.has(id)));
+  const merged: NavMenuConfig = {
+    // Popular first unless the admin has put the groups in another order.
+    order: config.order.some((id) => COURSE_MENU_GROUPS.has(id)) ? config.order : [...popular.source.map((g) => g.id), ...config.order],
+    groups: { ...config.groups, ...popularGroups },
+    custom: config.custom,
+  };
+  const source = [...popular.source, ...withCollections(directory, config, options)];
+  return { source, config: merged, options, popularConfig: popular.config };
+}
+
+/** The courses menu the header shows. */
+export async function getCoursesMenu(maxItems = 24): Promise<MenuGroup[]> {
+  const { source, config } = await getCoursesMenuSource();
+  return applyMenuConfig(source, config, maxItems);
 }

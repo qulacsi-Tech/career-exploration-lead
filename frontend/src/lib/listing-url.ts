@@ -46,7 +46,7 @@ const KEY_OF_CODE: Record<string, FilterKey> = Object.fromEntries(FILTER_KEYS.ma
 const isFilterKey = (key: string): key is FilterKey => key in CODE_OF_KEY;
 
 /** One option of a filter, as the API numbers it (GET /colleges/filter-entities). */
-export type Entity = { id: number; code: string; key: FilterKey; value: string; label: string };
+export type Entity = { id: number; code: string; key: FilterKey; value: string; label: string; /** Courses marked similar to this course: their names join its address words. */ similar?: string[] };
 
 /** The options looked up both ways. Built once from the plain list, which is what crosses to a client component. */
 export type Entities = { byValue: Map<string, Entity>; byCode: Map<string, Entity> };
@@ -65,12 +65,14 @@ export function makeEntities(list: Entity[]): Entities {
 export type ListingSlugs = Record<string, string>;
 
 /** The words in front of an option's code: the admin's own, else made from its name. */
-export function segmentWords(key: FilterKey, label: string, custom?: string): string {
+export function segmentWords(key: FilterKey, label: string, custom?: string, similar: string[] = []): string {
   if (custom) return custom;
-  return slugify(label) || "all";
+  // A course with similar courses names them all: "mba-pgdm-bba".
+  const names = key === "course" ? [label, ...similar] : [label];
+  return slugify(names.join(" ")) || "all";
 }
 
-const wordsOf = (e: Entity, slugs?: ListingSlugs) => segmentWords(e.key, e.label, slugs?.[`${e.key}=${e.value}`]);
+const wordsOf = (e: Entity, slugs?: ListingSlugs) => segmentWords(e.key, e.label, slugs?.[`${e.key}=${e.value}`], e.similar);
 const segmentOf = (e: Entity, slugs?: ListingSlugs) => `${wordsOf(e, slugs)}-${e.code}${e.id}`;
 
 /**

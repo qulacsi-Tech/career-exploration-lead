@@ -30,7 +30,7 @@ class RankingService:
                 year=rl.year,
                 stream=rl.stream,
                 entries=[
-                    RankingEntrySchema(collegeSlug=e.college_slug, rank=e.rank, score=e.score)
+                    RankingEntrySchema(collegeSlug=e.college_slug, rank=e.rank, priority=e.priority, score=e.score)
                     for e in (rl.entries or [])
                     if e.college_slug in public
                 ],
@@ -51,7 +51,7 @@ class RankingService:
             year=rl.year,
             stream=rl.stream,
             entries=[
-                RankingEntrySchema(collegeSlug=e.college_slug, rank=e.rank, score=e.score)
+                RankingEntrySchema(collegeSlug=e.college_slug, rank=e.rank, priority=e.priority, score=e.score)
                 for e in (rl.entries or [])
                 if e.college_slug in public
             ],

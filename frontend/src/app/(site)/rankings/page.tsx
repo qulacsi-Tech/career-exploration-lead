@@ -82,7 +82,7 @@ export default async function RankingsPage() {
 
                         return (
                           <tr key={entry.collegeSlug} className="hover:bg-bg-alt/50 transition-colors">
-                            <td className="py-3 pr-4 font-bold text-brand tabular-nums">#{entry.rank}</td>
+                            <td className="py-3 pr-4 font-bold text-brand tabular-nums">{entry.rank === null ? "—" : `#${entry.rank}`}</td>
                             <td className="py-3 pr-4 font-medium text-ink">
                               <Link href={`/college/${entry.collegeSlug}`} className="hover:text-brand transition-colors">
                                 {collegeName}

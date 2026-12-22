@@ -68,8 +68,10 @@ def _name_like(patterns):
     return or_(*[Course.name.ilike(p) for p in patterns])
 
 
-def _apply_filters(stmt, params: CollegeFilterParams):
-    """Apply all optional filter/sort criteria to an existing SELECT statement."""
+def _apply_filters(stmt, params: CollegeFilterParams, course_names: Optional[List[str]] = None):
+    """Apply all optional filter/sort criteria to an existing SELECT statement.
+
+    `course_names` is the course asked for plus the courses the admin marked similar to it (MBA, PGDM, BBA)."""
     # The public site shows published colleges; the admin list asks for "all" or one status.
     if params.status != "all":
         stmt = stmt.where(College.status == (params.status or "published"))
@@ -92,12 +94,11 @@ def _apply_filters(stmt, params: CollegeFilterParams):
     if params.course:
         # Matches the course name itself or a variant ("MBA" vs "MBA (Online)").
         # EXISTS keeps one row per college, unlike a join.
+        # A college with any one of the similar courses is listed, once.
+        asked = course_names or [params.course]
         stmt = stmt.where(
             College.courses.any(
-                or_(
-                    Course.name.ilike(params.course),
-                    Course.name.ilike(f"{params.course} %"),
-                )
+                or_(*[c for name in asked for c in (Course.name.ilike(name), Course.name.ilike(f"{name} %"))])
             )
         )
     if params.mode:
@@ -128,13 +129,17 @@ def _apply_filters(stmt, params: CollegeFilterParams):
     list_rank = None
     if params.ranking_list:
         # The college's rank in that list; a college not in it is left out.
-        list_rank = (
-            select(RankingEntry.rank)
-            .join(RankingList, RankingEntry.ranking_list_id == RankingList.id)
-            .where(RankingList.slug == params.ranking_list, RankingList.archived.is_(False), RankingEntry.college_slug == College.slug)
-            .scalar_subquery()
-        )
-        stmt = stmt.where(list_rank.is_not(None))
+        def _entry(column):
+            return (
+                select(column)
+                .join(RankingList, RankingEntry.ranking_list_id == RankingList.id)
+                .where(RankingList.slug == params.ranking_list, RankingList.archived.is_(False), RankingEntry.college_slug == College.slug)
+            )
+
+        list_rank = _entry(RankingEntry.rank).scalar_subquery()
+        # A sponsored college is in the list without a rank: it comes first, by its priority.
+        list_priority = _entry(RankingEntry.priority).scalar_subquery()
+        stmt = stmt.where(_entry(RankingEntry.id).exists())
     if params.q:
         term = f"%{params.q}%"
         stmt = stmt.where(
@@ -152,7 +157,8 @@ def _apply_filters(stmt, params: CollegeFilterParams):
 
     # The college's own priority (set in the admin; 1 first, none last). On every list page it comes straight
     # after the link's own priorities, so a college with priority 1 leads a NIRF list even if its NIRF rank is 3.
-    general_priority = func.coalesce(College.priority, 1000000) if in_sql else literal(1000000)
+    # On a ranking list's page the list's own order leads instead (sponsored by priority, then rank).
+    general_priority = func.coalesce(College.priority, 1000000) if (in_sql and not params.ranking_list) else literal(1000000)
 
     # Sort
     # Every order ends on the name and id, so ties (most colleges have no reviews yet) fall the same way
@@ -190,7 +196,9 @@ def _apply_filters(stmt, params: CollegeFilterParams):
         else:
             stmt = stmt.order_by(*menu_first, general_priority, position, College.id)
     elif list_rank is not None:  # popularity inside a ranking list: the college's own priority first, then its rank in the list
-        stmt = stmt.order_by(*menu_first, general_priority, list_rank, College.id)
+        stmt = stmt.order_by(
+            *menu_first, general_priority, case((list_rank.is_(None), 0), else_=1), func.coalesce(list_priority, 1000000), list_rank, College.id
+        )
     else:
         # Popularity (default): the priority set for the link, then the college's default priority, then its
         # NIRF rank (a college with none after those that have one), then how much it is reviewed.
@@ -211,14 +219,30 @@ class CollegeRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
+    async def _course_names(self, course: Optional[str]) -> Optional[List[str]]:
+        """The course asked for and the published courses marked similar to it, or None when no course was asked for."""
+        if not course:
+            return None
+        row = (await self.db.execute(select(CourseCatalogue).where(CourseCatalogue.name.ilike(course)))).scalars().first()
+        names = [course]
+        if row is not None and row.similar_slugs:
+            similar = (
+                await self.db.execute(
+                    select(CourseCatalogue.name).where(CourseCatalogue.slug.in_(row.similar_slugs), CourseCatalogue.is_published.is_(True))
+                )
+            ).scalars().all()
+            names += [n for n in similar if n.lower() != course.lower()]
+        return names
+
     async def list(self, params: CollegeFilterParams) -> Tuple[List[College], int]:
         """Return (colleges_page, total_count)."""
+        course_names = await self._course_names(params.course)
         # Placements ride along so the listing card can show the newest year's average and highest package.
         base = select(College).options(selectinload(College.courses), selectinload(College.placements))
 
         if params.slot_priority and params.sort == "popularity":
             # Priority is a place in the list, so the whole list is put in order first and then cut into pages.
-            ordered = (await self.db.execute(_apply_filters(select(College.slug), params))).scalars().all()
+            ordered = (await self.db.execute(_apply_filters(select(College.slug), params, course_names))).scalars().all()
             arranged = arrange_layers(list(ordered), params.slot_priority, params.seed)
             offset = (params.page - 1) * params.limit
             wanted = arranged[offset : offset + params.limit]
@@ -228,7 +252,7 @@ class CollegeRepository:
             by_slug = {c.slug: c for c in rows}
             return [by_slug[s] for s in wanted if s in by_slug], len(arranged)
 
-        base = _apply_filters(base, params)
+        base = _apply_filters(base, params, course_names)
 
         # Count
         count_stmt = select(func.count()).select_from(base.subquery())
