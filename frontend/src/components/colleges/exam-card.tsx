@@ -66,15 +66,17 @@ export function ExamCard({
     <article className="@container group relative overflow-hidden rounded-2xl border border-line bg-surface transition duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_14px_32px_-14px_rgba(177,36,62,0.4)]">
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 origin-top scale-y-[0.35] bg-brand transition duration-300 group-hover:scale-y-100" />
       {status ? (
-        <span className={`absolute right-0 top-0 inline-flex items-center gap-1 rounded-bl-xl px-3 py-1 text-[11px] font-bold tracking-wide text-white ${status.tone}`}>
+        <span className={`absolute right-0 top-0 inline-flex items-center gap-1 rounded-bl-xl px-3 py-1 text-xs font-bold tracking-wide text-white ${status.tone}`}>
           <status.icon className="h-3.5 w-3.5" aria-hidden="true" />
           {status.label}
         </span>
       ) : (
-        <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-[11px] font-bold tracking-wide text-white">{exam.level}</span>
+        <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-xs font-bold tracking-wide text-white">{exam.level}</span>
       )}
 
-      <div className="flex gap-4 p-5 pl-6 @2xl:gap-5">
+      {/* The corner ribbon is 24px tall. The content starts below it rather than reserving room to its right: a
+          ranking or status name is often wider than any fixed reservation, and on a phone it ran over the title. */}
+      <div className="flex gap-4 p-5 pl-6 pt-9 @2xl:gap-5">
         {/* While registration is open: the countdown to its deadline, the number a student cares about most. */}
         {stage === "open" && (
           <div className="hidden w-[6.5rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-brand-soft to-bg-alt px-2 py-3 @lg:flex">
@@ -100,14 +102,14 @@ export function ExamCard({
             ) : (
               <span className="font-display text-sm font-extrabold leading-tight text-brand-ink">{exam.examDate || "Date soon"}</span>
             )}
-            <span className="mt-1.5 text-[11px] font-bold text-brand">
+            <span className="mt-1.5 text-xs font-bold text-brand">
               {stage === "over" ? "Exam held" : examDays === 0 ? "Exam today" : examDays !== null ? `Exam in ${examDays} ${examDays === 1 ? "day" : "days"}` : "Exam date"}
             </span>
           </div>
         )}
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-4 pr-16">
+          <div className="flex items-start gap-4">
             {exam.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -126,9 +128,9 @@ export function ExamCard({
                 <Link href={href} className="font-display text-lg font-bold leading-snug text-ink transition hover:text-brand @2xl:text-xl">
                   {exam.name}
                 </Link>
-                {openChip && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-white ${openChip.tone}`}>{openChip.label}</span>}
+                {openChip && <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide text-white ${openChip.tone}`}>{openChip.label}</span>}
                 {adminBadge && <ExamStatusBadge label={exam.statusLabel} />}
-                {status && <span className="rounded-full bg-brand-ink px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-white">{exam.level}</span>}
+                {status && <span className="rounded-full bg-brand-ink px-2.5 py-0.5 text-xs font-bold tracking-wide text-white">{exam.level}</span>}
               </div>
               <p className="mt-0.5 text-sm text-ink-soft">
                 Conducted by <span className="font-semibold text-ink">{exam.conductingBody}</span>
@@ -176,7 +178,7 @@ export function ExamCard({
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-base font-extrabold text-ink">
                   {tests} free {tests === 1 ? "mock test" : "mock tests"}
-                  <span className="ml-2 rounded-full bg-emerald-600 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-white">Practice</span>
+                  <span className="ml-2 rounded-full bg-emerald-600 px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-white">Practice</span>
                 </span>
                 <span className="block text-sm text-ink-soft">
                   Real exam interface, solutions and your rank{students > 0 ? ` · ${compactCount(students)} ${students === 1 ? "student has" : "students have"} practised` : ""}

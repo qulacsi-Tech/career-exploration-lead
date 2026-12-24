@@ -366,7 +366,7 @@ export function EnquiryForm({
         {busy ? "Sending…" : "Request a Callback"}
       </button>
 
-      <p className="mt-3 text-[11px] text-ink-faint">
+      <p className="mt-3 text-xs text-ink-faint">
         We use these details only to arrange counselling. No spam, and you can ask us to delete them
         at any time.
       </p>

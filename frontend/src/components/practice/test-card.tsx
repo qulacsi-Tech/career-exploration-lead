@@ -25,11 +25,11 @@ export function TestCard({ test }: { test: TestSummary }) {
   return (
     <article className="flex h-full flex-col rounded-2xl border border-line bg-surface p-5 transition hover:border-brand/50 hover:shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full border border-line bg-bg-alt px-2.5 py-0.5 text-[11px] font-semibold text-ink-soft">
+        <span className="rounded-full border border-line bg-bg-alt px-2.5 py-0.5 text-xs font-semibold text-ink-soft">
           {KIND_LABELS[test.kind]}
         </span>
         {test.isFree && (
-          <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-[11px] font-semibold text-ink">
+          <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-semibold text-ink">
             Free
           </span>
         )}

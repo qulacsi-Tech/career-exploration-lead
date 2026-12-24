@@ -96,13 +96,13 @@ function StimulusPane({ stimulus }: { stimulus: Stimulus }) {
     <>
       <aside className="flex min-h-0 flex-col rounded-xl border border-line bg-bg-alt">
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-2">
-          <p className="text-[11px] font-semibold text-ink-faint">
+          <p className="text-xs font-semibold text-ink-faint">
             {stimulus.label}
           </p>
           <button
             type="button"
             onClick={() => setEnlarged(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-soft transition hover:border-brand hover:text-brand"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-ink-soft transition hover:border-brand hover:text-brand"
           >
             <Maximize2 className="h-3 w-3" />
             Enlarge

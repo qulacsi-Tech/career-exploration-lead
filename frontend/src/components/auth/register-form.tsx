@@ -222,13 +222,13 @@ export function RegisterForm({ next, copy, prefill, notice }: { next?: string; c
                   />
                 ))}
               </span>
-              <span className={`text-[11px] font-semibold ${meter.tone.split(" ")[1] ?? ""}`}>
+              <span className={`text-xs font-semibold ${meter.tone.split(" ")[1] ?? ""}`}>
                 {meter.label}
               </span>
             </div>
           )}
 
-          <p id="reg-password-hint" className="mt-1.5 text-[11px] text-ink-faint">
+          <p id="reg-password-hint" className="mt-1.5 text-xs text-ink-faint">
             At least 8 characters, including a letter and a number.
           </p>
           {errors.password && (

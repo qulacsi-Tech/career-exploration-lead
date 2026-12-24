@@ -46,7 +46,7 @@ export function SavedColleges({ items }: { items: SavedCollegeItem[] }) {
                   <span className="inline-flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />{c.rating.toFixed(1)}</span>
                 )}
               </div>
-              {c.savedAt && <p className="mt-1 text-[11px] text-ink-faint">Saved {formatFull(c.savedAt)}</p>}
+              {c.savedAt && <p className="mt-1 text-xs text-ink-faint">Saved {formatFull(c.savedAt)}</p>}
             </div>
             <button
               type="button"

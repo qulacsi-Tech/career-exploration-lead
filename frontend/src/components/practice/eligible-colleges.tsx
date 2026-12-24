@@ -49,7 +49,7 @@ function CollegeTile({ m, percentile, eligible }: { m: Match; percentile: number
         </span>
         <span className="shrink-0 text-right">
           <span className={`block font-display text-xl font-extrabold leading-none ${eligible ? "text-emerald-600" : "text-brand"}`}>{Math.round(m.needed)}</span>
-          <span className="block text-[10px] font-bold text-ink-faint">
+          <span className="block text-xs font-bold text-ink-faint">
             {eligible ? "cut-off" : `+${Math.max(1, Math.ceil(m.needed - percentile))} to go`}
           </span>
         </span>

@@ -7,7 +7,7 @@
  */
 
 import { getCollegeOrNull, getSimilarColleges, type CollegeDetail } from "@/lib/api";
-import { MAX_COMPARE, curatedBySlug, type CuratedComparison } from "@/lib/comparison-data";
+import { MAX_COMPARE, curatedBySlug, curatedComparisons, type CuratedComparison } from "@/lib/comparison-data";
 
 /**
  * Looks up colleges by slug, dropping the ones the API does not know.
@@ -16,6 +16,22 @@ import { MAX_COMPARE, curatedBySlug, type CuratedComparison } from "@/lib/compar
 export async function collegesBySlugs(slugs: string[]): Promise<CollegeDetail[]> {
   const found = await Promise.all(slugs.map((slug) => getCollegeOrNull(slug)));
   return found.filter((college): college is CollegeDetail => college !== null);
+}
+
+/**
+ * The curated comparisons whose colleges are all in the API, with those colleges.
+ *
+ * A curated pair naming a college the database does not hold opens as a 404 (see resolveComparison), so
+ * linking to it from the index, a college page or the sitemap only sends people to a dead page. The
+ * responsive report found three such cards on the live /compare page.
+ */
+export async function publishedComparisons(
+  list: CuratedComparison[] = curatedComparisons,
+): Promise<{ comparison: CuratedComparison; colleges: CollegeDetail[] }[]> {
+  const pairs = await Promise.all(
+    list.map(async (comparison) => ({ comparison, colleges: await collegesBySlugs(comparison.collegeSlugs) })),
+  );
+  return pairs.filter((p) => p.colleges.length === p.comparison.collegeSlugs.length);
 }
 
 /**

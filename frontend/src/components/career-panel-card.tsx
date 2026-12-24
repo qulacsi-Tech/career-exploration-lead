@@ -14,7 +14,7 @@ export function CareerPanelCard({ panels }: { panels: CareerPanel[] }) {
         <section key={panel.title} className={i > 0 ? "mt-8" : undefined}>
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="font-display text-lg font-semibold text-ink">{panel.title}</h3>
-            <Link href={panel.viewAllHref} className="text-xs font-semibold text-brand hover:underline">
+            <Link href={panel.viewAllHref} className="inline-flex min-h-6 items-center text-xs font-semibold text-brand hover:underline">
               View All
             </Link>
           </div>

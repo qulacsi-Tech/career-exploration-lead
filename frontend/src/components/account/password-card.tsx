@@ -46,7 +46,7 @@ export function PasswordCard({ email, hasPassword }: { email: string; hasPasswor
             {hasPassword ? "New password" : "Password"}
           </label>
           <PasswordInput id="pw-next" name="next" required minLength={8} autoComplete="new-password" className={INPUT} />
-          <p className="mt-1 text-[11px] text-ink-faint">At least 8 characters, with a letter and a number.</p>
+          <p className="mt-1 text-xs text-ink-faint">At least 8 characters, with a letter and a number.</p>
         </div>
         <div>
           <label htmlFor="pw-confirm" className="block text-xs font-semibold text-ink">

@@ -81,7 +81,7 @@ export function ExamTabs({
           {tabs.map((tab) => {
             const isActive = tab.id === active;
             const badge = tab.count !== undefined && tab.count > 0 && (
-              <span className={`rounded-full px-1.5 text-[11px] font-bold ${isActive ? "bg-brand text-white" : "bg-bg-alt text-ink-soft"}`}>{tab.count}</span>
+              <span className={`rounded-full px-1.5 text-xs font-bold ${isActive ? "bg-brand text-white" : "bg-bg-alt text-ink-soft"}`}>{tab.count}</span>
             );
             // A tab whose panel lives at its own address: a plain link there.
             if (tab.href && tab.content === undefined) {

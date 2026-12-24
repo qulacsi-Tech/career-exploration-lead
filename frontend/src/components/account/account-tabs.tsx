@@ -94,7 +94,7 @@ export function AccountTabs(counts: AccountCounts) {
                       <Icon className={`h-4 w-4 ${active ? "text-brand" : ""}`} aria-hidden="true" />
                       {tab.label}
                       {n > 0 && (
-                        <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold ${urgent ? "bg-brand text-white" : "bg-bg-alt text-ink-soft"}`}>
+                        <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold ${urgent ? "bg-brand text-white" : "bg-bg-alt text-ink-soft"}`}>
                           {n}
                         </span>
                       )}

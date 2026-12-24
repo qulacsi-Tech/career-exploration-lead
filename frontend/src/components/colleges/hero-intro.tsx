@@ -15,7 +15,7 @@ export function HeroIntro({ paragraphs }: { paragraphs: string[] }) {
         ))}
       </div>
       {long && (
-        <button type="button" onClick={() => setOpen((v) => !v)} className="font-medium text-brand hover:underline">
+        <button type="button" onClick={() => setOpen((v) => !v)} className="inline-flex min-h-6 items-center font-medium text-brand hover:underline">
           {open ? "Show less" : "Read More"}
         </button>
       )}

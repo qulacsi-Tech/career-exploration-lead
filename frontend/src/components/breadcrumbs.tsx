@@ -17,7 +17,7 @@ export function Breadcrumbs({
         {items.map((item, i) => (
           <li key={item.label} className="flex items-center gap-1.5">
             {item.href ? (
-              <Link href={item.href} className={emphasis ? "font-bold text-brand underline-offset-4 hover:text-brand-dark hover:underline" : "hover:text-brand"}>
+              <Link href={item.href} className={emphasis ? "font-bold text-brand underline-offset-4 hover:text-brand-dark hover:underline" : "inline-block py-0.5 hover:text-brand"}>
                 {item.label}
               </Link>
             ) : (

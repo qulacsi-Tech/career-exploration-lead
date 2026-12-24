@@ -182,7 +182,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
                       <h3 className="font-display text-lg font-bold text-ink">{i.university}</h3>
                       <InstitutionFacts i={i} />
                     </div>
-                    {here && <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink">You opened this one</span>}
+                    {here && <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">You opened this one</span>}
                   </div>
                   {modes.length > 0 ? (
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">

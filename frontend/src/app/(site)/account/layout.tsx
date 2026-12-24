@@ -51,8 +51,8 @@ export default async function AccountLayout({ children }: LayoutProps<"/account"
               <h1 className="truncate font-display text-xl font-extrabold text-ink sm:text-2xl" title={user.name}>{user.name}</h1>
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
                 <span className="truncate" title={user.email}>{user.email}</span>
-                {user.authProvider === "google" && <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-ink-soft">Google account</span>}
-                <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-brand-ink" title="Member ID">{memberId}</span>
+                {user.authProvider === "google" && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-ink-soft">Google account</span>}
+                <span className="rounded-full bg-white px-2 py-0.5 font-mono text-xs font-bold text-brand-ink" title="Member ID">{memberId}</span>
               </p>
             </div>
             <dl className="flex divide-x divide-line rounded-2xl bg-white/80 py-1.5 text-center shadow-sm">
@@ -63,7 +63,7 @@ export default async function AccountLayout({ children }: LayoutProps<"/account"
               ].map(([label, n]) => (
                 <div key={label as string} className="px-4">
                   <dd className="font-display text-lg font-extrabold leading-tight text-brand">{n}</dd>
-                  <dt className="text-[11px] font-semibold text-ink-faint">{label}</dt>
+                  <dt className="text-xs font-semibold text-ink-faint">{label}</dt>
                 </div>
               ))}
             </dl>

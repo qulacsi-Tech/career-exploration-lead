@@ -121,7 +121,7 @@ export function PasswordResetFlow({ initialIdentifier = "", onDone, doneLabel = 
       <div>
         <label htmlFor="pr-password" className="block text-xs font-semibold text-ink">New password</label>
         <PasswordInput id="pr-password" value={password} onChange={(e) => { setPassword(e.target.value); setErrors((x) => ({ ...x, password: "" })); }} maxLength={64} autoComplete="new-password" placeholder="At least 8 characters" className={field(errors.password)} />
-        {errors.password ? <p className="mt-1 text-xs text-red-700">{errors.password}</p> : <p className="mt-1 text-[11px] text-ink-faint">At least 8 characters, with a letter and a number.</p>}
+        {errors.password ? <p className="mt-1 text-xs text-red-700">{errors.password}</p> : <p className="mt-1 text-xs text-ink-faint">At least 8 characters, with a letter and a number.</p>}
       </div>
       <div>
         <label htmlFor="pr-confirm" className="block text-xs font-semibold text-ink">Confirm the new password</label>

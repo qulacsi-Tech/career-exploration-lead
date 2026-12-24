@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { GraduationCap, ListChecks, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { CourseCard } from "@/components/colleges/course-card";
+import { FilterPanel } from "@/components/colleges/filter-panel";
 import { ListingFilters } from "@/components/colleges/listing-filters";
 import { Reveal } from "@/components/college/reveal";
 import { appliedFilters, simple, type FilterGroup } from "@/components/colleges/filter-utils";
@@ -191,11 +192,9 @@ export default async function CoursesIndexPage({ searchParams }: { searchParams:
 
       <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="mb-3 rounded-2xl bg-gradient-to-br from-brand-soft to-bg-alt px-4 py-3">
-            <p className="font-display text-lg font-extrabold text-brand-ink">Filters</p>
-            <p className="text-sm text-ink-soft">Narrow it down. We will keep the list tidy.</p>
-          </div>
-          <ListingFilters groups={groups} sorts={SORTS} sort={sort} />
+          <FilterPanel applied={applied.length}>
+            <ListingFilters groups={groups} sorts={SORTS} sort={sort} />
+          </FilterPanel>
         </aside>
 
         <div className="min-w-0 space-y-5">

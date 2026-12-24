@@ -5,6 +5,7 @@ import { Cog, SlidersHorizontal, X } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ShareLinks } from "@/components/colleges/share-links";
 import { NewsCard } from "@/components/colleges/news-card";
+import { FilterPanel } from "@/components/colleges/filter-panel";
 import { ListingFilters } from "@/components/colleges/listing-filters";
 import { appliedFilters, simple, type FilterGroup } from "@/components/colleges/filter-utils";
 import { Fragment } from "react";
@@ -174,7 +175,7 @@ export default async function ArticlesIndexPage({
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)_280px]">
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
           {withSidebarSlots(
-            [<ListingFilters key="filters" groups={groups} sorts={SORTS} sort={sort} />],
+            [<FilterPanel key="filters" applied={applied.length} intro={false}><ListingFilters groups={groups} sorts={SORTS} sort={sort} /></FilterPanel>],
             left,
             (slot) => <ListingSlotView key={slot.id} slot={slot} compact />,
           )}
@@ -240,7 +241,7 @@ export default async function ArticlesIndexPage({
               <ul className="mt-4 space-y-3 text-sm text-brand-ink/80">
                 {latest.map((a) => (
                   <li key={a.slug}>
-                    <Link href={`/articles/${articleKey(a)}`} className="line-clamp-2 font-medium hover:text-brand">
+                    <Link href={`/articles/${articleKey(a)}`} className="line-clamp-2 py-0.5 font-medium hover:text-brand">
                       {a.title}
                     </Link>
                     <span className="text-xs text-brand-ink/60">{a.date}</span>

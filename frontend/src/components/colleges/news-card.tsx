@@ -16,7 +16,7 @@ export function NewsCard({ article, lead = false }: { article: Article; lead?: b
   return (
     <article className="@container relative overflow-hidden rounded-2xl border border-line bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_8px_24px_-12px_rgba(177,36,62,0.35)]">
       {article.category && (
-        <span className="absolute right-0 top-0 z-10 rounded-bl-xl bg-brand-ink px-3 py-1 text-[11px] font-bold tracking-wide text-white">
+        <span className="absolute right-0 top-0 z-10 rounded-bl-xl bg-brand-ink px-3 py-1 text-xs font-bold tracking-wide text-white">
           {article.category}
         </span>
       )}
@@ -62,7 +62,7 @@ export function NewsCard({ article, lead = false }: { article: Article; lead?: b
 
           <Link
             href={href}
-            className={`mt-2 font-display font-semibold leading-snug text-ink hover:text-brand ${
+            className={`mt-2 block py-px font-display font-semibold leading-snug text-ink hover:text-brand ${
               lead ? "text-xl @2xl:text-2xl" : "text-base @2xl:text-lg"
             }`}
           >

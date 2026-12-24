@@ -117,7 +117,7 @@ export function ThemeSwitcher() {
                   >
                     <span className="block h-3 w-6" style={{ background: theme.brand }} />
                   </span>
-                  <span className="min-w-0 text-[11px] font-medium leading-tight text-ink">
+                  <span className="min-w-0 text-xs font-medium leading-tight text-ink">
                     {theme.name}
                   </span>
                 </button>

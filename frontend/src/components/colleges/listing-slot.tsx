@@ -88,7 +88,7 @@ function BannerView({ slot, compact }: { slot: ListingSlot; compact: boolean }) 
         <Icon aria-hidden="true" className={`tcp-float absolute right-8 top-1/2 hidden h-24 w-24 -translate-y-1/2 ${compact ? "" : "sm:block"} ${light ? "text-white/25" : "text-brand/20"}`} />
       )}
       {slot.sponsored && (
-        <span className={`absolute right-3 top-2 text-[10px] font-semibold ${light ? "text-white/70" : "text-ink-faint"}`}>
+        <span className={`absolute right-3 top-2 text-xs font-semibold ${light ? "text-white/70" : "text-ink-faint"}`}>
           Sponsored
         </span>
       )}
@@ -186,7 +186,7 @@ function AdView({ slot, preview }: { slot: ListingSlot; preview: boolean }) {
         picture
       )}
       {slot.sponsored && (
-        <span className="absolute right-2 top-2 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">Sponsored</span>
+        <span className="absolute right-2 top-2 rounded bg-black/55 px-1.5 py-0.5 text-xs font-semibold text-white">Sponsored</span>
       )}
     </aside>
   );

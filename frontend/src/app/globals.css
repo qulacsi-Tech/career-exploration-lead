@@ -303,6 +303,25 @@ body {
   color: var(--color-ink);
 }
 
+/* Backstop against sideways scrolling on phones. The causes the responsive report found (a 439px header,
+   popovers laid out while hidden) are fixed at the source; this only stops a future stray element from
+   making the whole page pan. `clip`, not `hidden`: it creates no scroll container, so the sticky header
+   and sticky filter columns keep working. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* iPhone Safari zooms the page when a field under 16px is focused. Unlayered so it wins over the
+   text-sm/text-xs utilities on the fields; phones and small tablets only, desktop keeps the designed size. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 .balance {
   text-wrap: balance;
 }

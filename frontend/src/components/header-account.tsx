@@ -71,12 +71,15 @@ export function HeaderAccount() {
     return (
       <Link
         href="/login"
-        className="ml-auto flex shrink-0 flex-col items-center rounded-xl bg-brand px-3 py-2 text-center text-white transition hover:bg-brand-dark sm:px-4 lg:ml-0"
+        aria-label="Login or register"
+        className="ml-auto flex min-h-9 shrink-0 flex-col items-center justify-center rounded-xl bg-brand px-3 py-2 text-center text-white transition hover:bg-brand-dark sm:px-4 lg:ml-0"
       >
-        <span className="hidden text-[11px] font-bold leading-tight sm:block">Shaping your future!</span>
-        <span className="flex items-center gap-1.5 text-[11px] font-medium leading-tight text-white/90 sm:mt-0.5">
-          Login / Register
-          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/20">
+        <span className="hidden text-xs font-bold leading-tight sm:block">Shaping your future!</span>
+        {/* Below 440px the full label pushed the menu button off-screen, so it shortens to "Login". */}
+        <span className="flex items-center gap-1.5 text-xs font-medium leading-tight text-white/90 sm:mt-0.5">
+          <span className="min-[440px]:hidden">Login</span>
+          <span className="hidden min-[440px]:inline">Login / Register</span>
+          <span className="hidden h-4 w-4 items-center justify-center rounded-full bg-white/20 min-[440px]:flex">
             <ArrowIcon className="h-2.5 w-2.5" />
           </span>
         </span>
@@ -87,7 +90,7 @@ export function HeaderAccount() {
   const firstName = user.name.trim().split(/\s+/)[0] || "Account";
 
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
+    <div className="ml-auto flex shrink-0 items-center gap-1.5 min-[440px]:gap-2 lg:ml-0">
     <NotificationBell viewAllHref={canUsePanel(user.role) ? "/admin/notifications" : "/account/notifications"} live={canUsePanel(user.role)} />
     <div ref={menuRef} className="relative">
       <button

@@ -99,7 +99,7 @@ export function SectionScoresChart({ result }: { result: AttemptResult }) {
               <text
                 x={width - padding.right + 8}
                 y={barY + 14}
-                className="fill-[var(--color-ink-soft)] text-[11px] tabular-nums"
+                className="fill-[var(--color-ink-soft)] text-xs tabular-nums"
               >
                 {section.score}/{section.maxScore}
               </text>

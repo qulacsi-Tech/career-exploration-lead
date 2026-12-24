@@ -208,7 +208,7 @@ export function HeroSearch({ placeholder, buttonLabel }: { placeholder: string; 
 
             {grouped.map(([kind, rows]) => (
               <div key={kind} className="border-b border-line-soft last:border-b-0">
-                <p className="px-5 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-ink-faint">{kind === "City" ? "Cities" : `${kind}s`}</p>
+                <p className="px-5 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-ink-faint">{kind === "City" ? "Cities" : `${kind}s`}</p>
                 <ul>
                   {rows.map((item) => {
                     const index = items.indexOf(item);

@@ -33,7 +33,7 @@ export function ShareLinks({ title }: { title: string }) {
           target={s.label === "Email" ? undefined : "_blank"}
           rel="noopener noreferrer"
           aria-label={`Share on ${s.label}`}
-          className={`grid h-7 w-7 place-items-center rounded-full text-[11px] font-bold text-white transition hover:opacity-80 ${s.bg}`}
+          className={`grid h-7 w-7 place-items-center rounded-full text-xs font-bold text-white transition hover:opacity-80 ${s.bg}`}
         >
           {s.mark || <Mail className="h-3.5 w-3.5" />}
         </a>

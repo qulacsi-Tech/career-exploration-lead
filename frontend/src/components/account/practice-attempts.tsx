@@ -81,11 +81,11 @@ export function PracticeAttempts({ attempts }: { attempts: MyPracticeAttempt[] }
             </div>
             <dl className="flex gap-6 text-sm">
               <div>
-                <dt className="text-[11px] font-semibold text-ink-faint">Attempts</dt>
+                <dt className="text-xs font-semibold text-ink-faint">Attempts</dt>
                 <dd className="font-display text-lg font-bold text-ink">{g.attempts.length}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold text-ink-faint">Best score</dt>
+                <dt className="text-xs font-semibold text-ink-faint">Best score</dt>
                 <dd className="font-display text-lg font-bold text-ink">
                   {num(g.best.score)}<span className="text-sm font-medium text-ink-faint">/{num(g.best.maxScore)}</span>
                 </dd>

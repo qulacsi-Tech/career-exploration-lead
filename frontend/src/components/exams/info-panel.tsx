@@ -37,7 +37,7 @@ export function ExamInfoPanel({ count, children }: { /** Shown on the button: ho
         <BellRing className={`h-4 w-4 text-brand ${count > 0 ? "origin-top animate-[wiggle_1.2s_ease-in-out_infinite] group-hover:animate-none" : ""}`} aria-hidden="true" />
         Deadlines &amp; alerts
         {count > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-extrabold text-white shadow ring-2 ring-white">
+          <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-xs font-extrabold text-white shadow ring-2 ring-white">
             {count}
           </span>
         )}

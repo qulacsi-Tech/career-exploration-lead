@@ -27,15 +27,18 @@ export async function SiteHeader() {
   const navLinks = visibleHeaderItems(chrome);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-3 min-[440px]:gap-4 min-[440px]:px-4 sm:px-6 lg:gap-6 lg:px-8">
         {/* Inline via SiteLogo rather than an <Image>: the badge reads --logo-*
             custom properties, so it recolours with the palette switcher instead
             of carrying a fixed plate colour. */}
         <Link href="/" className="flex shrink-0 items-center" aria-label="TopCollegePath — home">
           {/* Tagline included, per the client's 5 Sep note. 3.66:1, so height
-              drives width: 56px tall is 205px wide, 64px is 234px, 72px is
-              263px — which the row has room for beside the nav. */}
-          <BrandLogo logo={chrome.headerLogo} className="h-14 w-auto sm:h-16 lg:h-[72px]" />
+              drives width: 40px tall is 146px wide, 56px is 205px, 64px is
+              234px, 72px is 263px. Below 440px the lockup drops to 40px so the
+              bar (logo, Login, menu button) fits a 320px phone without the
+              page scrolling sideways — the responsive report found 56px forced
+              the page out to 439px. */}
+          <BrandLogo logo={chrome.headerLogo} className="h-10 w-auto min-[440px]:h-14 sm:h-16 lg:h-[72px]" />
         </Link>
 
         <nav className="ml-auto hidden items-center gap-6 text-sm font-medium text-ink-soft lg:flex">

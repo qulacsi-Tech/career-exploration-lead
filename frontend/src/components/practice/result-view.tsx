@@ -167,7 +167,7 @@ function Header({ test, result }: { test: MockTest; result: AttemptResult }) {
 
           {/* The score, the star of the page. */}
           <div className="shrink-0 rounded-2xl bg-surface px-6 py-4 text-center shadow-sm ring-1 ring-line">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">Score</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-ink-faint">Score</p>
             <p className="mt-1 flex items-baseline justify-center gap-1">
               <span className="bg-gradient-to-b from-brand to-brand-ink bg-clip-text font-display text-6xl font-extrabold leading-none text-transparent">{result.score}</span>
               <span className="font-display text-2xl font-extrabold text-ink-faint">/{result.maxScore}</span>
@@ -443,7 +443,7 @@ function SolutionCard({ row, number }: { row: QuestionResult; number: number }) 
         <div className="border-t border-line-soft px-4 py-4">
           <QuestionContent doc={question.stem} className="text-sm" />
           <div className="mt-4 rounded-lg bg-bg-alt px-4 py-3">
-            <p className="mb-1.5 text-[11px] font-semibold text-ink-faint">
+            <p className="mb-1.5 text-xs font-semibold text-ink-faint">
               Solution
             </p>
             {question.solution ? (
