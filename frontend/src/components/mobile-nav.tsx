@@ -14,6 +14,10 @@ import { canonicalCollegesHref } from "@/lib/listing-url";
  * The panel is positioned against the <header>, which is `sticky` and therefore
  * already a containing block, so `top-full` drops it directly under the bar
  * without the header needing a `relative` of its own.
+ *
+ * The header is sticky, so scrolling the page never reveals the foot of a long
+ * panel (Courses expanded on a landscape phone runs past the screen). The panel
+ * is capped at the screen height under the bar and scrolls on its own.
  */
 export function MobileNav({
   links,
@@ -61,7 +65,7 @@ export function MobileNav({
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         aria-label={open ? "Close menu" : "Open menu"}
-        className="ml-1 flex shrink-0 items-center justify-center rounded-lg border border-line p-2 text-ink-soft transition hover:border-brand hover:text-brand lg:hidden"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink-soft transition hover:border-brand hover:text-brand lg:hidden"
       >
         {open ? <CloseIcon /> : <MenuIcon />}
       </button>
@@ -70,7 +74,7 @@ export function MobileNav({
         ref={panelRef}
         id="mobile-nav-panel"
         hidden={!open}
-        className="absolute inset-x-0 top-full border-b border-line bg-surface shadow-lg lg:hidden"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-b border-line bg-surface shadow-lg min-[440px]:max-h-[calc(100dvh-5.5rem)] sm:max-h-[calc(100dvh-6rem)] lg:hidden"
       >
         <nav className="mx-auto flex max-w-7xl flex-col px-4 py-2 sm:px-6">
           {links.map((link) => {
@@ -92,7 +96,7 @@ export function MobileNav({
                               <ul className="pb-1 pl-3">
                                 {item.children.map((child) => (
                                   <li key={child.href}>
-                                    <Link href={canonicalCollegesHref(child.href)} onClick={() => setOpen(false)} className="block py-1 text-sm text-ink-soft hover:text-brand">
+                                    <Link href={canonicalCollegesHref(child.href)} onClick={() => setOpen(false)} className="block py-1.5 text-sm text-ink-soft hover:text-brand">
                                       {child.label}
                                     </Link>
                                   </li>

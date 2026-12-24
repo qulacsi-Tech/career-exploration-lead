@@ -298,7 +298,7 @@ export function CollegeMasthead({
                 <>
                   <Link
                     href={hrefOf("placements")}
-                    className="inline-flex items-center gap-1.5 hover:underline"
+                    className="inline-flex min-h-6 items-center gap-1.5 hover:underline"
                   >
                     <TrendingUp className="h-3.5 w-3.5 text-brand" />
                     {averagePackageLabel}
@@ -309,7 +309,7 @@ export function CollegeMasthead({
               )}
               <Link
                 href={hrefOf("qna")}
-                className="inline-flex items-center gap-1.5 text-brand hover:underline"
+                className="inline-flex min-h-6 items-center gap-1.5 text-brand hover:underline"
               >
                 <MessageSquareText className="h-3.5 w-3.5" />
                 {qnaCount} Student Q&amp;A

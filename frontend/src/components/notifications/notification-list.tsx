@@ -96,7 +96,7 @@ export function NotificationList({
                 ) : (
                   body
                 )}
-                <p className="mt-1 text-[11px] text-ink-faint">
+                <p className="mt-1 text-xs text-ink-faint">
                   {formatFull(n.createdAt)}
                   {n.handledBy && ` · Handled by ${n.handledBy}`}
                   {n.acknowledgedAt && ` · Acknowledged ${formatFull(n.acknowledgedAt)}`}

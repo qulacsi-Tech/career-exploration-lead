@@ -60,7 +60,7 @@ import { plural } from "@/lib/college-rules";
 import { mediaUrl } from "@/lib/media";
 import { TAB_SLUG_FOR_SECTION, collegeSections, sectionBySlug, sectionHref } from "@/lib/college-sections";
 import { comparisonsFeaturing, compareUrl } from "@/lib/comparison-data";
-import { collegesBySlugs, similarColleges } from "@/lib/comparison-resolve";
+import { collegesBySlugs, publishedComparisons, similarColleges } from "@/lib/comparison-resolve";
 import {
   getColleges,
   getArticles,
@@ -420,7 +420,7 @@ function AdditionalCharges({ fees }: { fees: College["additionalFees"] }) {
                 </div>
                 <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                   <span>{PERIOD_TEXT[fee.period] ?? fee.period}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${fee.optional ? "bg-surface text-ink-soft ring-1 ring-line" : "bg-brand-ink text-white"}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${fee.optional ? "bg-surface text-ink-soft ring-1 ring-line" : "bg-brand-ink text-white"}`}>
                     {fee.optional ? "Optional" : "Mandatory"}
                   </span>
                 </p>
@@ -534,7 +534,7 @@ function Fees({ college, scholarshipsHref }: { college: College; scholarshipsHre
                   ? [
                       <tr key={`${programmeTitle(course)}-${i}-online`} className="border-b border-line-soft bg-sky-50/50">
                         <th scope="row" className="py-4 pr-4 font-semibold text-ink">
-                          {programmeTitle(course)} <span className="ml-1 rounded-full bg-sky-600 px-2 py-0.5 align-middle text-[10px] font-bold text-white">Online</span>
+                          {programmeTitle(course)} <span className="ml-1 rounded-full bg-sky-600 px-2 py-0.5 align-middle text-xs font-bold text-white">Online</span>
                         </th>
                         <td className="py-4 pr-4 text-ink-soft">{course.onlineDuration || "—"}</td>
                         <td className="py-4 pr-4 text-ink-soft">Online</td>
@@ -937,7 +937,7 @@ async function Compare({ college }: { college: College }) {
   } catch {
     peers = [];
   }
-  const curated = comparisonsFeaturing(college.slug);
+  const curated = (await publishedComparisons(comparisonsFeaturing(college.slug))).map((p) => p.comparison);
   if (peers.length === 0 && curated.length === 0) {
     return (
       <EmptyCard

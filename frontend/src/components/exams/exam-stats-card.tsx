@@ -72,15 +72,15 @@ export function ExamStatsCard({ examSlug, shortName, hasTests }: { examSlug: str
           <p className="mt-3 text-sm italic text-white/90">{standingLine(topShare)}</p>
           <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-white/10 px-2 py-2">
-              <dt className="text-[10px] font-bold uppercase tracking-wide text-white/70">Best</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide text-white/70">Best</dt>
               <dd className="font-display text-xl font-extrabold">{Math.round(you.bestPercent)}%</dd>
             </div>
             <div className="rounded-xl bg-white/10 px-2 py-2">
-              <dt className="text-[10px] font-bold uppercase tracking-wide text-white/70">Latest</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide text-white/70">Latest</dt>
               <dd className="font-display text-xl font-extrabold">{you.latestMax ? Math.round((you.latestScore / you.latestMax) * 100) : 0}%</dd>
             </div>
             <div className="rounded-xl bg-white/10 px-2 py-2">
-              <dt className="text-[10px] font-bold uppercase tracking-wide text-white/70">Attempts</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide text-white/70">Attempts</dt>
               <dd className="font-display text-xl font-extrabold">{you.attempts}</dd>
             </div>
           </dl>
@@ -101,19 +101,19 @@ export function ExamStatsCard({ examSlug, shortName, hasTests }: { examSlug: str
       <div className="p-5">
         <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-bg-alt px-3 py-2.5">
-            <dt className="flex items-center gap-1 text-[11px] font-bold text-ink-faint"><Users className="h-3.5 w-3.5" aria-hidden="true" /> Students</dt>
+            <dt className="flex items-center gap-1 text-xs font-bold text-ink-faint"><Users className="h-3.5 w-3.5" aria-hidden="true" /> Students</dt>
             <dd className="font-display text-2xl font-extrabold text-ink">{stats.students.toLocaleString("en-IN")}</dd>
           </div>
           <div className="rounded-xl bg-bg-alt px-3 py-2.5">
-            <dt className="flex items-center gap-1 text-[11px] font-bold text-ink-faint"><TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Attempts</dt>
+            <dt className="flex items-center gap-1 text-xs font-bold text-ink-faint"><TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Attempts</dt>
             <dd className="font-display text-2xl font-extrabold text-ink">{stats.attempts.toLocaleString("en-IN")}</dd>
           </div>
           <div className="rounded-xl bg-bg-alt px-3 py-2.5">
-            <dt className="text-[11px] font-bold text-ink-faint">Average score</dt>
+            <dt className="text-xs font-bold text-ink-faint">Average score</dt>
             <dd className="font-display text-2xl font-extrabold text-brand">{Math.round(stats.averagePercent)}%</dd>
           </div>
           <div className="rounded-xl bg-bg-alt px-3 py-2.5">
-            <dt className="text-[11px] font-bold text-ink-faint">Top score</dt>
+            <dt className="text-xs font-bold text-ink-faint">Top score</dt>
             <dd className="font-display text-2xl font-extrabold text-brand">{Math.round(stats.topPercent)}%</dd>
           </div>
         </dl>
@@ -124,7 +124,7 @@ export function ExamStatsCard({ examSlug, shortName, hasTests }: { examSlug: str
             const mine = you?.band === i;
             return (
               <div key={i} className="flex h-full flex-1 flex-col items-center justify-end" title={`${i * 10}–${i * 10 + 10}%: ${n} ${n === 1 ? "student" : "students"}`}>
-                {mine && <span className="mb-1 rounded bg-brand-ink px-1 text-[9px] font-bold text-white">You</span>}
+                {mine && <span className="mb-1 rounded bg-brand-ink px-1 text-xs font-bold text-white">You</span>}
                 <div
                   className={`w-full rounded-t-md transition-all ${mine ? "bg-brand" : n > 0 ? "bg-brand/25" : "bg-line"}`}
                   style={{ height: `${Math.max(n > 0 ? 8 : 3, (n / peak) * 100)}%` }}
@@ -133,7 +133,7 @@ export function ExamStatsCard({ examSlug, shortName, hasTests }: { examSlug: str
             );
           })}
         </div>
-        <div className="mt-1 flex justify-between text-[10px] font-semibold text-ink-faint">
+        <div className="mt-1 flex justify-between text-xs font-semibold text-ink-faint">
           <span>0%</span>
           <span>50%</span>
           <span>100%</span>

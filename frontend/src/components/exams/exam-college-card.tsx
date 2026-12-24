@@ -60,7 +60,7 @@ export function ExamCollegeCard({
           ) : (
             <ImagePlaceholder label={`${college.name} logo`} rounded="rounded-xl" className="h-14 w-14" />
           )}
-          <span className="absolute -left-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-brand-ink px-1.5 text-[11px] font-extrabold text-white shadow-sm" aria-label={`Number ${place} in this list`}>
+          <span className="absolute -left-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-brand-ink px-1.5 text-xs font-extrabold text-white shadow-sm" aria-label={`Number ${place} in this list`}>
             {place}
           </span>
         </div>
@@ -78,7 +78,7 @@ export function ExamCollegeCard({
                 <Trophy className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
                 <span className="max-w-[10rem] truncate">{best.shortName || best.name}</span>
                 <span className="font-display text-sm font-extrabold text-brand">#{best.rank}</span>
-                {rankings.length > 1 && <span className="text-[10px] text-ink-soft">+{rankings.length - 1}</span>}
+                {rankings.length > 1 && <span className="text-xs text-ink-soft">+{rankings.length - 1}</span>}
               </span>
             )}
           </div>
@@ -87,7 +87,7 @@ export function ExamCollegeCard({
               <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
               {[college.city, college.state].filter(Boolean).join(", ")}
             </span>
-            <span className="rounded-full border border-line bg-bg-alt px-2 py-px text-[11px] font-semibold">{college.ownership}</span>
+            <span className="rounded-full border border-line bg-bg-alt px-2 py-px text-xs font-semibold">{college.ownership}</span>
             {college.established ? <span className="text-xs">Est. {college.established}</span> : null}
             {college.reviewCount > 0 && (
               <span className="inline-flex items-center gap-1" aria-label={`Rated ${college.rating.toFixed(1)} out of 5 from ${college.reviewCount} reviews`}>
@@ -104,7 +104,7 @@ export function ExamCollegeCard({
         <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-2 rounded-xl bg-bg-alt/70 px-3 py-2.5 @md:grid-cols-3 @2xl:grid-cols-5">
           {facts.map((f) => (
             <div key={f.label} className="min-w-0">
-              <dt className="truncate text-[11px] font-semibold text-ink-faint">{f.label}</dt>
+              <dt className="truncate text-xs font-semibold text-ink-faint">{f.label}</dt>
               <dd title={f.title ?? f.value} className={`truncate text-sm font-bold ${f.strong ? "text-brand" : "text-ink"}`}>
                 {f.label === "Exams accepted" && ordered.length > 0
                   ? ordered.map((exam, i) => (

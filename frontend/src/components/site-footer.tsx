@@ -37,7 +37,7 @@ export async function SiteFooter() {
               <ul className="mt-3 space-y-2 text-sm text-white/60">
                 {col.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={canonicalCollegesHref(link.href, links.ents, links.slugs)} className="hover:text-white">
+                    <Link href={canonicalCollegesHref(link.href, links.ents, links.slugs)} className="inline-block py-1 hover:text-white">
                       {link.label}
                     </Link>
                   </li>
@@ -61,7 +61,7 @@ export async function SiteFooter() {
             <BrandLogo logo={chrome.footerLogo} idPrefix="ctlogo-footer" surface="dark" className="h-20 w-auto" />
           </Link>
           <div className="flex flex-col gap-1 sm:items-end">
-            <p>&copy; {new Date().getFullYear()} CollegeTime. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} TopCollegePath. All rights reserved.</p>
             <p>info@collegetime.example &middot; +91 80 4000 0000</p>
           </div>
         </div>

@@ -130,7 +130,7 @@ export function TabGlimpse({ college, sections }: { college: College; sections: 
                 <Icon className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold uppercase tracking-wide text-ink-faint">{section.label}</span>
+                <span className="block text-xs font-bold uppercase tracking-wide text-ink-faint">{section.label}</span>
                 <span className="block truncate font-display text-base font-bold text-ink" title={value}>{value}</span>
                 <span className="block truncate text-xs text-ink-soft" title={note}>{note}</span>
               </span>

@@ -99,7 +99,7 @@ export function LoginForm({ next, copy, signupCopy }: { next?: string; copy: Aut
             <label htmlFor="password" className="block text-xs font-semibold text-ink">
               {copy.passwordLabel}
             </label>
-            <Link href="/forgot-password" className="text-xs font-semibold text-brand hover:underline">
+            <Link href="/forgot-password" className="inline-flex min-h-6 items-center text-xs font-semibold text-brand hover:underline">
               Forgot password?
             </Link>
           </div>

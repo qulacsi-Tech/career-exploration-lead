@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getSitemapSlugs } from "@/lib/api";
-import { curatedComparisons } from "@/lib/comparison-data";
+import { publishedComparisons } from "@/lib/comparison-resolve";
 
 /** Absolute origin for sitemap URLs. Set NEXT_PUBLIC_SITE_URL in each environment. */
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -29,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...exams.map((slug) => `/exams/${slug}`),
     ...articles.map((slug) => `/articles/${slug}`),
     ...courses.map((slug) => `/courses/${slug}`),
-    ...curatedComparisons.map((c) => `/compare/${c.slug}`),
+    ...(await publishedComparisons().catch(() => [])).map(({ comparison }) => `/compare/${comparison.slug}`),
   ];
 
   return paths.map((path) => ({ url: `${SITE_URL}${path}` }));

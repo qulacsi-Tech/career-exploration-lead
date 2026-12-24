@@ -66,24 +66,26 @@ export function CourseCard({ course, activeSpecialisation }: { course: CourseCat
         <span className="absolute right-0 top-0 rounded-bl-xl rounded-tr-2xl bg-brand-ink px-3 py-1 text-xs font-bold tracking-wide text-white">{course.level}</span>
       )}
 
-      <div className="flex gap-4 p-5 pl-6 @2xl:gap-5">
+      {/* The corner ribbon is 24px tall. The content starts below it rather than reserving room to its right: a
+          ranking or status name is often wider than any fixed reservation, and on a phone it ran over the title. */}
+      <div className={`flex gap-4 p-5 pl-6 @2xl:gap-5 ${course.level ? "pt-9" : ""}`}>
         <div className="hidden w-[6.25rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-brand-soft to-bg-alt px-2 py-3 text-center @lg:flex" aria-label={`Offered by ${course.collegeCount} colleges`}>
           <Building2 className="h-5 w-5 text-gold transition group-hover:-rotate-12" aria-hidden="true" />
           <span className="mt-0.5 bg-gradient-to-b from-brand to-brand-ink bg-clip-text font-display text-4xl font-extrabold leading-none tracking-tight text-transparent transition duration-300 group-hover:scale-110">
             {course.collegeCount.toLocaleString("en-IN")}
           </span>
-          <span className="mt-1.5 text-[11px] font-bold text-brand">{course.collegeCount === 1 ? "College" : "Colleges"}</span>
+          <span className="mt-1.5 text-xs font-bold text-brand">{course.collegeCount === 1 ? "College" : "Colleges"}</span>
         </div>
 
         <div className="min-w-0 flex-1 space-y-4">
           {/* Row 1: who the course is, and its key facts beside it (they used to sit under everything else). */}
-          <div className="flex flex-col gap-4 pr-10 @4xl:flex-row @4xl:items-center">
+          <div className="flex flex-col gap-4 @4xl:flex-row @4xl:items-center">
             <div className="flex min-w-0 flex-1 items-start gap-4">
               <span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-line bg-brand-soft text-brand transition duration-300 group-hover:rotate-[-3deg] group-hover:scale-105">
                 <GraduationCap className="h-8 w-8" />
               </span>
               <div className="min-w-0">
-                <Link href={href} className="font-display text-lg font-bold leading-snug text-ink transition hover:text-brand @2xl:text-xl">
+                <Link href={href} className="inline-block py-px font-display text-lg font-bold leading-snug text-ink transition hover:text-brand @2xl:text-xl">
                   {course.name}
                 </Link>
                 {course.fullName && course.fullName !== course.name && (
@@ -137,10 +139,10 @@ export function CourseCard({ course, activeSpecialisation }: { course: CourseCat
           <div className={`grid gap-3 ${eligibility.length > 0 ? "@3xl:grid-cols-2 @5xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_auto]" : "@3xl:grid-cols-[minmax(0,1fr)_auto]"}`}>
             {/* The end of the path: the specialisations, each opening the colleges that teach exactly that. */}
             <div className="min-w-0 rounded-xl border border-brand/20 bg-gradient-to-r from-brand-soft/70 to-bg-alt/40 px-4 py-3">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-brand">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold text-brand">
                 <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
                 Specialisations
-                {specs.length > 0 && <span className="rounded-full bg-brand px-1.5 py-px text-[10px] text-white">{specs.length}</span>}
+                {specs.length > 0 && <span className="rounded-full bg-brand px-1.5 py-px text-xs text-white">{specs.length}</span>}
               </p>
               {specs.length > 0 ? (
                 <ul className="mt-2 flex flex-wrap items-center gap-2">
@@ -170,7 +172,7 @@ export function CourseCard({ course, activeSpecialisation }: { course: CourseCat
 
             {eligibility.length > 0 ? (
               <div className="min-w-0 rounded-xl border border-emerald-200/70 bg-emerald-50/40 px-4 py-3">
-                <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800">
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Eligibility
                 </p>
@@ -244,13 +246,15 @@ function More({ children, full, long = false, title, block = false }: { children
   return (
     <span tabIndex={0} className={`group/more relative min-w-0 cursor-help outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-brand/40 ${block ? "block" : "inline-block max-w-full align-bottom"}`}>
       {shown}
-      {/* The padding bridges the gap, so the pointer can move into the popover (its links stay clickable). */}
+      {/* The padding bridges the gap, so the pointer can move into the popover (its links stay clickable).
+          display:none while closed, not visibility/opacity: a hidden-but-laid-out popover still widened the page
+          (the courses listing scrolled sideways from 320px to 1024px). Capped to the screen on phones. */}
       <span
         role="tooltip"
-        className="invisible absolute left-0 top-full z-30 pt-1.5 opacity-0 transition duration-150 group-focus-within/more:visible group-focus-within/more:opacity-100 group-hover/more:visible group-hover/more:opacity-100"
+        className="absolute left-0 top-full z-30 hidden pt-1.5 group-focus-within/more:block group-hover/more:block"
       >
-        <span className="block w-max min-w-[12rem] max-w-[22rem] whitespace-normal rounded-xl border border-line bg-surface p-3 text-left text-sm font-medium not-italic text-ink shadow-[0_14px_32px_-12px_rgba(28,33,40,0.35)]">
-          {title && <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-ink-faint">{title}</span>}
+        <span className="block w-max min-w-[12rem] max-w-[min(22rem,calc(100vw-3rem))] whitespace-normal rounded-xl border border-line bg-surface p-3 text-left text-sm font-medium not-italic text-ink shadow-[0_14px_32px_-12px_rgba(28,33,40,0.35)]">
+          {title && <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ink-faint">{title}</span>}
           {full}
         </span>
       </span>

@@ -2,8 +2,7 @@ import { withSeo } from "@/lib/page-seo";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { curatedComparisons } from "@/lib/comparison-data";
-import { collegesBySlugs } from "@/lib/comparison-resolve";
+import { publishedComparisons } from "@/lib/comparison-resolve";
 
 const pageMetadata: Metadata = {
   title: "Compare Colleges Side by Side",
@@ -18,13 +17,9 @@ const pageMetadata: Metadata = {
  * page nothing links to is a page that takes far longer to be found.
  */
 export default async function CompareIndexPage() {
-  // Every curated pair is resolved up front, so the cards can name their colleges.
-  const pairs = await Promise.all(
-    curatedComparisons.map(async (comparison) => ({
-      comparison,
-      colleges: await collegesBySlugs(comparison.collegeSlugs),
-    })),
-  );
+  // Every curated pair is resolved up front, so the cards can name their colleges. A pair whose
+  // colleges are not all in the database would open as a 404, so it gets no card.
+  const pairs = await publishedComparisons();
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

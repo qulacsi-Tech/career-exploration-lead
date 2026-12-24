@@ -136,7 +136,7 @@ export function HeroCarousel({ items, children }: { items: HeroItem[]; children:
                   onClick={() => setActive(i)}
                   aria-label={`Go to slide ${i + 1} of ${count}`}
                   aria-current={i === current}
-                  className={`h-1.5 rounded-full transition-all duration-500 ${i === current ? "w-8 bg-white" : "w-4 bg-white/40 hover:bg-white/70"}`}
+                  className={`relative h-1.5 rounded-full transition-all duration-500 after:absolute after:-inset-x-1 after:-inset-y-[9px] after:content-[''] ${i === current ? "w-8 bg-white" : "w-4 bg-white/40 hover:bg-white/70"}`}
                 />
               ))}
             </div>

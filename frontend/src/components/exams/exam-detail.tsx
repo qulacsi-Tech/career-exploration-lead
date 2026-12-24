@@ -158,7 +158,7 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
               <h2 className={H2}>{text("warmupHeading")}</h2>
               <Kicker>{text("warmupKicker")}</Kicker>
             </div>
-            <Link href={`${examHref(exam)}/practice`} className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand hover:text-brand-dark">
+            <Link href={`${examHref(exam)}/practice`} className="inline-flex min-h-6 shrink-0 items-center gap-1 text-sm font-bold text-brand hover:text-brand-dark">
               All {practiceTests.length} mock tests <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -273,7 +273,7 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
               <h2 className={H2}>{text("practiceHeading")}</h2>
               <Kicker>{text("practiceKicker")}</Kicker>
             </div>
-            <Link href={`${examHref(exam)}/practice`} className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand hover:text-brand-dark">
+            <Link href={`${examHref(exam)}/practice`} className="inline-flex min-h-6 shrink-0 items-center gap-1 text-sm font-bold text-brand hover:text-brand-dark">
               Open the practice room <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -406,10 +406,10 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
       />
 
       <header className="relative mt-4 overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
-        <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-[11px] font-bold tracking-wide text-white">{exam.level}</span>
-        <div className="bg-gradient-to-br from-brand-soft via-bg-alt to-surface p-5 sm:p-8">
+        <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-xs font-bold tracking-wide text-white">{exam.level}</span>
+        <div className="bg-gradient-to-br from-brand-soft via-bg-alt to-surface p-5 pt-10 sm:p-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-start gap-4 pr-16 sm:gap-5">
+            <div className="flex items-start gap-4 sm:gap-5 sm:pr-16">
               {exam.pageImage || exam.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={mediaUrl(exam.pageImage || exam.image || "")} alt="" className="h-20 w-20 shrink-0 rounded-2xl border border-line bg-white object-cover shadow-sm sm:h-24 sm:w-24" />
@@ -514,7 +514,7 @@ export async function ExamDetail({ exam, community }: { exam: Exam; community?: 
                 href={/^https?:\/\//i.test(exam.officialSite) ? exam.officialSite : `https://${exam.officialSite}`}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                className="mt-4 block truncate text-xs font-semibold text-brand hover:underline"
+                className="mt-4 block truncate py-1 text-xs font-semibold text-brand hover:underline"
               >
                 Official site: {exam.officialSite.replace(/^https?:\/\//i, "")}
               </a>

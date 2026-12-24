@@ -38,7 +38,7 @@ export function DeadlineCountdown({ date, size = "card" }: { date: string | unde
       >
         {reading ? reading.value : "…"}
       </span>
-      <span className={`mt-1.5 text-[11px] font-bold ${reading?.tone === "urgent" ? "text-red-600" : "text-brand"}`}>
+      <span className={`mt-1.5 text-xs font-bold ${reading?.tone === "urgent" ? "text-red-600" : "text-brand"}`}>
         {reading ? reading.unit : "Registration"}
       </span>
     </span>

@@ -1,3 +1,4 @@
+import { PreferredSource } from "@/components/preferred-source";
 import { randomInt } from "node:crypto";
 import { Fragment } from "react";
 import type { Metadata } from "next";
@@ -6,6 +7,7 @@ import Link from "next/link";
 import { Eye, Flame, SearchX, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { ListingHero, introOf } from "@/components/colleges/listing-hero";
 import { ListingCard } from "@/components/colleges/listing-card";
+import { FilterPanel } from "@/components/colleges/filter-panel";
 import { ListingFilters } from "@/components/colleges/listing-filters";
 import { ListingSlotView } from "@/components/colleges/listing-slot";
 import { Reveal } from "@/components/college/reveal";
@@ -133,13 +135,21 @@ export async function listingMetadata(params: ListingParams): Promise<Metadata> 
   // Three filters or more is a page few people look for: kept out of search results, its links still followed.
   const robots = COLLECTION_FILTER_KEYS.filter((k) => one(k)).length >= 3 ? { robots: { index: false, follow: true } } : {};
   const alternates = { ...(canonical ? { alternates: { canonical } } : {}), ...robots };
+  // With no title set in the admin the tab used to fall through to the root layout's, which still read "CollegeTime".
+  // The list's own heading names it instead.
+  const { title: heading } = listingTitle({
+    q: one("q"), stream: one("stream"), city: one("city"), course: one("course"), specialisation: one("specialisation"),
+    level: one("level"), credential: one("credential"), mode: one("mode"), ownership: one("ownership"),
+    exam: one("exam"), approval: one("approval"), ranking_max: num(one("ranking_max")), min_rating: num(one("min_rating")),
+  });
+  const fallback = { ...alternates, title: `${heading}: Fees, Placements, Rankings & Admissions` };
   const scope = scopeFromParams(one);
-  if (!scope) return alternates;
+  if (!scope) return fallback;
   const config = await getNavMenuConfig().catch(() => null);
   const source = await getMenuSource(config ?? undefined);
   const seo = config && menuSeoFor(config, source, `/colleges?${new URLSearchParams([[scope.slice(0, scope.indexOf("=")), scope.slice(scope.indexOf("=") + 1)]])}`);
-  if (!seo) return alternates;
-  return { ...alternates, ...(seo.title && { title: seo.title }), ...(seo.description && { description: seo.description }) };
+  if (!seo) return fallback;
+  return { ...fallback, ...(seo.title && { title: seo.title }), ...(seo.description && { description: seo.description }) };
 }
 
 /** The colleges list for these filters and options. The address (/colleges or /colleges/<words>) has been settled by the page. */
@@ -346,19 +356,20 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
 
       <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="filter-scroll lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-          <div className="mb-3 rounded-2xl bg-gradient-to-br from-brand-soft to-bg-alt px-4 py-3">
-            <p className="font-display text-lg font-extrabold text-brand-ink">Filters</p>
-            <p className="text-sm text-ink-soft">Narrow it down. We will keep the list tidy.</p>
-          </div>
-          <ListingFilters groups={groups} sorts={SORTS} sort={sort} entities={links.list} slugs={links.slugs} pathFilters={pathFilters} />
+          <FilterPanel applied={applied.length}>
+            <ListingFilters groups={groups} sorts={SORTS} sort={sort} entities={links.list} slugs={links.slugs} pathFilters={pathFilters} />
+          </FilterPanel>
         </aside>
 
         <div className="min-w-0">
+          <div className="mb-3 flex justify-end">
+            <PreferredSource />
+          </div>
           <div className="space-y-5">
             {colleges.map((college, i) => (
               <Fragment key={college.slug}>
                 <Reveal amount={0.12}>
-                  <ListingCard college={college} badges={badgeOf(college)} position={(page - 1) * meta.limit + i + 1} selectedRanking={query.ranking_list} />
+                  <ListingCard college={college} badges={badgeOf(college)} selectedRanking={query.ranking_list} />
                 </Reveal>
                 {between.get(i + 1)?.map((slot) => (
                   <Reveal key={slot.id} amount={0.2}>

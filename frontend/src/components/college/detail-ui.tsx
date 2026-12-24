@@ -146,7 +146,7 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="group inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+      className="group inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
     >
       {children}
       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -181,7 +181,7 @@ export function ScoreBadge({
   size?: "sm" | "md" | "lg";
 }) {
   const sizes = {
-    sm: "h-7 w-7 text-[11px]",
+    sm: "h-7 w-7 text-xs",
     md: "h-11 w-11 text-sm",
     lg: "h-16 w-16 text-xl",
   };
@@ -486,7 +486,7 @@ export function PeerGrid({ peers, visible = 4 }: { peers: PeerItem[]; visible?: 
           type="button"
           onClick={() => setExpanded((open) => !open)}
           aria-expanded={expanded}
-          className="mt-6 inline-flex items-center gap-1.5 px-2 text-sm font-semibold text-brand hover:underline"
+          className="mt-6 inline-flex min-h-6 items-center gap-1.5 px-2 text-sm font-semibold text-brand hover:underline"
         >
           {expanded ? "− Less" : "+ More"}
         </button>

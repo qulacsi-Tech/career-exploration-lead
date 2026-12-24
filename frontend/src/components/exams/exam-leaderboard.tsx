@@ -15,7 +15,7 @@ function Row({ entry }: { entry: LeaderboardEntry }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{entry.isYou ? `${entry.name} (you)` : entry.name}</span>
-        <span className={`block text-[11px] ${entry.isYou ? "text-white/80" : "text-ink-faint"}`}>
+        <span className={`block text-xs ${entry.isYou ? "text-white/80" : "text-ink-faint"}`}>
           {entry.attempts} {entry.attempts === 1 ? "attempt" : "attempts"}
         </span>
       </span>

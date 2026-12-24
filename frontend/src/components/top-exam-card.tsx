@@ -72,14 +72,14 @@ export function TopExamCard({ exam, labels }: { exam: Exam; labels: ExamCardCopy
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm">
           <Link
             href={`/exams/${examKey(exam)}/cutoff`}
-            className="flex items-center gap-1.5 font-semibold text-ink transition-colors duration-500 hover:text-brand group-hover:text-white group-hover:hover:text-brand group-focus-within:text-white"
+            className="flex min-h-6 items-center gap-1.5 font-semibold text-ink transition-colors duration-500 hover:text-brand group-hover:text-white group-hover:hover:text-brand group-focus-within:text-white"
           >
             <Target className="h-4 w-4 shrink-0 text-brand" />
             {labels.cutoffLabel}
           </Link>
           <Link
             href={`/exams/${examKey(exam)}/answer-key`}
-            className="flex items-center gap-1.5 font-semibold text-ink transition-colors duration-500 hover:text-brand group-hover:text-white group-hover:hover:text-brand group-focus-within:text-white"
+            className="flex min-h-6 items-center gap-1.5 font-semibold text-ink transition-colors duration-500 hover:text-brand group-hover:text-white group-hover:hover:text-brand group-focus-within:text-white"
           >
             <KeyRound className="h-4 w-4 shrink-0 text-brand" />
             {labels.answerKeyLabel}

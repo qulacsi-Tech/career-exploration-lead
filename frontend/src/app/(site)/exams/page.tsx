@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { CalendarClock, ClipboardList, Flame, Search, SlidersHorizontal, Users, X } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ExamCard } from "@/components/colleges/exam-card";
+import { FilterPanel } from "@/components/colleges/filter-panel";
 import { ListingFilters } from "@/components/colleges/listing-filters";
 import { appliedFilters, simple, type FilterGroup } from "@/components/colleges/filter-utils";
 import { getExamPracticeCounts, getExams, getPracticeTests, type Exam } from "@/lib/api";
@@ -214,7 +215,7 @@ export default async function ExamsIndexPage({
                   <div key={label} title={title} className={`flex flex-col items-center rounded-xl px-2 py-2.5 text-center ${hot ? "bg-red-50" : "bg-bg-alt"}`}>
                     <Icon className={`h-4 w-4 ${hot ? "text-red-600" : "text-brand"}`} aria-hidden="true" />
                     <dd className={`mt-1 font-display text-xl font-extrabold leading-none ${hot ? "text-red-600" : "text-ink"}`}>{compactCount(value)}</dd>
-                    <dt className="mt-1 whitespace-nowrap text-[11px] font-semibold leading-tight text-ink-soft">{label}</dt>
+                    <dt className="mt-1 whitespace-nowrap text-xs font-semibold leading-tight text-ink-soft">{label}</dt>
                   </div>
                 ))}
               </dl>
@@ -337,7 +338,9 @@ export default async function ExamsIndexPage({
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <ListingFilters groups={groups} sorts={SORTS} sort={sort} />
+          <FilterPanel applied={applied.length} intro={false}>
+            <ListingFilters groups={groups} sorts={SORTS} sort={sort} />
+          </FilterPanel>
         </aside>
 
         <div className="min-w-0 space-y-4">

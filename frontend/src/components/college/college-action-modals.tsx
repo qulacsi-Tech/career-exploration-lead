@@ -108,7 +108,7 @@ function Field({ id, label, error, hint, children }: { id: string; label: string
     <div className="relative">
       <label htmlFor={id} className="block text-xs font-semibold text-ink">{label}</label>
       {children}
-      {hint && !error && <p className="mt-1 text-[11px] text-ink-faint">{hint}</p>}
+      {hint && !error && <p className="mt-1 text-xs text-ink-faint">{hint}</p>}
       {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
     </div>
   );
@@ -680,7 +680,7 @@ export function ProfileModal({ user, onDone, onClose }: { user: SessionUser; onD
           </div>
 
           <SubmitButton busy={pending} label="Save and continue" busyLabel="Saving…" />
-          <p className="text-center text-[11px] text-ink-faint">You can change these any time on your account page.</p>
+          <p className="text-center text-xs text-ink-faint">You can change these any time on your account page.</p>
         </form>
       )}
     </BrandedShell>
@@ -929,7 +929,7 @@ export function GuestApplyModal({
           )}
           {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-sm text-red-800">{error}</p>}
           <SubmitButton busy={pending} label="Apply now" busyLabel="Sending your application…" />
-          <p className="text-center text-[11px] leading-snug text-ink-faint">
+          <p className="text-center text-xs leading-snug text-ink-faint">
             By applying you agree that our counsellors and {collegeName || "the college"} may contact you about admission. See our <Link href="/privacy" className="underline hover:text-brand">privacy policy</Link>.
           </p>
         </form>

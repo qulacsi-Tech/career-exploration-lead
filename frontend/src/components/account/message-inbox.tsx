@@ -71,7 +71,7 @@ export function MessageInbox({ messages }: { messages: InboxMessage[] }) {
                     <img src={mediaUrl(m.image)} alt={m.subject} loading="lazy" className="mt-2 w-full rounded-lg" />
                   )}
                   <ChatText text={m.body} className="mt-1" />
-                  <p className="mt-1 text-right text-[10px] text-ink-faint">{when(m.sentAt)}</p>
+                  <p className="mt-1 text-right text-xs text-ink-faint">{when(m.sentAt)}</p>
                 </div>
                 <button type="button" onClick={() => remove(m)} disabled={pending} className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-faint transition hover:text-red-700 disabled:opacity-50">
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete

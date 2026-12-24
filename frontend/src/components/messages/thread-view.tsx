@@ -86,7 +86,7 @@ export function ThreadView({
             <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${mine ? "bg-brand text-white" : "bg-bg-alt text-ink"}`}>
                 <p className="whitespace-pre-line">{m.body}</p>
-                <p className={`mt-1 text-[11px] ${mine ? "text-white/80" : "text-ink-faint"}`}>
+                <p className={`mt-1 text-xs ${mine ? "text-white/80" : "text-ink-faint"}`}>
                   {m.sender}
                   {m.side === "platform" && " · TopCollegePath team"} · {formatFull(m.at)}
                 </p>

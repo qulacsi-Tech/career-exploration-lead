@@ -57,11 +57,11 @@ function LegendRow({ counts }: { counts: StatusCounts }) {
         >
           <span
             aria-hidden
-            className={`${statusClass(status)} flex h-6 w-6 shrink-0 items-center justify-center text-[11px] font-bold`}
+            className={`${statusClass(status)} flex h-6 w-6 shrink-0 items-center justify-center text-xs font-bold`}
           >
             {counts[status]}
           </span>
-          <span className="text-[11px] leading-tight text-ink-soft">
+          <span className="text-xs leading-tight text-ink-soft">
             {STATE_LABELS[status]}
             {status === "answered-marked" && (
               <span className="text-ink-faint"> (will be considered for evaluation)</span>
@@ -117,7 +117,7 @@ export function QuestionPalette({
               {/* Dropped on a single-section paper — there is nothing to
                   distinguish, and the label is only noise. */}
               {test.sections.length > 1 && (
-                <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold text-ink-faint">
+                <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink-faint">
                   {section.label}
                   {locked && <LockGlyph />}
                 </p>

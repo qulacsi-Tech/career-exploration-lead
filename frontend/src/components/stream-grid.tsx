@@ -120,9 +120,9 @@ export function StreamGrid({
                             {stream.badge}
                           </span>
                         )}
-                        {stream.tagline && <span className="text-[11px] font-normal leading-snug">{stream.tagline}</span>}
+                        {stream.tagline && <span className="text-xs font-normal leading-snug">{stream.tagline}</span>}
                       </span>
-                      <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-medium">
+                      <span className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-medium">
                         Explore <ArrowUpRight className="h-2.5 w-2.5" />
                       </span>
                     </span>
@@ -131,10 +131,10 @@ export function StreamGrid({
 
                 {stream.avgCtc && (
                   <p className="mt-2.5 flex flex-col items-center text-center leading-tight">
-                    <span className="text-[9px] font-medium text-ink-soft">
+                    <span className="text-xs font-medium text-ink-soft">
                       Avg CTC
                     </span>
-                    <span className="mt-0.5 text-[11px] font-medium text-ink-soft">
+                    <span className="mt-0.5 text-xs font-medium text-ink-soft">
                       {stream.avgCtc}
                     </span>
                   </p>

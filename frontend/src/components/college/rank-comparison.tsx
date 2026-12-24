@@ -57,7 +57,7 @@ export function RankComparison({ peers, currentSlug }: { peers: RankPeer[]; curr
                 </span>
                 <p className={`min-w-0 flex-1 truncate text-sm ${me ? "font-bold text-brand-ink" : "font-medium text-ink"}`}>{p.name}</p>
                 {i === 0 && <span className="shrink-0 text-xs font-bold text-ink-soft">#{p.rank}</span>}
-                {me && <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">This college</span>}
+                {me && <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white">This college</span>}
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg-alt">
                 <div className={`h-full rounded-full ${me ? "bg-brand" : "bg-brand/40"}`} style={{ width: `${width}%` }} />

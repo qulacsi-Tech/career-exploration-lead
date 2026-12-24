@@ -1,3 +1,4 @@
+import { formatDuration } from "@/lib/program-format";
 import { withSeo } from "@/lib/page-seo";
 import { batchLabel } from "@/lib/batch";
 import { Suspense } from "react";
@@ -340,9 +341,9 @@ export default async function CollegeOverviewPage({
                   value: (
                     <>
                       <span className="font-display text-base font-bold text-ink">
-                        {course.duration.replace(" Months", "")}
+                        {formatDuration(course.duration)}
                       </span>{" "}
-                      months &middot; {course.mode}
+                      &middot; {course.mode}
                     </>
                   ),
                 }))}

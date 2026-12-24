@@ -123,7 +123,7 @@ export function NewsletterForm() {
         </p>
         <p className="mt-1 break-all text-xs text-white/60">Weekly updates go to {subscribedAs}.</p>
         {/* Deliberately small and quiet: leaving is possible, but never one click away. */}
-        <button type="button" onClick={() => setLeaving(1)} className="mt-3 text-[11px] text-white/35 transition hover:text-white/60">
+        <button type="button" onClick={() => setLeaving(1)} className="mt-3 text-xs text-white/35 transition hover:text-white/60">
           Manage subscription
         </button>
         {note && !note.ok && <p role="alert" className="mt-2 text-xs text-red-300">{note.text}</p>}

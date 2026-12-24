@@ -110,7 +110,7 @@ export function SectionSpotlight({
               {topics.map((topic, i) => (
                 <RevealItem key={topic}>
                   <span className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition hover:-translate-y-0.5 hover:border-brand/40">
-                    <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-soft text-[11px] font-bold text-brand">
+                    <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">
                       {i + 1}
                     </span>
                     {topic}
@@ -295,7 +295,7 @@ export function VsDuel({ colleges }: { colleges: DuelCollege[] }) {
             }`}
           >
             {i === 0 && (
-              <span className="absolute right-0 top-0 rounded-bl-xl bg-brand px-3 py-1 text-[11px] font-bold tracking-wide text-white">
+              <span className="absolute right-0 top-0 rounded-bl-xl bg-brand px-3 py-1 text-xs font-bold tracking-wide text-white">
                 Viewing
               </span>
             )}
@@ -316,25 +316,25 @@ export function VsDuel({ colleges }: { colleges: DuelCollege[] }) {
 
             <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-white/70 px-2 py-3">
-                <dt className="text-[11px] text-ink-faint">{c.authority}</dt>
+                <dt className="text-xs text-ink-faint">{c.authority}</dt>
                 <dd className="mt-1 font-display text-xl font-extrabold text-ink">
                   {c.rank > 0 ? `#${c.rank}` : "—"}
                 </dd>
               </div>
               <div className="rounded-xl bg-white/70 px-2 py-3">
-                <dt className="text-[11px] text-ink-faint">Rating</dt>
+                <dt className="text-xs text-ink-faint">Rating</dt>
                 <dd className="mt-1 inline-flex items-center gap-1 font-display text-xl font-extrabold text-ink">
                   <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
                   {c.rating.toFixed(1)}
                 </dd>
                 {c.rating === bestRating && colleges.length > 1 && (
-                  <span className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700">
+                  <span className="mt-1 inline-flex items-center gap-0.5 text-xs font-bold text-emerald-700">
                     <Trophy className="h-3 w-3" /> Top
                   </span>
                 )}
               </div>
               <div className="rounded-xl bg-white/70 px-2 py-3">
-                <dt className="text-[11px] text-ink-faint">Fees</dt>
+                <dt className="text-xs text-ink-faint">Fees</dt>
                 <dd className="mt-1 flex items-center justify-center gap-0.5 text-sm font-bold text-ink">
                   <IndianRupee className="h-3 w-3 shrink-0" />
                   <span className="truncate">{c.fees.replace(/^₹\s*/, "") || "—"}</span>
@@ -346,7 +346,7 @@ export function VsDuel({ colleges }: { colleges: DuelCollege[] }) {
           {i < colleges.length - 1 && (
             <span
               aria-hidden
-              className="absolute -right-5 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-brand-ink text-[11px] font-black text-white shadow-md md:grid"
+              className="absolute -right-5 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-brand-ink text-xs font-black text-white shadow-md md:grid"
             >
               VS
             </span>
@@ -368,7 +368,7 @@ export function CuratedComparisons({ items }: { items: CuratedItem[] }) {
             href={`/compare/${c.slug}`}
             className="group relative block h-full overflow-hidden rounded-2xl border border-line bg-bg-alt p-5 transition duration-200 hover:-translate-y-1 hover:border-brand/40 hover:bg-brand-soft hover:shadow-md"
           >
-            <span className="mb-3 inline-grid h-8 w-8 place-items-center rounded-full bg-brand-ink text-[10px] font-black text-white">
+            <span className="mb-3 inline-grid h-8 w-8 place-items-center rounded-full bg-brand-ink text-xs font-black text-white">
               VS
             </span>
             <h3 className="font-display text-lg font-bold text-ink group-hover:text-brand">{c.title}</h3>
@@ -501,7 +501,7 @@ export function AlertCards({ alerts }: { alerts: AlertItem[] }) {
                 </span>
               )}
               <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                   a.urgent ? "bg-brand text-white" : "bg-white text-brand-ink"
                 }`}
               >

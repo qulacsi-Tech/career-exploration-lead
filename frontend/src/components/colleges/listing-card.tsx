@@ -7,7 +7,7 @@ import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { CompareButton } from "@/components/colleges/compare-button";
 import { ActionButton } from "@/components/college/college-actions";
 import { plural } from "@/lib/college-rules";
-import { programmeTitle, rankText } from "@/lib/college-insights";
+import { programmeTitle } from "@/lib/college-insights";
 import { collegeKey } from "@/lib/entity-url";
 
 /**
@@ -69,12 +69,10 @@ function packages(college: College): { average: string; highest: string } | null
 export function ListingCard({
   college,
   badges,
-  position,
   selectedRanking,
 }: {
   college: College;
   badges?: CardBadges;
-  position?: number;
   /** Slug of the ranking list the page is filtered by. That ranking takes the left block; the college's other rankings go top right. */
   selectedRanking?: string;
 }) {
@@ -83,10 +81,8 @@ export function ListingCard({
   const extra = Math.max(0, exams.length - 2);
   const courses = college.courses ?? [];
   const href = `/college/${collegeKey(college)}`;
-  const rank = college.ranking?.rank;
   const stars = Math.round(college.rating);
   const money = packages(college);
-  const nirf = college.nirfRank ?? null;
 
   return (
     <article className="@container group relative overflow-hidden rounded-2xl border border-line bg-surface transition duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_14px_32px_-14px_rgba(177,36,62,0.4)]">
@@ -96,48 +92,28 @@ export function ListingCard({
         className="absolute inset-y-0 left-0 w-1 origin-top scale-y-[0.35] bg-brand transition duration-300 group-hover:scale-y-100"
       />
 
-      {/* On a narrow screen the rank is a corner tag; the big block below takes over from @lg. */}
-      <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-xs font-bold tracking-wide text-white @lg:hidden">
-        {picked ? `#${picked.rank} ${picked.shortName || picked.name}` : nirf ? `NIRF #${nirf}` : position ? `#${position}` : rank ? rankText(college.ranking) : "Ranking: N/A"}
-      </span>
+      {/* Rank shows only on a ranking list's page; a general listing has no rank block at all. */}
+      {picked && (
+        <span className="absolute right-0 top-0 max-w-[calc(100%-1.5rem)] truncate rounded-bl-xl bg-brand-ink px-3 py-1 text-xs font-bold tracking-wide text-white @lg:hidden">
+          {`#${picked.rank} ${picked.shortName || picked.name}`}
+        </span>
+      )}
 
-      <div className="flex gap-4 p-5 pl-6 @2xl:gap-5">
-        <div
-          className="hidden w-[6.25rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-brand-soft to-bg-alt px-2 py-3 text-center @lg:flex"
-          aria-label={picked ? `Ranked ${picked.rank} in ${picked.name}` : position ? `Number ${position} in this list` : rank ? `Ranked ${rankText(college.ranking)}` : "Ranking not available"}
-        >
-          {picked ? (
-            <>
-              <Medal className="h-5 w-5 text-gold transition group-hover:-rotate-12" aria-hidden="true" />
-              <span className="mt-0.5 bg-gradient-to-b from-brand to-brand-ink bg-clip-text font-display text-5xl font-extrabold leading-none tracking-tight text-transparent transition duration-300 group-hover:scale-110">
-                {picked.rank}
-              </span>
-              <span title={picked.name} className="mt-1.5 line-clamp-3 text-[11px] font-bold leading-tight text-brand">{picked.shortName || picked.name}</span>
-            </>
-          ) : position ? (
-            <>
-              <Medal className="h-5 w-5 text-gold transition group-hover:-rotate-12" aria-hidden="true" />
-              <span className="mt-0.5 bg-gradient-to-b from-brand to-brand-ink bg-clip-text font-display text-5xl font-extrabold leading-none tracking-tight text-transparent transition duration-300 group-hover:scale-110">
-                {position}
-              </span>
-              <span className="mt-1.5 text-[11px] font-bold text-brand">Rank</span>
-            </>
-          ) : rank ? (
-            <>
-              <Medal className="h-5 w-5 text-gold transition group-hover:-rotate-12" aria-hidden="true" />
-              <span className="mt-0.5 bg-gradient-to-b from-brand to-brand-ink bg-clip-text font-display text-5xl font-extrabold leading-none tracking-tight text-transparent transition duration-300 group-hover:scale-110">
-                {rank}
-              </span>
-              <span className="mt-1.5 text-[11px] font-bold text-brand">{college.ranking.authority || "Rank"}</span>
-            </>
-          ) : (
-            <>
-              <Trophy className="h-6 w-6 text-ink-faint" aria-hidden="true" />
-              <span className="mt-1 font-display text-2xl font-extrabold leading-none text-ink-faint">N/A</span>
-              <span className="mt-1 text-[11px] font-semibold leading-tight text-ink-soft">Ranking</span>
-            </>
-          )}
-        </div>
+      {/* The corner ribbon is 24px tall. The content starts below it rather than reserving room to its right: a
+          ranking or status name is often wider than any fixed reservation, and on a phone it ran over the title. */}
+      <div className={`flex gap-4 p-5 pl-6 @2xl:gap-5 ${picked ? "pt-9 @lg:pt-5" : ""}`}>
+        {picked && (
+          <div
+            className="hidden w-[6.25rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-brand-soft to-bg-alt px-2 py-3 text-center @lg:flex"
+            aria-label={`Ranked ${picked.rank} in ${picked.name}`}
+          >
+            <Medal className="h-5 w-5 text-gold transition group-hover:-rotate-12" aria-hidden="true" />
+            <span className="mt-0.5 bg-gradient-to-b from-brand to-brand-ink bg-clip-text font-display text-5xl font-extrabold leading-none tracking-tight text-transparent transition duration-300 group-hover:scale-110">
+              {picked.rank}
+            </span>
+            <span title={picked.name} className="mt-1.5 line-clamp-3 text-xs font-bold leading-tight text-brand">{picked.shortName || picked.name}</span>
+          </div>
+        )}
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-4">
@@ -157,7 +133,7 @@ export function ListingCard({
               />
             )}
 
-            <div className="min-w-0 flex-1 pr-16 @lg:pr-0">
+            <div className="min-w-0 flex-1">
               <Link
                 href={href}
                 className="font-display text-lg font-bold leading-snug text-ink transition hover:text-brand @2xl:text-xl"
@@ -237,7 +213,7 @@ export function ListingCard({
                 <Link
                   href={`${href}/courses`}
                   aria-label={`${college.coursesOffered} ${college.coursesOffered === 1 ? "course" : "courses"}`}
-                  className="bg-[linear-gradient(to_top,var(--color-gold-soft)_38%,transparent_38%)] px-1 font-display text-4xl font-extrabold leading-none text-brand transition hover:scale-110"
+                  className="bg-[linear-gradient(to_top,var(--color-gold-soft)_38%,transparent_38%)] px-1 font-display text-3xl font-extrabold leading-none text-brand transition hover:scale-110"
                 >
                   {college.coursesOffered}
                 </Link>
@@ -266,9 +242,9 @@ export function ListingCard({
                 }
               >
                 {exams.length ? (
-                  <span className="block truncate">
+                  <span className="line-clamp-2 break-words">
                     {exams.slice(0, 2).join(", ")}
-                    {extra > 0 && <span className="text-brand"> +{extra} more</span>}
+                    {extra > 0 && <span className="whitespace-nowrap text-brand"> +{extra} more</span>}
                   </span>
                 ) : (
                   "Not listed yet"
@@ -335,13 +311,13 @@ function RankingsChip({ college, exclude }: { college: College; exclude?: string
         <span className="relative z-10 -my-2.5 grid h-9 min-w-9 shrink-0 -translate-y-0.5 place-items-center rounded-lg bg-gradient-to-b from-amber-300 to-gold px-2 font-display text-lg font-extrabold leading-none text-brand-ink shadow-[0_6px_10px_-2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-3px_0_rgba(0,0,0,0.18)] ring-1 ring-white/40 transition duration-300 group-hover/ranks:-translate-y-1 group-hover/ranks:scale-105">
           #{best.rank}
         </span>
-        {rest.length > 0 && <span className="shrink-0 rounded-full bg-white/20 px-1.5 text-[10px]">+{rest.length}</span>}
+        {rest.length > 0 && <span className="shrink-0 rounded-full bg-white/20 px-1.5 text-xs">+{rest.length}</span>}
       </span>
       <div
         role="tooltip"
         className="pointer-events-none absolute right-0 top-full z-20 mt-2 w-max max-w-[20rem] translate-y-1 rounded-xl border border-line bg-surface p-3 text-left opacity-0 shadow-lg transition group-hover/ranks:translate-y-0 group-hover/ranks:opacity-100 group-focus/ranks:translate-y-0 group-focus/ranks:opacity-100"
       >
-        <p className="mb-1.5 text-[11px] font-bold text-ink-faint">Rankings</p>
+        <p className="mb-1.5 text-xs font-bold text-ink-faint">Rankings</p>
         <ul className="space-y-1">
           {all.map((r) => (
             <li key={`${r.name}-${r.rank}`} className="flex items-baseline justify-between gap-4 text-xs">
@@ -394,7 +370,7 @@ function Fact({
       {popup && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 w-max max-w-[24rem] translate-y-1 rounded-xl border border-line bg-surface p-3 opacity-0 shadow-lg transition group-hover/fact:translate-y-0 group-hover/fact:opacity-100 group-focus/fact:translate-y-0 group-focus/fact:opacity-100"
+          className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 hidden w-max max-w-[min(24rem,calc(100vw-3rem))] rounded-xl border border-line bg-surface p-3 shadow-lg group-hover/fact:block group-focus/fact:block"
         >
           {popup}
         </div>

@@ -163,6 +163,24 @@ export function PageSearch({ targetId }: { targetId: string }) {
   }, [open]);
   useEffect(() => clear, [clear]);
 
+  // On a phone the button sits over the text column, so it fades while the page moves: a heading
+  // scrolling past it stays readable (responsive report, cut-offs page at 360px).
+  const [scrolling, setScrolling] = useState(false);
+  useEffect(() => {
+    if (open) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      setScrolling(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setScrolling(false), 500);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(timer);
+    };
+  }, [open]);
+
   const step = (by: 1 | -1) => {
     if (count === 0) return;
     const next = (index + by + count) % count;
@@ -180,7 +198,7 @@ export function PageSearch({ targetId }: { targetId: string }) {
         onClick={() => setOpen(true)}
         aria-label="Search this page"
         title="Search this page (press /)"
-        className="fixed bottom-24 right-5 z-30 grid h-12 w-12 place-items-center rounded-full bg-brand text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-brand-dark"
+        className={`fixed bottom-20 right-3 z-30 grid h-11 w-11 place-items-center rounded-full bg-brand text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-brand-dark sm:bottom-24 sm:right-5 sm:h-12 sm:w-12 sm:opacity-100 ${scrolling ? "opacity-25" : "opacity-100"}`}
       >
         <Search className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -188,7 +206,7 @@ export function PageSearch({ targetId }: { targetId: string }) {
   }
 
   return (
-    <div data-no-search role="search" className="fixed bottom-24 right-5 z-30 flex w-[min(24rem,calc(100vw-2.5rem))] items-center gap-1.5 rounded-2xl border border-line bg-surface p-2 shadow-xl">
+    <div data-no-search role="search" className="fixed bottom-20 right-3 z-30 flex w-[min(24rem,calc(100vw-1.5rem))] sm:bottom-24 sm:right-5 sm:w-[min(24rem,calc(100vw-2.5rem))] items-center gap-1.5 rounded-2xl border border-line bg-surface p-2 shadow-xl">
       <Search className="ml-2 h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
       <input
         ref={input}

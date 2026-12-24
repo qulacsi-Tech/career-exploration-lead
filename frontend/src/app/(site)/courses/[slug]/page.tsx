@@ -126,13 +126,13 @@ export default async function CourseDetailPage({
       {/* Header card: identity, key facts, actions */}
       <header className="relative mt-4 overflow-hidden rounded-2xl border border-line bg-surface">
         {course.level && (
-          <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-[11px] font-bold tracking-wide text-white">
+          <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-ink px-3 py-1 text-xs font-bold tracking-wide text-white">
             {course.level}
           </span>
         )}
-        <div className="bg-gradient-to-br from-brand-soft via-bg-alt to-surface p-5 sm:p-7">
+        <div className={`bg-gradient-to-br from-brand-soft via-bg-alt to-surface p-5 sm:p-7 ${course.level ? "pt-10" : ""}`}>
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-start gap-4 pr-16">
+            <div className="flex items-start gap-4 sm:pr-16">
               {course.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={mediaUrl(course.image)} alt="" className="h-16 w-16 shrink-0 rounded-2xl border border-line bg-white object-cover shadow-sm sm:h-20 sm:w-20" />

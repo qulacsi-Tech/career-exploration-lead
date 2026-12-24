@@ -33,7 +33,7 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "CollegeTime — Find Colleges, Courses & Exams",
+  title: "TopCollegePath — Find Colleges, Courses & Exams",
   description:
     "Search, compare and shortlist colleges, courses and entrance exams across India.",
 };
