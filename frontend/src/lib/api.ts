@@ -669,6 +669,9 @@ export type CollegeFacets = {
   /** The categories colleges are listed under. */
   streams?: string[];
   cities: string[];
+  states?: string[];
+  /** The states each city sits in, by city name. */
+  cityStates?: Record<string, string[]>;
   exams: string[];
   approvals: string[];
   modes: string[];
@@ -3921,10 +3924,12 @@ export type PageSeo = {
   ogTitle: string; ogDescription: string; ogImage: string; noindex: boolean;
   /** JSON-LD: one object, or a list. */
   schema: string;
-  /** Tracking snippets as the provider gives them. */
+  /** Legacy tracking code from before head and body were split: read as head code, cleared on the next save. */
   code: string;
-  /** Tags for the page's <head>, run for every visitor (not only those who accepted analytics). */
+  /** Everything for the page's <head>, analytics included. Tags go in at once; scripts once analytics is accepted. */
   headCode?: string;
+  /** Snippets for the start of <body>, such as a tag manager's <noscript>. Scripts wait for consent too. */
+  bodyCode?: string;
 };
 
 /** path ("/exams", or "*" for every page) -> what the admin set. */

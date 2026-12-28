@@ -14,6 +14,7 @@ export type ListingFilters = {
   q?: string;
   stream?: string;
   city?: string;
+  state?: string;
   course?: string;
   specialisation?: string;
   level?: string;
@@ -45,7 +46,7 @@ export function listingTitle(f: ListingFilters): { title: string; filtered: bool
   ].filter(Boolean);
 
   const tail = [
-    f.city ? `in ${f.city}` : undefined,
+    f.city ? `in ${f.city}` : f.state ? `in ${f.state}` : undefined,
     f.exam ? `Accepting ${f.exam}` : undefined,
     f.approval ? `Approved by ${f.approval}` : undefined,
   ].filter(Boolean);

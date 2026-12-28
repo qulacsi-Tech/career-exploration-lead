@@ -8,14 +8,15 @@
  *   /mba-c3/cat-ex5?tc=2&sort=fees_asc
  *
  * A segment is `<words>-<code><id>`: the code says what kind of option it is (c course, sm stream, sp
- * specialisation, ct city, ex exam, tc ownership, pm mode, ag ranking list, ap approval, lv level, cr credential)
+ * specialisation, ct city, st state, ex exam, tc ownership, pm mode, ag ranking list, ap approval, lv level, cr credential)
  * and the id is that option's number (backend: filter_entities). Only the code and the id are read back; the words are
  * for people and search engines, so a stale or wrong one is sent for good to the current address.
  *
  * One selection has one address. The path takes, in this order, at most:
  *   1. the root: the course, else the stream;
  *   2. one subject: specialisation, exam, ownership, mode, ranking list, approval, level, credential (first present);
- *   3. the city, which joins a subject in the path only for specialisation and ownership.
+ *   3. the place: the city, else the state (/top-mba-maharashtra-c3-st4). It joins a subject in the path only for
+ *      specialisation, ownership and ranking list. With a city picked, the state goes in the query string.
  * Every other selection goes in the query string as `<code>=<id>`, keys in alphabetical order, with the options that
  * are not filters (sort, page, seed, search text...) beside them.
  *
@@ -36,7 +37,7 @@ export function slugify(text: string): string {
 
 /** What a filter is called in the list's filters ("course") and what its type code is ("c"). */
 export const CODE_OF_KEY = {
-  course: "c", stream: "sm", specialisation: "sp", city: "ct", exam: "ex", ownership: "tc",
+  course: "c", stream: "sm", specialisation: "sp", city: "ct", state: "st", exam: "ex", ownership: "tc",
   mode: "pm", ranking_list: "ag", approval: "ap", level: "lv", credential: "cr",
 } as const;
 export type FilterKey = keyof typeof CODE_OF_KEY;
@@ -129,8 +130,9 @@ export function collegesHref(search: URLSearchParams, ents?: Entities, slugs?: L
     // A course sits in one stream, so the stream beside it adds nothing to the address.
     if (filters.course) delete filters.stream;
     const subjectKey = SUBJECT_ORDER.find((k) => take(k));
-    const city = take("city");
-    // The city always takes the last place in the path; the subject stays beside it only when the pair has an address.
+    // The place is the city, else the state. It always takes the last place in the path; the subject stays beside it
+    // only when the pair has an address.
+    const city = take("city") ?? take("state");
     const subjectInPath = !!subjectKey && (!city || WITH_CITY.includes(subjectKey));
     const inPath = new Set<string>();
     const subject = subjectKey && subjectInPath ? take(subjectKey) : null;
@@ -139,7 +141,7 @@ export function collegesHref(search: URLSearchParams, ents?: Entities, slugs?: L
     if (subject) inPath.add(subject.key);
     if (city) {
       path.push(locationSegment(city, before, slugs));
-      inPath.add("city");
+      inPath.add(city.key);
     } else {
       for (const e of before) path.push(segmentOf(e, slugs));
     }
@@ -179,7 +181,7 @@ export function canonicalCollegesHref(href: string, ents?: Entities, slugs?: Lis
 }
 
 // Longest codes first, so "sm" is not read as a course "c" with something after it.
-const IDS = /^[a-z0-9-]+?((?:-(?:sm|sp|ct|ex|tc|pm|ag|ap|lv|cr|c)\d+)+)$/;
+const IDS = /^[a-z0-9-]+?((?:-(?:sm|sp|st|ct|ex|tc|pm|ag|ap|lv|cr|c)\d+)+)$/;
 
 /**
  * The filters a path stands for, or null when it is not a list address (a segment that is not `<words>-<code><id>...`,

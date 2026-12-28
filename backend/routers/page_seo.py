@@ -2,6 +2,7 @@
 
 The admin pastes a page's URL and gives it meta tags, structured data (JSON-LD) and tracking code. Everything is kept
 in one SiteContent record, `seo.pages`, as path -> fields. The path "*" holds code for every page.
+Code comes in two boxes, head and body; analytics goes in the head.
 """
 
 import json
@@ -34,14 +35,16 @@ class PageSeo(BaseModel):
     noindex: bool = False
     # JSON-LD: one object, or a list of them.
     schema_: str = Field(default="", max_length=20000, alias="schema")
-    # Tracking snippets as the provider gives them (<script>, <meta>, <noscript>).
+    # Legacy: tracking code from before head and body were split. Read as head code; the admin clears it on save.
     code: str = Field(default="", max_length=20000)
-    # Header code: tags for the page's <head> (site verification, fonts, pixels), run for every visitor.
-    headCode: str = Field(default="", max_length=20000)
+    # Head code: everything for the page's <head>, analytics and tracking included.
+    headCode: str = Field(default="", max_length=40000)
+    # Body code: snippets for the start of <body>, such as a tag manager's <noscript>.
+    bodyCode: str = Field(default="", max_length=20000)
 
     model_config = {"populate_by_name": True}
 
-    @field_validator("title", "description", "keywords", "canonical", "ogTitle", "ogDescription", "ogImage", "code", "headCode", "schema_")
+    @field_validator("title", "description", "keywords", "canonical", "ogTitle", "ogDescription", "ogImage", "code", "headCode", "bodyCode", "schema_")
     @classmethod
     def _trim(cls, value: str) -> str:
         return value.strip()

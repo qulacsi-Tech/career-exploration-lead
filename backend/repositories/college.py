@@ -215,6 +215,24 @@ def _apply_filters(stmt, params: CollegeFilterParams, course_names: Optional[Lis
     return stmt
 
 
+# India's 28 states and 8 union territories, for the colleges list's State filter.
+INDIAN_STATES = [
+    "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh",
+    "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana",
+    "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep",
+    "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry",
+    "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand",
+    "West Bengal",
+]
+
+
+def _with_all_states(found: List[str]) -> List[str]:
+    """The full list of states, plus any the colleges hold under another spelling, sorted."""
+    known = {s.lower() for s in INDIAN_STATES}
+    extra = [s for s in found if s.lower() not in known]
+    return sorted([*INDIAN_STATES, *extra], key=str.lower)
+
+
 class CollegeRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -320,12 +338,26 @@ class CollegeRepository:
             },
             "streams": await column(select(func.jsonb_array_elements_text(College.streams)).where(live).distinct()),
             "cities": await column(select(College.city).where(live).distinct()),
+            # Every state and union territory, so the State filter is complete before colleges exist in each;
+            # a state the data spells another way is kept too.
+            "states": _with_all_states(await column(select(College.state).where(live).distinct())),
+            # The states each city sits in, so the City filter narrows to the state picked.
+            "cityStates": await self._city_states(live),
             "exams": await column(select(func.jsonb_array_elements_text(College.exams_accepted)).where(live).distinct()),
             "approvals": await column(select(func.jsonb_array_elements_text(College.approvals)).where(live).distinct()),
             "modes": await column(select(Course.mode).where(Course.college_id.in_(select(College.id).where(live))).distinct()),
             "courses": await column(select(CourseCatalogue.name).where(CourseCatalogue.is_published == True)),  # noqa: E712
             "specialisations": await column(select(Specialisation.name).where(Specialisation.archived.is_(False)).distinct()),
         }
+
+    async def _city_states(self, live) -> dict:
+        pairs = (await self.db.execute(select(College.city, College.state).where(live).distinct())).all()
+        out: dict = {}
+        for city, state in pairs:
+            city, state = str(city or "").strip(), str(state or "").strip()
+            if city and state and state not in out.setdefault(city, []):
+                out[city].append(state)
+        return out
 
     async def get_all_slugs(self) -> List[str]:
         """Every published college as `<public id>-<slug>` (its page address) — used by Next.js generateStaticParams."""

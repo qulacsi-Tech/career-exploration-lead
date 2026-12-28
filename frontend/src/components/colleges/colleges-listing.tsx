@@ -22,7 +22,7 @@ import type { RichTextDoc } from "@/lib/rich-text";
 import { getDefaultListingHref } from "@/lib/listing-default";
 
 /** The filters a collection presets, as they appear in the colleges address. */
-const COLLECTION_FILTER_KEYS = ["stream", "course", "specialisation", "city", "ownership", "level", "credential", "mode", "exam", "approval", "ranking_list"] as const;
+const COLLECTION_FILTER_KEYS = ["stream", "course", "specialisation", "state", "city", "ownership", "level", "credential", "mode", "exam", "approval", "ranking_list"] as const;
 
 /** Anything in the address that narrows the list. With none of these the page has no scope and goes to the default list. */
 const SCOPE_PARAMS = [...COLLECTION_FILTER_KEYS, "q", "ranking_max", "fees_min", "fees_max", "min_rating"] as const;
@@ -43,7 +43,10 @@ function paragraphsOf(doc: RichTextDoc | undefined): string[] {
  * offer what the directory actually holds; the rest are fixed scales (fee
  * bands, rating steps, levels) that do not come from data.
  */
-function filterGroups(f: CollegeFacets, rankingLists: RankingList[], picked: { stream?: string; course?: string; ranking_list?: string }): FilterGroup[] {
+function filterGroups(f: CollegeFacets, rankingLists: RankingList[], picked: { stream?: string; course?: string; ranking_list?: string; state?: string }): FilterGroup[] {
+  // State > City: once a state is picked, the city list holds only its cities.
+  const cityStates = f.cityStates;
+  const cities = picked.state && cityStates ? f.cities.filter((c) => cityStates[c]?.includes(picked.state as string)) : f.cities;
   // Category > Course > Specialisation: once a parent is chosen, the next list holds only what sits under it.
   const courseStreams = f.courseStreams;
   const specialisationCourses = f.specialisationCourses;
@@ -59,7 +62,9 @@ function filterGroups(f: CollegeFacets, rankingLists: RankingList[], picked: { s
     { id: "category", label: "Category", options: simple("stream", f.streams ?? []), resets: ["course", "specialisation", "ranking_list"] },
     { id: "course", label: "Course", options: simple("course", courses), resets: ["specialisation"] },
     { id: "specialisation", label: "Specialisation", options: simple("specialisation", specialisations) },
-    { id: "location", label: "Location", options: simple("city", f.cities) },
+    // Picking another state clears the city, which may not be in it.
+    { id: "state", label: "State", options: simple("state", f.states ?? []), resets: ["city"] },
+    { id: "location", label: "City", options: simple("city", cities) },
     // One option for every ranking list that has colleges in it: picking one shows them, best rank first. Empty lists are left out.
     {
       id: "ranking",
@@ -91,7 +96,7 @@ function filterGroups(f: CollegeFacets, rankingLists: RankingList[], picked: { s
   ].filter((g) => g.options.length > 0);
 }
 
-const NO_FACETS: CollegeFacets = { streams: [], cities: [], exams: [], approvals: [], modes: [], courses: [], specialisations: [] };
+const NO_FACETS: CollegeFacets = { streams: [], cities: [], states: [], exams: [], approvals: [], modes: [], courses: [], specialisations: [] };
 
 const SORTS = [
   { key: "popularity", label: "Popularity" },
@@ -138,7 +143,7 @@ export async function listingMetadata(params: ListingParams): Promise<Metadata> 
   // With no title set in the admin the tab used to fall through to the root layout's, which still read "CollegeTime".
   // The list's own heading names it instead.
   const { title: heading } = listingTitle({
-    q: one("q"), stream: one("stream"), city: one("city"), course: one("course"), specialisation: one("specialisation"),
+    q: one("q"), stream: one("stream"), city: one("city"), state: one("state"), course: one("course"), specialisation: one("specialisation"),
     level: one("level"), credential: one("credential"), mode: one("mode"), ownership: one("ownership"),
     exam: one("exam"), approval: one("approval"), ranking_max: num(one("ranking_max")), min_rating: num(one("min_rating")),
   });
@@ -179,6 +184,7 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
   const query: CollegeParams = {
     q: str("q"),
     city: str("city"),
+    state: str("state"),
     course: str("course"),
     specialisation: str("specialisation"),
     credential: str("credential"),
@@ -218,7 +224,7 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
   ]);
   const collegesHref = (search: URLSearchParams) => hrefOf(search, links.ents, links.slugs);
   const slotList = slots?.slots ?? [];
-  const groups = filterGroups(facets, rankingLists, { stream: query.stream, course: query.course, ranking_list: query.ranking_list });
+  const groups = filterGroups(facets, rankingLists, { stream: query.stream, course: query.course, ranking_list: query.ranking_list, state: query.state });
   const pickedList = rankingLists.find((l) => l.slug === query.ranking_list);
   const applied = appliedFilters(collegesHref, groups, search);
   if (list) {
@@ -227,7 +233,7 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
   }
 
   const { title: autoTitle, filtered } = listingTitle({
-    q: query.q, stream: query.stream, city: query.city, course: query.course, specialisation: query.specialisation,
+    q: query.q, stream: query.stream, city: query.city, state: query.state, course: query.course, specialisation: query.specialisation,
     level: query.level, credential: query.credential, mode: query.mode, ownership: query.ownership,
     exam: query.exam, approval: query.approval, ranking_max: query.ranking_max, ranking_list_name: pickedList?.name, min_rating: query.min_rating,
   });
