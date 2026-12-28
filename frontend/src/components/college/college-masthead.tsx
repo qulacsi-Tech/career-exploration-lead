@@ -107,6 +107,8 @@ export function CollegeMasthead({
   title,
   locality,
   city,
+  cityHref,
+  stateHref,
   state,
   ownership,
   established,
@@ -134,6 +136,9 @@ export function CollegeMasthead({
   locality?: string;
   city: string;
   state: string;
+  /** The colleges list for this college's category in its city / state. Without one the name is a plain link to the city page / plain text. */
+  cityHref?: string;
+  stateHref?: string;
   ownership: string;
   established: number;
   approvals: string[];
@@ -287,10 +292,17 @@ export function CollegeMasthead({
                 <MapPin className="h-3.5 w-3.5" />
                 <span>
                   {locality && `${locality}, `}
-                  <Link href={`/location/${city.toLowerCase()}`} className="text-brand hover:underline">
+                  <Link href={cityHref ?? `/location/${city.toLowerCase()}`} className="text-brand hover:underline">
                     {city}
                   </Link>
-                  , {state}
+                  ,{" "}
+                  {stateHref ? (
+                    <Link href={stateHref} className="hover:text-brand hover:underline">
+                      {state}
+                    </Link>
+                  ) : (
+                    state
+                  )}
                 </span>
               </span>
               <span aria-hidden className="h-3.5 w-px bg-line" />

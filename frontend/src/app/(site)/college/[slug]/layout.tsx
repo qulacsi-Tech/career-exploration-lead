@@ -9,6 +9,8 @@ import { collegeKey } from "@/lib/entity-url";
 import { findByKey } from "@/lib/entity-resolve";
 import { sectionHref } from "@/lib/college-sections";
 import { visibleSections } from "@/lib/college-section-content";
+import { collegesHref } from "@/lib/listing-url";
+import { listingLinks } from "@/lib/listing-resolve";
 
 /**
  * Chrome shared by every one of a college's pages: the masthead and the tab
@@ -49,6 +51,14 @@ export default async function CollegeLayout({
     record's own save date from the admin; a record without one falls back to
     the build date, which is when this static page last refreshed.
   */
+  // The city and state in the masthead open the colleges list for this college's category in that place.
+  const { ents, slugs } = await listingLinks();
+  const placeHref = (key: "city" | "state", value: string) => {
+    const search = new URLSearchParams({ [key]: value });
+    if (college.stream) search.set("stream", college.stream);
+    return collegesHref(search, ents, slugs);
+  };
+
   const now = new Date();
   const intake = now.getFullYear() + 1;
   const saved = college.updatedAt ? new Date(college.updatedAt) : null;
@@ -69,6 +79,8 @@ export default async function CollegeLayout({
         locality={college.locality || undefined}
         city={college.city}
         state={college.state}
+        cityHref={college.city ? placeHref("city", college.city) : undefined}
+        stateHref={college.state ? placeHref("state", college.state) : undefined}
         ownership={college.ownership}
         established={college.established ?? 0}
         approvals={college.approvals}

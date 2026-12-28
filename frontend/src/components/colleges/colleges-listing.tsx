@@ -93,7 +93,10 @@ function filterGroups(f: CollegeFacets, rankingLists: RankingList[], picked: { s
     { id: "ownership", label: "Ownership", options: simple("ownership", ["Private", "Government", "Deemed"]) },
     { id: "exam", label: "Exam accepted", options: simple("exam", f.exams) },
     { id: "approval", label: "Approval", options: simple("approval", f.approvals) },
-  ].filter((g) => g.options.length > 0);
+  ]
+    .filter((g) => g.options.length > 0)
+    // Ranks belong to a ranking list alone: picking any other filter leaves the list, so its ranks leave the address and the cards.
+    .map((g) => (g.id === "ranking" ? g : { ...g, resets: [...new Set([...(g.resets ?? []), "ranking_list"])] }));
 }
 
 const NO_FACETS: CollegeFacets = { streams: [], cities: [], states: [], exams: [], approvals: [], modes: [], courses: [], specialisations: [] };
@@ -375,7 +378,7 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
             {colleges.map((college, i) => (
               <Fragment key={college.slug}>
                 <Reveal amount={0.12}>
-                  <ListingCard college={college} badges={badgeOf(college)} selectedRanking={query.ranking_list} />
+                  <ListingCard college={college} badges={badgeOf(college)} selectedRanking={query.ranking_list} serial={(meta.page - 1) * meta.limit + i + 1} />
                 </Reveal>
                 {between.get(i + 1)?.map((slot) => (
                   <Reveal key={slot.id} amount={0.2}>
