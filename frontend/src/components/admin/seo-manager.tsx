@@ -6,7 +6,7 @@ import { removePageSeo, savePageSeo } from "@/lib/admin-actions";
 import type { PageSeo } from "@/lib/api";
 
 const INPUT = "mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
-const EMPTY: PageSeo = { title: "", description: "", keywords: "", canonical: "", ogTitle: "", ogDescription: "", ogImage: "", noindex: false, schema: "", code: "", headCode: "" };
+const EMPTY: PageSeo = { title: "", description: "", keywords: "", canonical: "", ogTitle: "", ogDescription: "", ogImage: "", noindex: false, schema: "", code: "", headCode: "", bodyCode: "" };
 const ALL = "*";
 
 /** The page's address on this site from whatever was pasted: a full URL, or just the path. Null when it is not one. */
@@ -40,7 +40,9 @@ export function SeoManager({ initial }: { initial: Record<string, PageSeo> }) {
 
   const open = (next: string) => {
     setPath(next);
-    setValue({ ...EMPTY, ...pages[next] });
+    // Tracking saved in the old separate box joins the head code; saving clears the old field.
+    const found = { ...EMPTY, ...pages[next] };
+    setValue({ ...found, headCode: [found.headCode, found.code].filter(Boolean).join("\n"), code: "" });
     setCurrent(null);
     setNote(null);
   };
@@ -162,14 +164,14 @@ export function SeoManager({ initial }: { initial: Record<string, PageSeo> }) {
               </>
             )}
             <div>
-              <label htmlFor="seo-head-code" className="block text-xs font-semibold text-ink">Header code (in the page&rsquo;s &lt;head&gt;)</label>
-              <textarea id="seo-head-code" rows={6} value={value.headCode ?? ""} onChange={(e) => set({ headCode: e.target.value })} spellCheck={false} placeholder={'<meta name="google-site-verification" content="…" />\n<link rel="preconnect" href="https://fonts.gstatic.com" />'} className={`${INPUT} font-mono text-xs`} />
-              <p className="mt-1 text-xs text-ink-faint">For tags that belong in the head, such as site verification. It is added for every visitor, without waiting for them to accept analytics, so keep tracking in the box below. Only paste code you trust.</p>
+              <label htmlFor="seo-head-code" className="block text-xs font-semibold text-ink">Head code (in the page&rsquo;s &lt;head&gt;)</label>
+              <textarea id="seo-head-code" rows={10} value={value.headCode ?? ""} onChange={(e) => set({ headCode: e.target.value })} spellCheck={false} placeholder={'<!-- Google Analytics / Tag Manager, pixels, site verification -->\n<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>\n<script>…</script>\n<meta name="google-site-verification" content="…" />'} className={`${INPUT} font-mono text-xs`} />
+              <p className="mt-1 text-xs text-ink-faint">Analytics and tracking go here, as the provider gives them. Tags such as &lt;meta&gt; and &lt;link&gt; are added for every visitor; &lt;script&gt;s run once the visitor accepts analytics. Only paste code you trust: it can do anything on the page.</p>
             </div>
             <div>
-              <label htmlFor="seo-code" className="block text-xs font-semibold text-ink">Analytics / tracking code</label>
-              <textarea id="seo-code" rows={8} value={value.code} onChange={(e) => set({ code: e.target.value })} spellCheck={false} placeholder={'<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>\n<script>…</script>'} className={`${INPUT} font-mono text-xs`} />
-              <p className="mt-1 text-xs text-ink-faint">Paste it as the provider gives it. It runs for visitors who accept analytics. Only paste code from a provider you trust: it can do anything on the page.</p>
+              <label htmlFor="seo-body-code" className="block text-xs font-semibold text-ink">Body code (at the start of &lt;body&gt;)</label>
+              <textarea id="seo-body-code" rows={5} value={value.bodyCode ?? ""} onChange={(e) => set({ bodyCode: e.target.value })} spellCheck={false} placeholder={'<!-- Google Tag Manager (noscript) -->\n<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>'} className={`${INPUT} font-mono text-xs`} />
+              <p className="mt-1 text-xs text-ink-faint">For snippets a provider says to put right after the opening &lt;body&gt; tag. Scripts here also wait for analytics consent.</p>
             </div>
             <button type="button" disabled={pending} onClick={save} className="rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50">
               {pending ? "Saving…" : "Save"}

@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ChevronDown, Search, X } from "lucide-react";
 import { isOn, toggleHref, withoutFilters, type FilterGroup, type ListingBase } from "@/components/colleges/filter-utils";
 import { collegesHref, filtersOf, makeEntities, type Entity, type ListingSlugs } from "@/lib/listing-url";
 
@@ -132,7 +132,17 @@ export function ListingFilters({
   };
 
   return (
-    <div className="space-y-2.5">
+    <>
+      <MobileFilters
+        groups={groups}
+        sorts={sorts}
+        sort={sort ?? sorts?.[0]?.key}
+        sortHref={sortHref}
+        hrefFor={hrefFor}
+        isPicked={(opt) => isOn(opt, (k) => search.get(k))}
+        onPick={setPicked}
+      />
+    <div className="hidden space-y-2.5 lg:block">
       {sorts && (
         <Accordion label={`Sort by: ${sortLabel}`}>
           <ul className="space-y-1">
@@ -156,23 +166,197 @@ export function ListingFilters({
             hint={selected ? "1 selected" : undefined}
             defaultOpen={selected}
           >
-            <ul className="space-y-1">
-              {group.options.map((opt) => (
-                <li key={opt.label}>
-                  <OptionLink
-                    href={hrefFor(group, opt)}
-                    on={isOn(opt, (k) => search.get(k))}
-                    onPick={() => setPicked(hrefFor(group, opt))}
-                    title={opt.detail}
-                  >
-                    {opt.label}
-                  </OptionLink>
-                </li>
-              ))}
-            </ul>
+            <SearchableOptions
+              group={group}
+              isPicked={(opt) => isOn(opt, (k) => search.get(k))}
+              render={(opt) => (
+                <OptionLink
+                  href={hrefFor(group, opt)}
+                  on={isOn(opt, (k) => search.get(k))}
+                  onPick={() => setPicked(hrefFor(group, opt))}
+                  title={opt.detail}
+                >
+                  {opt.label}
+                </OptionLink>
+              )}
+            />
           </Accordion>
         );
       })}
+    </div>
+    </>
+  );
+}
+
+const SORT_ID = "__sort";
+
+/** Lists longer than this get a search box above them. */
+const SEARCH_FROM = 8;
+
+const matches = (opt: FilterGroup["options"][number], q: string) => {
+  const needle = q.trim().toLowerCase();
+  return !needle || opt.label.toLowerCase().includes(needle) || (opt.detail ?? "").toLowerCase().includes(needle);
+};
+
+/** The search box over a long list of options. */
+function OptionSearch({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" aria-hidden="true" />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={`Search ${label.toLowerCase()}`}
+        aria-label={`Search ${label}`}
+        className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-8 text-sm text-ink outline-none transition placeholder:text-ink-faint focus:border-brand focus:ring-2 focus:ring-brand/20 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {value && (
+        <button type="button" onClick={() => onChange("")} aria-label="Clear search" className="absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-ink-faint hover:bg-bg-alt hover:text-ink">
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A filter's options, with a search box when there are many (every state, every city). The option that is on stays
+ * in the list whatever is typed, so it can always be switched off.
+ */
+function SearchableOptions({
+  group,
+  isPicked,
+  render,
+}: {
+  group: FilterGroup;
+  isPicked: (opt: FilterGroup["options"][number]) => boolean;
+  render: (opt: FilterGroup["options"][number]) => React.ReactNode;
+}) {
+  const [q, setQ] = useState("");
+  const searchable = group.options.length > SEARCH_FROM;
+  // In a long list the option that is on leads, so it is not lost below the fold.
+  const ordered = searchable ? [...group.options.filter(isPicked), ...group.options.filter((o) => !isPicked(o))] : group.options;
+  const shown = ordered.filter((o) => isPicked(o) || matches(o, q));
+  return (
+    <div className="space-y-2">
+      {searchable && <OptionSearch value={q} onChange={setQ} label={group.label} />}
+      <ul className={`space-y-1 ${searchable ? "max-h-64 overflow-y-auto overscroll-contain pr-1" : ""}`}>
+        {shown.map((opt) => (
+          <li key={opt.label}>{render(opt)}</li>
+        ))}
+      </ul>
+      {shown.length === 0 && <p className="px-2 py-1 text-sm text-ink-faint">No match for &ldquo;{q}&rdquo;</p>}
+    </div>
+  );
+}
+
+/**
+ * The filters on a phone or tablet: two dropdowns instead of a stack of accordions. The first picks which filter
+ * (Sort, Category, Course, …), the second its value; choosing a value opens that list straight away, at the same
+ * address the accordion option links to. "Any" clears the filter.
+ */
+function MobileFilters({
+  groups,
+  sorts,
+  sort,
+  sortHref,
+  hrefFor,
+  isPicked,
+  onPick,
+}: {
+  groups: FilterGroup[];
+  sorts?: { key: string; label: string }[];
+  sort?: string;
+  sortHref: (key: string) => string;
+  hrefFor: (group: FilterGroup, opt: FilterGroup["options"][number]) => string;
+  isPicked: (opt: FilterGroup["options"][number]) => boolean;
+  onPick: (href: string) => void;
+}) {
+  const router = useRouter();
+  // Opens on the first filter that is on, so the second box shows what is picked; else on the first filter.
+  const firstOn = groups.find((g) => g.options.some(isPicked))?.id;
+  const [which, setWhich] = useState<string>(firstOn ?? groups[0]?.id ?? SORT_ID);
+  const group = groups.find((g) => g.id === which);
+  const current = group ? group.options.findIndex(isPicked) : -1;
+  // Typed text narrows the Value dropdown of a long list; it starts empty for each filter.
+  const [q, setQ] = useState("");
+  const searchable = !!group && group.options.length > SEARCH_FROM;
+
+  const go = (href: string) => {
+    onPick(href);
+    router.push(href, { scroll: false });
+  };
+
+  const select =
+    "w-full appearance-none rounded-xl border border-line bg-surface py-2.5 pl-3 pr-9 text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20";
+
+  return (
+    <div className="grid grid-cols-2 gap-2.5 lg:hidden">
+      <label className="min-w-0">
+        <span className="mb-1 block text-xs font-bold text-ink-faint">Filter</span>
+        <span className="relative block">
+          <select
+            value={which}
+            onChange={(e) => {
+              setWhich(e.target.value);
+              setQ("");
+            }}
+            className={select}
+          >
+            {sorts && <option value={SORT_ID}>Sort by</option>}
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.label}
+                {g.options.some(isPicked) ? " •" : ""}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" aria-hidden="true" />
+        </span>
+      </label>
+
+      <label className="min-w-0">
+        <span className="mb-1 block text-xs font-bold text-ink-faint">Value</span>
+        <span className="relative block">
+          {which === SORT_ID && sorts ? (
+            <select value={sort} onChange={(e) => go(sortHref(e.target.value))} className={select}>
+              {sorts.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          ) : group ? (
+            <select
+              value={String(current)}
+              onChange={(e) => {
+                const i = Number(e.target.value);
+                // "Any": switch off what is picked (its link toggles it off).
+                if (i < 0) return current >= 0 && go(hrefFor(group, group.options[current]));
+                go(hrefFor(group, group.options[i]));
+              }}
+              className={select}
+            >
+              <option value="-1">Any</option>
+              {group.options.map((opt, i) =>
+                i === current || !searchable || matches(opt, q) ? (
+                  <option key={opt.label} value={String(i)}>
+                    {opt.label}
+                  </option>
+                ) : null,
+              )}
+            </select>
+          ) : null}
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" aria-hidden="true" />
+        </span>
+      </label>
+
+      {searchable && group && (
+        <div className="col-span-2">
+          <OptionSearch value={q} onChange={setQ} label={group.label} />
+        </div>
+      )}
     </div>
   );
 }

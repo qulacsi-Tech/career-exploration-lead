@@ -11,7 +11,7 @@ from repositories.college import CollegeRepository, _CREDENTIAL_PATTERNS
 
 # The filter each type code stands for.
 KEY_OF_CODE = {
-    "c": "course", "sm": "stream", "sp": "specialisation", "ct": "city", "ex": "exam", "tc": "ownership",
+    "c": "course", "sm": "stream", "sp": "specialisation", "ct": "city", "st": "state", "ex": "exam", "tc": "ownership",
     "pm": "mode", "ag": "ranking_list", "ap": "approval", "lv": "level", "cr": "credential",
 }
 # Options that are fixed words, not read from the directory.
@@ -29,7 +29,7 @@ async def _wanted(db: AsyncSession) -> dict[str, list[tuple[str, str]]]:
     same = lambda names: [(n, n) for n in names]  # noqa: E731
     wanted = {
         "c": same(facets["courses"]), "sm": same(facets["streams"]), "sp": same(facets["specialisations"]),
-        "ct": same(facets["cities"]), "ex": same(facets["exams"]), "pm": same(facets["modes"]),
+        "ct": same(facets["cities"]), "st": same(facets["states"]), "ex": same(facets["exams"]), "pm": same(facets["modes"]),
         "ap": same(facets["approvals"]), "ag": [(slug, name) for slug, name in lists],
     }
     for code, values in _FIXED.items():
