@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { NotificationList } from "@/components/notifications/notification-list";
@@ -16,7 +16,14 @@ import { useNotifications } from "@/lib/use-notifications";
  */
 export function NotificationBell({ viewAllHref, live: keepSocket, tone = "light" }: { viewAllHref: string; live: boolean; tone?: "light" | "plain" }) {
   const [open, setOpen] = useState(false);
+  // On a phone the bell sits well in from the right edge, so a dropdown pinned to it ran off the left of the screen.
+  // There the panel is fixed across the screen instead, just under the header: `top` is the header's bottom edge.
+  const [top, setTop] = useState(72);
   const panel = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    if (!open) setTop(Math.round(panel.current?.closest("header")?.getBoundingClientRect().bottom ?? panel.current?.getBoundingClientRect().bottom ?? 72) + 8);
+    setOpen((o) => !o);
+  };
   const live = useNotifications({ enabled: true, live: keepSocket, withList: open });
 
   const badge = Math.max(live.count.unread, live.count.pendingAck);
@@ -45,7 +52,7 @@ export function NotificationBell({ viewAllHref, live: keepSocket, tone = "light"
     <div ref={panel} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={badge > 0 ? `Notifications, ${badge} need your attention` : "Notifications"}
@@ -69,7 +76,8 @@ export function NotificationBell({ viewAllHref, live: keepSocket, tone = "light"
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 top-full z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
+          style={{ "--bell-top": `${top}px` } as CSSProperties}
+          className="fixed inset-x-3 top-[var(--bell-top)] z-50 overflow-hidden rounded-xl border border-line bg-surface shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[24rem]"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="font-display text-sm font-bold text-ink">Notifications</h2>
@@ -77,7 +85,7 @@ export function NotificationBell({ viewAllHref, live: keepSocket, tone = "light"
               View all
             </Link>
           </div>
-          <div className="max-h-[26rem] overflow-y-auto">
+          <div className="max-h-[min(26rem,calc(100dvh-var(--bell-top)-5rem))] overflow-y-auto sm:max-h-[26rem]">
             {live.items === null ? (
               <p className="px-4 py-8 text-center text-sm text-ink-soft">{live.failed ? "Could not load notifications." : "Loading…"}</p>
             ) : (

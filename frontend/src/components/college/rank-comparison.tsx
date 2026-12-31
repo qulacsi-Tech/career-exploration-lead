@@ -21,7 +21,7 @@ export function RankComparison({ peers, currentSlug }: { peers: RankPeer[]; curr
   const circumference = 2 * Math.PI * radius;
 
   return (
-    <div className="grid gap-8 md:grid-cols-[13rem_minmax(0,1fr)] md:items-center">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[13rem_minmax(0,1fr)] md:items-center">
       <figure className="mx-auto text-center" aria-label={`Place ${place} of ${total} colleges compared`}>
         <div className="relative h-40 w-40">
           <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" aria-hidden="true">
@@ -45,7 +45,7 @@ export function RankComparison({ peers, currentSlug }: { peers: RankPeer[]; curr
         <figcaption className="mt-2 text-sm text-ink-soft">among the colleges compared</figcaption>
       </figure>
 
-      <ol className="space-y-2.5">
+      <ol className="min-w-0 space-y-2.5">
         {sorted.map((p, i) => {
           const me = p.slug === currentSlug;
           const width = Math.max(8, Math.round((best / p.rank) * 100));

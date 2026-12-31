@@ -425,7 +425,12 @@ export function CollegeMasthead({
                     <span aria-hidden>&bull;</span>
                     <Stars score={rating} className="h-3.5 w-3.5" />
                     <span>{reviewCount.toLocaleString("en-IN")}</span>
-                    {admissionsOpen && <AdmissionsOpenBadge size="sm" className="ml-1 hidden sm:inline-flex" />}
+                    {/* Wrapped: the badge's own inline-flex beat `hidden`, so on a phone it showed and ran under Apply Now. */}
+                    {admissionsOpen && (
+                      <span className="ml-1 hidden sm:inline-flex">
+                        <AdmissionsOpenBadge size="sm" />
+                      </span>
+                    )}
                   </p>
                 </div>
                 <ActionButton

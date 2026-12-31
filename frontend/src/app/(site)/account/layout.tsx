@@ -50,12 +50,13 @@ export default async function AccountLayout({ children }: LayoutProps<"/account"
             <div className="min-w-0 flex-1">
               <h1 className="truncate font-display text-xl font-extrabold text-ink sm:text-2xl" title={user.name}>{user.name}</h1>
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
-                <span className="truncate" title={user.email}>{user.email}</span>
+                <span className="min-w-0 max-w-full truncate" title={user.email}>{user.email}</span>
                 {user.authProvider === "google" && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-ink-soft">Google account</span>}
                 <span className="rounded-full bg-white px-2 py-0.5 font-mono text-xs font-bold text-brand-ink" title="Member ID">{memberId}</span>
               </p>
             </div>
-            <dl className="flex divide-x divide-line rounded-2xl bg-white/80 py-1.5 text-center shadow-sm">
+            {/* A row of its own under the name on a phone, so the name and email keep the width they need. */}
+            <dl className="grid w-full grid-cols-3 divide-x divide-line rounded-2xl bg-white/80 py-1.5 text-center shadow-sm sm:flex sm:w-auto">
               {[
                 ["Saved", savedSlugs.length],
                 ["Enquiries", leads.length],

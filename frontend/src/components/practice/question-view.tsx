@@ -60,7 +60,8 @@ export function QuestionView({
 
   return (
     /*
-      Split from lg up, stacked below it.
+      Split from lg up, stacked below it. Stacked, the two scroll together as one column (the region around them
+      scrolls), so nothing is cut off on a phone; the split panes scrolling apart is a wide-screen thing.
 
       Each pane owns its own scrollbar and the row itself does not scroll —
       `min-h-0` on both is what allows them to shrink inside the shell instead
@@ -73,9 +74,9 @@ export function QuestionView({
       leaves the pane — and the reader's scroll position in it — untouched, and
       only a change of passage replaces it.
     */
-    <div className="grid h-full min-h-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6">
       <StimulusPane key={stimulus.id} stimulus={stimulus} />
-      <div className="min-h-0 overflow-y-auto pr-1 lg:pr-2">{body}</div>
+      <div className="lg:min-h-0 lg:overflow-y-auto lg:pr-2">{body}</div>
     </div>
   );
 }
