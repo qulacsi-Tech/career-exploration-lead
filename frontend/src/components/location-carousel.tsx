@@ -7,6 +7,7 @@ import type { HomeLocation } from "@/lib/api";
 import { mediaUrl } from "@/lib/media";
 import type { LocationHighlights } from "@/lib/location-colleges";
 import { collegeKey } from "@/lib/entity-url";
+import { HubSlider } from "@/components/hub-slider";
 
 /**
  * Destination hubs, as a stack of cards that cover each other as the page scrolls.
@@ -31,6 +32,11 @@ import { collegeKey } from "@/lib/entity-url";
  * slightly and dims as the next one rises over it. Each card names its own scroll
  * timeline and the card before it listens to that name, so the covered card is driven
  * by the card that is covering it. Elsewhere the cards simply stack, which reads fine.
+ *
+ * ## Phones
+ *
+ * On a phone the card is a column, taller than the room under the headers, so nothing pins: the list is a sideways
+ * carousel instead, one card a slide, with Prev / Next and dots (components/hub-slider.tsx).
  *
  * ## Short screens
  *
@@ -70,7 +76,7 @@ export function LocationCarousel({
       </div>
 
       <div className="mx-auto w-[90%] max-w-[1500px] pt-3 sm:pt-4">
-        <ol className="hub-stack" style={{ "--hub-scope": scope } as CSSProperties}>
+        <HubSlider style={{ "--hub-scope": scope } as CSSProperties} labels={locations.map((l) => l.name)}>
           {locations.map((location, index) => (
             <li
               key={location.slug}
@@ -86,7 +92,7 @@ export function LocationCarousel({
               <DestinationCard location={location} index={index} card={card} highlights={highlights[location.slug]} />
             </li>
           ))}
-        </ol>
+        </HubSlider>
       </div>
     </section>
   );
@@ -155,7 +161,7 @@ function DestinationCard({
       className={`hub-stack-card group relative grid h-full w-full grid-cols-1 gap-4 overflow-hidden rounded-[32px] border border-line bg-surface p-3 shadow-[0_30px_70px_-30px_rgba(28,33,40,0.4)] md:grid-cols-2 md:gap-8 md:p-4 lg:gap-12`}
     >
       {/* Photo: exactly the left half of the card, with an overlay of rankings and placements. A plain strip at the top on a phone. */}
-      <Link href={photoHref} aria-label={highlight ? `${highlight.name}` : `${location.name} colleges`} className="relative block h-48 overflow-hidden rounded-[22px] bg-brand-ink md:h-full">
+      <Link href={photoHref} aria-label={highlight ? `${highlight.name}` : `${location.name} colleges`} className="relative block h-72 overflow-hidden rounded-[22px] bg-brand-ink md:h-full">
         {photo.startsWith("/api/") ? (
           // Uploaded in the admin: served by the API, so a plain img rather than next/image.
           // eslint-disable-next-line @next/next/no-img-element
@@ -214,7 +220,8 @@ function DestinationCard({
                 )}
                 </div>
                 {highlight?.about && (
-                  <p className="line-clamp-2 max-w-md text-xs font-normal leading-relaxed text-white/95 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)] sm:line-clamp-3 sm:text-[13px]">
+                  // Left off a phone: the photo is too short for it as well as the name and the figures, and it pushed the name out.
+                  <p className="hidden max-w-md text-xs font-normal leading-relaxed text-white/95 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)] sm:line-clamp-3 sm:text-[13px]">
                     {highlight.about}
                   </p>
                 )}
@@ -227,11 +234,12 @@ function DestinationCard({
             )}
           </div>
 
-          {/* The figures: small tiles that wrap to as many rows as the width needs. */}
+          {/* The figures: small tiles that wrap to as many rows as the width needs. Four fit on one row on a phone
+              (4rem each), so they take one row of the photo, not two. */}
           {stats.length > 0 && (
-            <dl className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1.5">
+            <dl className="grid shrink-0 grid-cols-[repeat(auto-fit,minmax(4rem,1fr))] gap-1.5">
               {stats.map((stat) => (
-                <div key={stat.label} className="flex min-w-0 flex-col items-center rounded-xl border border-white/20 bg-white/10 px-1.5 py-2 text-center text-white backdrop-blur-md">
+                <div key={stat.label} className="flex min-w-0 flex-col items-center rounded-xl border border-white/20 bg-white/10 px-1 py-1.5 text-center text-white backdrop-blur-md sm:px-1.5 sm:py-2">
                   <stat.icon className="h-3 w-3 text-white/80" strokeWidth={1.75} aria-hidden="true" />
                   <dd className="mt-1 max-w-full truncate font-display text-sm font-semibold leading-none tracking-tight sm:text-base">{stat.value}</dd>
                   <dt className="mt-1 max-w-full text-xs font-medium leading-tight text-white/70">{stat.label}</dt>

@@ -873,14 +873,31 @@ body {
 }
 
 /* On a phone the card is a column (photo above, text below) and is taller than the room under
-   the headers, so it runs as a plain list rather than pinning. */
+   the headers, so nothing pins: the list is a sideways carousel, one card a slide (Prev / Next and
+   the dots: components/hub-slider.tsx). No cover effect either, since no card covers another. */
 @media (max-width: 767px) {
-  .hub-stack-item {
-    position: static;
-    height: auto;
+  .hub-stack {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
+  .hub-stack::-webkit-scrollbar {
+    display: none;
+  }
+  .hub-stack-item,
   .hub-stack-item:not(:last-child) {
-    margin-bottom: 1.25rem;
+    position: static;
+    flex: 0 0 100%;
+    height: auto;
+    margin-bottom: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .hub-stack-card {
+    animation: none !important;
   }
 }
 

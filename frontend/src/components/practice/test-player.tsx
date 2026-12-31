@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   type MockTest,
   stimulusById,
@@ -340,7 +340,8 @@ export function TestPlayer({
             and the region scrolls normally.
           */}
           {stimulus ? (
-            <div className="min-h-0 flex-1 overflow-hidden px-4 py-4 sm:px-6">
+            // Below lg the passage and the question stack, and scroll together as one column.
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:overflow-hidden">
               <QuestionView
                 question={current}
                 stimulus={stimulus}
@@ -445,12 +446,13 @@ function ActionBar({
       consequential buttons here and the one that ends the paper should not be
       adjacent to the one used on every question.
     */
-    <div className="shrink-0 border-t border-line bg-surface px-4 py-3 sm:px-6">
-      <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-2">
+    <div className="shrink-0 border-t border-line bg-surface px-3 py-2.5 sm:px-6 sm:py-3">
+      {/* A phone: the four actions in two rows of two, then navigation and Submit on a row of their own. */}
+      <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <button
           type="button"
           onClick={onSave}
-          className="rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          className="rounded-lg px-2 py-2 text-xs font-semibold text-white transition hover:opacity-90 sm:px-4 sm:py-2.5 sm:text-sm"
           style={{ background: "var(--practice-answered)" }}
         >
           Save &amp; Next
@@ -459,7 +461,7 @@ function ActionBar({
         <button
           type="button"
           onClick={onSaveAndMark}
-          className="rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          className="rounded-lg px-2 py-2 text-xs font-semibold text-white transition hover:opacity-90 sm:px-4 sm:py-2.5 sm:text-sm"
           style={{ background: "var(--practice-marked)" }}
         >
           Save &amp; Mark for Review
@@ -468,7 +470,7 @@ function ActionBar({
         <button
           type="button"
           onClick={onClear}
-          className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand hover:text-brand"
+          className="rounded-lg border border-line bg-surface px-2 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand hover:text-brand sm:px-4 sm:py-2.5 sm:text-sm"
         >
           Clear Response
         </button>
@@ -476,7 +478,7 @@ function ActionBar({
         <button
           type="button"
           onClick={onMarkAndNext}
-          className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand hover:text-brand"
+          className="rounded-lg border border-line bg-surface px-2 py-2 text-xs font-semibold text-ink-soft transition hover:border-brand hover:text-brand sm:px-4 sm:py-2.5 sm:text-sm"
         >
           Mark for Review &amp; Next
         </button>
@@ -484,13 +486,13 @@ function ActionBar({
         {/* ml-auto pushes navigation and Submit to the far edge on a wide row,
             and folds them onto the next line rather than squashing when the
             four actions above already fill it. */}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="col-span-2 flex items-center gap-2 sm:ml-auto">
           <button
             type="button"
             onClick={onBack}
             disabled={!canGoBack}
             aria-label="Previous question"
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink-soft transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink-soft transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 sm:py-2.5"
           >
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
@@ -499,7 +501,7 @@ function ActionBar({
             onClick={onNext}
             disabled={!canGoNext}
             aria-label="Next question"
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink-soft transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink-soft transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 sm:py-2.5"
           >
             Next <ChevronRight className="h-4 w-4" />
           </button>
@@ -507,7 +509,7 @@ function ActionBar({
           <button
             type="button"
             onClick={onSubmit}
-            className="ml-2 rounded-lg bg-brand px-6 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark"
+            className="ml-auto rounded-lg bg-brand px-6 py-2 text-sm font-bold text-white transition hover:bg-brand-dark sm:ml-2 sm:py-2.5"
           >
             Submit
           </button>
@@ -534,8 +536,20 @@ function PaletteRail({
   attempt: Attempt;
   onJump: (index: number) => void;
 }) {
+  // Below lg the palette stacks under the question in a screen-tall frame, where left open it took the question's
+  // room. There it is a bar that opens it, closed to begin with, and open it takes at most part of the screen.
+  const [phoneOpen, setPhoneOpen] = useState(false);
   return (
-    <div className="flex shrink-0 border-t border-line lg:border-l lg:border-t-0">
+    <div className="flex shrink-0 flex-col border-t border-line lg:flex-row lg:border-l lg:border-t-0">
+      <button
+        type="button"
+        onClick={() => setPhoneOpen((value) => !value)}
+        aria-expanded={phoneOpen}
+        className="flex items-center justify-between bg-bg-alt px-4 py-2 text-sm font-semibold text-ink lg:hidden"
+      >
+        Question palette
+        <ChevronDown className={`h-4 w-4 transition ${phoneOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
       {/*
         The collapse handle. Folding the palette away buys reading width, which
         matters most on a long passage and on a tablet — exactly where the
@@ -552,8 +566,8 @@ function PaletteRail({
         {open ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
       </button>
 
-      {open && (
-        <div className="w-full overflow-y-auto bg-surface px-4 py-5 lg:w-80 lg:shrink-0">
+      {(open || phoneOpen) && (
+        <div className={`w-full overflow-y-auto bg-surface px-4 py-4 max-lg:max-h-[45dvh] lg:w-80 lg:shrink-0 lg:py-5 ${phoneOpen ? "" : "max-lg:hidden"} ${open ? "" : "lg:hidden"}`}>
           <QuestionPalette test={test} attempt={attempt} onJump={onJump} />
         </div>
       )}

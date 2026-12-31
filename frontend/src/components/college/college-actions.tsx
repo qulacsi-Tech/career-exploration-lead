@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSessionUser, type SessionUser } from "@/lib/auth-actions";
@@ -87,6 +87,17 @@ export function CollegeActions({ slug, name, courses, programmes = [], brochureU
     },
     [slug],
   );
+
+  // A college page opened as /college/<slug>?apply=1 (a listing card's Apply) opens Apply Now at once. The flag
+  // is taken off the address so a reload or a shared link does not open the form again.
+  useEffect(() => {
+    if (!slug) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("apply") !== "1") return;
+    url.searchParams.delete("apply");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    queueMicrotask(() => void start("apply"));
+  }, [slug, start]);
 
   const ensureSignedIn = useCallback(async (reason: string, resume: () => void, options?: { allowAdmin?: boolean }) => {
     const user = await getSessionUser();

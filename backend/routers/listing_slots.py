@@ -1,6 +1,7 @@
-"""The banners, filter strips and ads shown between the colleges on a listing page, and the banners and ads on the articles pages.
+"""The banners, filter strips, ads and promotional cards shown between the colleges on a listing page, and the banners and ads on the articles pages.
 
-Each slot says what it is (a banner, a strip of one-tap filters, or an advertiser's picture), where
+Each slot says what it is (a banner, a strip of one-tap filters, an advertiser's picture, or a row of
+promotional cards, each with its own text and button link), where
 it goes (after how many colleges, and whether it repeats) and how it looks (a preset or custom
 background). The admin edits the whole list at once; the public read is open.
 
@@ -41,9 +42,57 @@ Group = Literal[
 ]
 
 
+MAX_PROMO_ITEMS = 12
+
+
+def _check_link(value: str) -> str:
+    """Empty, a path on this site, or an https address."""
+    value = value.strip()
+    if value and not ((value.startswith("/") and not value.startswith("//")) or value.startswith("https://")):
+        raise ValueError("must start with / or https://")
+    return value
+
+
+def _check_upload(value: str) -> str:
+    """Empty, or a path to one of our own uploads. Never an external address."""
+    value = value.strip()
+    if value and not (value.startswith("/api/uploads/") and ".." not in value):
+        raise ValueError("must be an image uploaded through the admin")
+    return value
+
+
+class PromoItem(BaseModel):
+    """One card of a promotional row: a picture (optional), a small tag, a title, a line of text and a button."""
+
+    id: str = Field(min_length=1, max_length=40)
+    tag: str = Field(default="", max_length=30)
+    title: str = Field(default="", max_length=100)
+    text: str = Field(default="", max_length=240)
+    image: str = Field(default="", max_length=200)
+    buttonLabel: str = Field(default="", max_length=40)
+    href: str = Field(default="", max_length=300)
+
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("id", "tag", "title", "text", "buttonLabel")
+    @classmethod
+    def _trim(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("image")
+    @classmethod
+    def _upload_path(cls, value: str) -> str:
+        return _check_upload(value)
+
+    @field_validator("href")
+    @classmethod
+    def _link(cls, value: str) -> str:
+        return _check_link(value)
+
+
 class Slot(BaseModel):
     id: str = Field(min_length=1, max_length=40)
-    type: Literal["banner", "filter", "ad"]
+    type: Literal["banner", "filter", "ad", "promo"]
     enabled: bool = True
     # Where it goes: between the items of the list (colleges, stories, or the sections of a story), or in
     # the right-hand column.
@@ -83,6 +132,9 @@ class Slot(BaseModel):
     hint: str = Field(default="", max_length=140)
     limit: int = Field(default=8, ge=1, le=20)
 
+    # Promotional: the cards under the title and hint, in order.
+    items: list[PromoItem] = Field(default_factory=list, max_length=MAX_PROMO_ITEMS)
+
     model_config = ConfigDict(extra="forbid")
 
     @field_validator("title", "text", "buttonLabel", "alt", "hint", "id")
@@ -101,20 +153,12 @@ class Slot(BaseModel):
     @field_validator("bgImage", "image")
     @classmethod
     def _upload_path(cls, value: str) -> str:
-        """Empty, or a path to one of our own uploads. Never an external address."""
-        value = value.strip()
-        if value and not (value.startswith("/api/uploads/") and ".." not in value):
-            raise ValueError("must be an image uploaded through the admin")
-        return value
+        return _check_upload(value)
 
     @field_validator("buttonHref", "href")
     @classmethod
     def _link(cls, value: str) -> str:
-        """Empty, a path on this site, or an https address."""
-        value = value.strip()
-        if value and not ((value.startswith("/") and not value.startswith("//")) or value.startswith("https://")):
-            raise ValueError("must start with / or https://")
-        return value
+        return _check_link(value)
 
 
 class SlotsBody(BaseModel):

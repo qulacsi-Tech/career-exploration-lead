@@ -3170,7 +3170,10 @@ export async function adminListingHeaderScopes(token: string, page: ListingPage)
 
 // ── What sits between the colleges on a listing page: banners, filter strips, ads ──
 
-export type SlotType = "banner" | "filter" | "ad";
+export type SlotType = "banner" | "filter" | "ad" | "promo";
+
+/** One card of a promotional row: an optional picture and tag, a title, a line of text and a button link. */
+export type PromoItem = { id: string; tag: string; title: string; text: string; image: string; buttonLabel: string; href: string };
 export type SlotPreset = "brand" | "amber" | "emerald" | "ocean" | "plum" | "night" | "cream";
 export type SlotIcon = "compare" | "handshake" | "target" | "sparkles" | "graduation" | "none";
 export type SlotGroup = "location" | "ranking" | "course" | "specialisation" | "credential" | "level" | "mode" | "fees" | "ownership" | "exam" | "approval";
@@ -3210,6 +3213,8 @@ export type ListingSlot = {
   group: SlotGroup;
   hint: string;
   limit: number;
+  /** Promotional: its cards, in order (at most 12). Absent on items saved before the type existed. */
+  items?: PromoItem[];
 };
 
 /** What sits between the listed colleges. `custom` is true when this selection (or the page, with no selection) has a set of its own. */

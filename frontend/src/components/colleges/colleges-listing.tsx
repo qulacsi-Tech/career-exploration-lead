@@ -7,6 +7,8 @@ import Link from "next/link";
 import { Eye, Flame, SearchX, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { ListingHero, introOf } from "@/components/colleges/listing-hero";
 import { ListingCard } from "@/components/colleges/listing-card";
+import { PageJump } from "@/components/ui/page-jump";
+import { PAGE_TOKEN } from "@/lib/page-token";
 import { FilterPanel } from "@/components/colleges/filter-panel";
 import { ListingFilters } from "@/components/colleges/listing-filters";
 import { ListingSlotView } from "@/components/colleges/listing-slot";
@@ -93,7 +95,10 @@ function filterGroups(f: CollegeFacets, rankingLists: RankingList[], picked: { s
     { id: "ownership", label: "Ownership", options: simple("ownership", ["Private", "Government", "Deemed"]) },
     { id: "exam", label: "Exam accepted", options: simple("exam", f.exams) },
     { id: "approval", label: "Approval", options: simple("approval", f.approvals) },
-  ].filter((g) => g.options.length > 0);
+  ]
+    .filter((g) => g.options.length > 0)
+    // Ranks belong to a ranking list alone: picking any other filter leaves the list, so its ranks leave the address and the cards.
+    .map((g) => (g.id === "ranking" ? g : { ...g, resets: [...new Set([...(g.resets ?? []), "ranking_list"])] }));
 }
 
 const NO_FACETS: CollegeFacets = { streams: [], cities: [], states: [], exams: [], approvals: [], modes: [], courses: [], specialisations: [] };
@@ -375,7 +380,7 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
             {colleges.map((college, i) => (
               <Fragment key={college.slug}>
                 <Reveal amount={0.12}>
-                  <ListingCard college={college} badges={badgeOf(college)} selectedRanking={query.ranking_list} />
+                  <ListingCard college={college} badges={badgeOf(college)} selectedRanking={query.ranking_list} serial={(meta.page - 1) * meta.limit + i + 1} />
                 </Reveal>
                 {between.get(i + 1)?.map((slot) => (
                   <Reveal key={slot.id} amount={0.2}>
@@ -401,29 +406,49 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
             )}
           </div>
 
-          {/* Crawlable pagination */}
+          {/* Crawlable pagination. Phones: Prev, the current page in a box to type another into, Next. Wider screens:
+              the page numbers around the current one as well. */}
           {meta.pages > 1 && (
             <nav aria-label="Pagination" className="mt-10 flex flex-wrap items-center justify-center gap-2 text-base">
-              <span className="mr-1 text-sm text-ink-soft">More colleges this way:</span>
-              {Array.from({ length: Math.min(meta.pages, 5) }, (_, i) => i + 1).map((p) => (
+              <span className="mr-1 hidden text-sm text-ink-soft sm:inline">More colleges this way:</span>
+              {page > 1 ? (
+                <Link
+                  href={pageHref(page - 1)}
+                  rel="prev"
+                  className="inline-flex h-10 items-center rounded-full border border-line px-4 font-semibold text-ink-soft transition hover:-translate-y-0.5 hover:border-brand hover:text-brand"
+                >
+                  &larr; Prev
+                </Link>
+              ) : (
+                <span aria-disabled="true" className="inline-flex h-10 items-center rounded-full border border-line px-4 font-semibold text-ink-faint opacity-50 sm:hidden">
+                  &larr; Prev
+                </span>
+              )}
+              <PageJump key={page} page={page} pages={meta.pages} hrefTemplate={pageHref(Number(PAGE_TOKEN))} className="sm:hidden" />
+              {pageWindow(page, meta.pages).map((p) => (
                 <Link
                   key={p}
                   href={pageHref(p)}
                   aria-current={p === page ? "page" : undefined}
-                  className={`grid h-10 min-w-10 place-items-center rounded-full border px-3 font-semibold transition hover:-translate-y-0.5 ${
+                  className={`hidden h-10 min-w-10 place-items-center rounded-full border px-3 font-semibold transition hover:-translate-y-0.5 sm:grid ${
                     p === page ? "border-brand bg-brand text-white shadow-sm" : "border-line text-ink-soft hover:border-brand hover:text-brand"
                   }`}
                 >
                   {p}
                 </Link>
               ))}
-              {page < meta.pages && (
+              {page < meta.pages ? (
                 <Link
                   href={pageHref(page + 1)}
-                  className="rounded-full border border-brand px-5 py-2 font-semibold text-brand transition hover:-translate-y-0.5 hover:bg-brand hover:text-white"
+                  rel="next"
+                  className="inline-flex h-10 items-center rounded-full border border-brand px-4 font-semibold text-brand transition hover:-translate-y-0.5 hover:bg-brand hover:text-white sm:px-5"
                 >
-                  Next page &rarr;
+                  Next<span className="hidden sm:inline">&nbsp;page</span>&nbsp;&rarr;
                 </Link>
+              ) : (
+                <span aria-disabled="true" className="inline-flex h-10 items-center rounded-full border border-line px-4 font-semibold text-ink-faint opacity-50 sm:hidden">
+                  Next &rarr;
+                </span>
               )}
             </nav>
           )}
@@ -449,4 +474,11 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
       )}
     </div>
   );
+}
+
+/** Up to five page numbers with the current one among them: 1-5 at the start, the last five at the end, else two either side. */
+function pageWindow(page: number, pages: number): number[] {
+  const size = Math.min(5, pages);
+  const first = Math.min(Math.max(1, page - 2), pages - size + 1);
+  return Array.from({ length: size }, (_, i) => first + i);
 }

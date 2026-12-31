@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, GitCompareArrows, GraduationCap, HeartHandshake, ImageIcon, Sparkles, Target, type LucideIcon } from "lucide-react";
 import { mediaUrl } from "@/lib/media";
-import type { ListingSlot, SlotIcon, SlotPreset } from "@/lib/api";
+import type { ListingSlot, PromoItem, SlotIcon, SlotPreset } from "@/lib/api";
 
 /**
  * One item between the colleges, drawn from what the admin set in Banners & ads. The public listing
@@ -68,6 +68,7 @@ export function ListingSlotView({
 }) {
   if (slot.type === "ad") return <AdView slot={slot} preview={preview} />;
   if (slot.type === "filter") return <StripView slot={slot} chips={chips} />;
+  if (slot.type === "promo") return <PromoView slot={slot} preview={preview} compact={compact} />;
   return <BannerView slot={slot} compact={compact} />;
 }
 
@@ -189,5 +190,96 @@ function AdView({ slot, preview }: { slot: ListingSlot; preview: boolean }) {
         <span className="absolute right-2 top-2 rounded bg-black/55 px-1.5 py-0.5 text-xs font-semibold text-white">Sponsored</span>
       )}
     </aside>
+  );
+}
+
+/**
+ * A row of promotional cards, each with its own picture, words and button link, under the item's title. The
+ * cards slide sideways on a narrow screen and sit in a grid on a wide one; in a narrow column they stack.
+ */
+function PromoView({ slot, preview, compact }: { slot: ListingSlot; preview: boolean; compact: boolean }) {
+  // A card with nothing in it is not shown; the preview keeps one placeholder so the admin sees where cards go.
+  const items = (slot.items ?? []).filter((it) => it.title || it.text || it.image);
+  if (items.length === 0 && !preview) return null;
+  const { className, style } = look(slot);
+  const light = slot.tone === "light";
+
+  return (
+    <section
+      aria-label={slot.title || "Promotions"}
+      style={style}
+      className={`relative overflow-hidden rounded-2xl px-5 py-5 shadow-md ${compact ? "" : "sm:px-7 sm:py-6"} ${className} ${light ? "text-white" : "text-ink"}`}
+    >
+      <span aria-hidden="true" className={`tcp-float-slow absolute -right-8 -top-10 h-32 w-32 rounded-full ${light ? "bg-white/10" : "bg-brand/10"}`} />
+      {slot.sponsored && (
+        <span className={`absolute right-3 top-2 text-xs font-semibold ${light ? "text-white/70" : "text-ink-faint"}`}>Sponsored</span>
+      )}
+      {(slot.title || slot.hint) && (
+        <div className="relative mb-4 pr-16">
+          {slot.title && <p className={`font-display text-lg font-extrabold leading-tight ${compact ? "" : "sm:text-xl"}`}>{slot.title}</p>}
+          {slot.hint && <p className={`mt-0.5 text-sm ${light ? "text-white/85" : "text-ink-soft"}`}>{slot.hint}</p>}
+        </div>
+      )}
+      {items.length === 0 ? (
+        <div className={`relative grid h-28 place-items-center rounded-xl border-2 border-dashed text-sm ${light ? "border-white/40 text-white/80" : "border-line text-ink-faint"}`}>
+          Add a card to fill this row
+        </div>
+      ) : (
+        <ul
+          className={
+            compact
+              ? "relative space-y-3"
+              : "relative -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:thin] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3"
+          }
+        >
+          {items.map((item) => (
+            <li key={item.id} className={compact ? "" : "w-[78%] shrink-0 snap-start sm:w-auto"}>
+              <PromoCard item={item} slotId={slot.id} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function PromoCard({ item, slotId }: { item: PromoItem; slotId: string }) {
+  const external = isExternal(item.href);
+  const linkProps = external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-black/5 bg-surface text-ink shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      {item.image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={mediaUrl(item.image)} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />
+      )}
+      <div className="flex flex-1 flex-col p-4">
+        {item.tag && (
+          <span className="mb-1.5 self-start rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-bold text-brand">{item.tag}</span>
+        )}
+        {item.title &&
+          (item.href && !item.buttonLabel ? (
+            <Link href={item.href} {...linkProps} data-track={`promo_${slotId}_${item.id}`} className="font-display text-base font-bold leading-snug hover:text-brand">
+              {item.title}
+            </Link>
+          ) : (
+            <p className="font-display text-base font-bold leading-snug">{item.title}</p>
+          ))}
+        {item.text && <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-ink-soft">{item.text}</p>}
+        {item.href && item.buttonLabel && (
+          // The button sits at the foot of the card, so a row of cards lines its buttons up.
+          <div className="mt-auto pt-3">
+            <Link
+              href={item.href}
+              {...linkProps}
+              data-track={`promo_${slotId}_${item.id}`}
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-brand-dark"
+            >
+              {item.buttonLabel}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+      </div>
+    </article>
   );
 }

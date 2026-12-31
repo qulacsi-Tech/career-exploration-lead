@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AdmissionsOpenBadge } from "@/components/college/admissions-badge";
-import { ArrowRight, Award, BookOpen, Download, Eye, Flame, GraduationCap, IndianRupee, MapPin, Medal, Sparkles, Star, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Award, BookOpen, Download, Eye, Flame, GraduationCap, IndianRupee, MapPin, Medal, Sparkles, Star, Trophy } from "lucide-react";
 import type { College } from "@/lib/api";
 import { mediaUrl } from "@/lib/media";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
@@ -29,8 +29,9 @@ const SHORTCUTS = [
 ] as const;
 
 /** One friendly line about the college, chosen from what we already know about it. */
-function vibe(college: College, badges?: CardBadges): string {
-  const rank = college.ranking?.rank;
+function vibe(college: College, badges?: CardBadges, ranked = false): string {
+  // Rank lines only on a ranking list's page: elsewhere the cards say nothing about ranks.
+  const rank = ranked ? college.ranking?.rank : undefined;
   if (rank && rank <= 3) return "A heavyweight on the ranking board.";
   if (rank && rank <= 10) return "Sitting pretty in the top ten.";
   if (college.rating >= 4.5 && college.reviewCount >= 100) return "Students are rather fond of this one.";
@@ -70,9 +71,12 @@ export function ListingCard({
   college,
   badges,
   selectedRanking,
+  serial,
 }: {
   college: College;
   badges?: CardBadges;
+  /** The card's place in the list (1, 2, 3... across pages), shown in the left block when the page is not a ranking list. */
+  serial?: number;
   /** Slug of the ranking list the page is filtered by. That ranking takes the left block; the college's other rankings go top right. */
   selectedRanking?: string;
 }) {
@@ -93,15 +97,19 @@ export function ListingCard({
       />
 
       {/* Rank shows only on a ranking list's page; a general listing has no rank block at all. */}
-      {picked && (
+      {picked ? (
         <span className="absolute right-0 top-0 max-w-[calc(100%-1.5rem)] truncate rounded-bl-xl bg-brand-ink px-3 py-1 text-xs font-bold tracking-wide text-white @lg:hidden">
           {`#${picked.rank} ${picked.shortName || picked.name}`}
         </span>
-      )}
+      ) : serial ? (
+        <span className="absolute right-0 top-0 rounded-bl-xl bg-brand-soft px-3 py-1 text-xs font-bold tracking-wide text-brand @lg:hidden" aria-label={`Number ${serial} in the list`}>
+          {serial}
+        </span>
+      ) : null}
 
       {/* The corner ribbon is 24px tall. The content starts below it rather than reserving room to its right: a
           ranking or status name is often wider than any fixed reservation, and on a phone it ran over the title. */}
-      <div className={`flex gap-4 p-5 pl-6 @2xl:gap-5 ${picked ? "pt-9 @lg:pt-5" : ""}`}>
+      <div className={`flex gap-4 p-5 pl-6 @2xl:gap-5 ${picked || serial ? "pt-9 @lg:pt-5" : ""}`}>
         {picked && (
           <div
             className="hidden w-[6.25rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-brand-soft to-bg-alt px-2 py-3 text-center @lg:flex"
@@ -112,6 +120,18 @@ export function ListingCard({
               {picked.rank}
             </span>
             <span title={picked.name} className="mt-1.5 line-clamp-3 text-xs font-bold leading-tight text-brand">{picked.shortName || picked.name}</span>
+          </div>
+        )}
+        {/* Any other list numbers its cards in order instead: a rank only means something on its own ranking list. */}
+        {!picked && serial && (
+          <div
+            className="hidden w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-brand-soft to-bg-alt px-2 py-3 text-center @lg:flex"
+            aria-label={`Number ${serial} in the list`}
+          >
+            <span className="text-xs font-bold uppercase tracking-wider text-brand/70">S.No.</span>
+            <span className="mt-1 bg-gradient-to-b from-brand to-brand-ink bg-clip-text font-display text-4xl font-extrabold leading-none tracking-tight text-transparent transition duration-300 group-hover:scale-110">
+              {serial}
+            </span>
           </div>
         )}
 
@@ -140,9 +160,19 @@ export function ListingCard({
               >
                 {college.name}
               </Link>
+              {/* Opens the college's own page with its Apply Now form already showing. */}
+              <Link
+                href={`${href}?apply=1`}
+                data-track="cta_apply"
+                aria-label={`Apply to ${college.name}`}
+                className="ml-2 inline-flex min-h-6 translate-y-[-2px] items-center gap-1 whitespace-nowrap rounded-full bg-brand px-2.5 py-0.5 align-middle text-xs font-bold text-white shadow-sm transition hover:bg-brand-dark"
+              >
+                Apply
+                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              </Link>
               <p className="mt-0.5 flex items-center gap-1.5 text-sm italic text-brand-ink/80">
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
-                {vibe(college, badges)}
+                {vibe(college, badges, !!picked)}
               </p>
 
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink">
@@ -178,10 +208,12 @@ export function ListingCard({
 
             </div>
 
-            {/* The empty corner of a wide card: the rankings other than the one the page is showing. */}
-            <div className="hidden shrink-0 flex-col items-end gap-2.5 @2xl:flex">
-              <RankingsChip college={college} exclude={picked?.slug} />
-            </div>
+            {/* The empty corner of a wide card, on a ranking list only: the college's rankings other than the one the page is showing. */}
+            {picked && (
+              <div className="hidden shrink-0 flex-col items-end gap-2.5 @2xl:flex">
+                <RankingsChip college={college} exclude={picked.slug} />
+              </div>
+            )}
           </div>
 
           <div className="mt-5 flex flex-col gap-4 @2xl:flex-row @2xl:items-stretch @2xl:justify-between">

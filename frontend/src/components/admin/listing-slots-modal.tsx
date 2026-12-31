@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Copy, Image as ImageIcon, LayoutPanelTop, ListFilter, Megaphone, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, GalleryHorizontal, Image as ImageIcon, LayoutPanelTop, ListFilter, Megaphone, Plus, Trash2 } from "lucide-react";
 import { loadListingSlots, loadSlotTargets, resetListingSlots, saveListingSlots } from "@/lib/admin-actions";
-import type { ListingSlot, SlotGroup, SlotPage, SlotPlacement, SlotType } from "@/lib/api";
+import type { ListingSlot, PromoItem, SlotGroup, SlotPage, SlotPlacement, SlotType } from "@/lib/api";
 import type { MenuGroup } from "@/components/colleges-menu";
 import { scopeOfHref } from "@/lib/listing-scope";
 import { AdminModal } from "@/components/admin/admin-modal";
@@ -17,7 +17,11 @@ const TYPES: Record<SlotType, { label: string; Icon: typeof Megaphone }> = {
   banner: { label: "Banner", Icon: LayoutPanelTop },
   filter: { label: "Filter strip", Icon: ListFilter },
   ad: { label: "Ad picture", Icon: ImageIcon },
+  promo: { label: "Promotional", Icon: GalleryHorizontal },
 };
+
+/** The most cards one promotional item holds (the API refuses more). */
+const MAX_PROMO_ITEMS = 12;
 
 const GROUPS: { id: SlotGroup; label: string; menu?: string; sample?: string[] }[] = [
   { id: "location", label: "Location", menu: "Colleges by Location" },
@@ -60,19 +64,24 @@ const COLUMNS: SlotPlacement[] = ["left", "sidebar"];
 const placementLabel = (page: SlotPage, id: SlotPlacement | undefined) => PLACEMENTS[page].find((p) => p.id === (id ?? "inline"))?.label ?? "";
 
 /** A filter strip is a college-filter idea, so only the colleges page has it. */
-const typesFor = (page: SlotPage): SlotType[] => (page === "colleges" ? ["banner", "filter", "ad"] : ["banner", "ad"]);
+const typesFor = (page: SlotPage): SlotType[] => (page === "colleges" ? ["banner", "filter", "ad", "promo"] : ["banner", "ad", "promo"]);
 
 const newId = () => Math.random().toString(36).slice(2, 10);
+
+function blankCard(n: number): PromoItem {
+  return { id: newId(), tag: "", title: `Offer ${n}`, text: "", image: "", buttonLabel: "Know more", href: "/enquiry" };
+}
 
 function blank(type: SlotType, after: number): ListingSlot {
   return {
     id: newId(), type, enabled: true, placement: "inline", after, every: 0,
     bgMode: "preset", bgPreset: "brand", bgFrom: "#7b1a2a", bgTo: "#ce4355", bgImage: "", tone: "light",
-    title: type === "banner" ? "Your headline here" : type === "filter" ? "Filter by location" : "",
+    title: type === "banner" ? "Your headline here" : type === "filter" ? "Filter by location" : type === "promo" ? "Handpicked for you" : "",
     text: "", buttonLabel: type === "banner" ? "Learn more" : "", buttonHref: type === "banner" ? "/enquiry" : "",
     icon: "sparkles", sponsored: type === "ad",
     image: "", href: "", alt: "",
     group: "location", hint: "", limit: 8,
+    items: type === "promo" ? [blankCard(1), blankCard(2)] : [],
   };
 }
 
@@ -187,7 +196,7 @@ function SlotsDialog({ page, onClose }: { page: SlotPage; onClose: () => void })
   };
   const duplicate = (slot: ListingSlot) => {
     if (!slots) return;
-    const copy = { ...slot, id: newId(), after: slot.after + 1 };
+    const copy = { ...slot, id: newId(), after: slot.after + 1, items: (slot.items ?? []).map((it) => ({ ...it, id: newId() })) };
     edit([...slots, copy]);
     setSelected(copy.id);
   };
@@ -633,6 +642,8 @@ function SlotForm({ slot, page, stories, onChange }: { slot: ListingSlot; page: 
         </div>
       )}
 
+      {slot.type === "promo" && <PromoFields slot={slot} onChange={onChange} />}
+
       {slot.type !== "filter" && (
         <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={slot.sponsored} onChange={(e) => onChange({ sponsored: e.target.checked })} className="h-4 w-4 accent-[var(--color-brand)]" />
@@ -753,6 +764,66 @@ function StoryPicker({
         </button>
       )}
     </fieldset>
+  );
+}
+
+/** A promotional item's title and hint, then its cards: each with a picture, tag, title, text and button link, in order. */
+function PromoFields({ slot, onChange }: { slot: ListingSlot; onChange: (change: Partial<ListingSlot>) => void }) {
+  const items = slot.items ?? [];
+  const setItems = (next: PromoItem[]) => onChange({ items: next });
+  const patchItem = (id: string, change: Partial<PromoItem>) => setItems(items.map((it) => (it.id === id ? { ...it, ...change } : it)));
+  const moveItem = (i: number, by: -1 | 1) => {
+    const j = i + by;
+    if (j < 0 || j >= items.length) return;
+    const next = [...items];
+    [next[i], next[j]] = [next[j], next[i]];
+    setItems(next);
+  };
+
+  return (
+    <div className="space-y-4">
+      <Field label="Title" hint="Shown above the cards. Leave empty for none."><input value={slot.title} maxLength={140} onChange={(e) => onChange({ title: e.target.value })} className={INPUT} /></Field>
+      <Field label="Small line under the title"><input value={slot.hint} maxLength={140} onChange={(e) => onChange({ hint: e.target.value })} className={INPUT} /></Field>
+
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold text-ink">Cards ({items.length}/{MAX_PROMO_ITEMS})</p>
+        <button
+          type="button"
+          disabled={items.length >= MAX_PROMO_ITEMS}
+          onClick={() => setItems([...items, blankCard(items.length + 1)])}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand hover:text-brand disabled:opacity-40"
+        >
+          <Plus className="h-3.5 w-3.5" /> Add card
+        </button>
+      </div>
+      {items.length === 0 && <p className="rounded-lg border border-dashed border-line px-4 py-4 text-center text-xs text-ink-faint">No cards yet. Nothing shows on the page until a card is added.</p>}
+
+      <ol className="space-y-3">
+        {items.map((item, i) => (
+          <li key={item.id} className="space-y-3 rounded-lg border border-line bg-bg-alt/60 p-3">
+            <div className="flex items-center gap-1">
+              <span className="mr-auto text-xs font-bold text-ink">Card {i + 1}</span>
+              <IconButton label="Move card up" disabled={i === 0} onClick={() => moveItem(i, -1)}><ArrowUp className="h-4 w-4" /></IconButton>
+              <IconButton label="Move card down" disabled={i === items.length - 1} onClick={() => moveItem(i, 1)}><ArrowDown className="h-4 w-4" /></IconButton>
+              <IconButton label="Delete card" danger onClick={() => setItems(items.filter((it) => it.id !== item.id))}><Trash2 className="h-4 w-4" /></IconButton>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+              <Field label="Title"><input value={item.title} maxLength={100} onChange={(e) => patchItem(item.id, { title: e.target.value })} className={INPUT} /></Field>
+              <Field label="Tag" hint="Optional, e.g. New"><input value={item.tag} maxLength={30} onChange={(e) => patchItem(item.id, { tag: e.target.value })} className={INPUT} /></Field>
+            </div>
+            <Field label="Text"><textarea rows={2} value={item.text} maxLength={240} onChange={(e) => patchItem(item.id, { text: e.target.value })} className={INPUT} /></Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Button text" hint="Empty: the title itself is the link."><input value={item.buttonLabel} maxLength={40} onChange={(e) => patchItem(item.id, { buttonLabel: e.target.value })} className={INPUT} /></Field>
+              <Field label="Link" hint="/page or https://…"><input value={item.href} maxLength={300} onChange={(e) => patchItem(item.id, { href: e.target.value })} className={INPUT} /></Field>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-ink">Picture <span className="font-normal text-ink-faint">(optional)</span></p>
+              <ImageUploadField kind="banner" value={item.image} onChange={(image) => patchItem(item.id, { image })} fallbackNote="The card shows without a picture." />
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
