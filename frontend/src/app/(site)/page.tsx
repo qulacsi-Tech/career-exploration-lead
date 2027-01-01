@@ -1,7 +1,7 @@
 import { withSeo } from "@/lib/page-seo";
 import type { Metadata } from "next";
 import { mergeHomeCopy } from "@/lib/home-copy";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet, mediaUrl } from "@/lib/media";
 import Link from "next/link";
 import Image from "next/image";
 import { HeroCarousel } from "@/components/hero-carousel";
@@ -201,7 +201,7 @@ export default async function Home() {
                   // Uploaded picture: plain img, as in the hero.
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={mediaUrl(copy.promoBanner.image)}
+                    src={mediaImage(copy.promoBanner.image, 1080)} srcSet={mediaSrcSet(copy.promoBanner.image, 1080)} sizes="50vw"
                     alt={copy.promoBanner.imageAlt}
                     className="absolute inset-0 h-full w-full object-cover"
                   />

@@ -3,7 +3,7 @@ import { BadgeCheck, Sparkles } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { HeroIntro } from "@/components/colleges/hero-intro";
 import { ShareLinks } from "@/components/colleges/share-links";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet, mediaUrl } from "@/lib/media";
 import type { ListingHeader } from "@/lib/api";
 import { ActionButton } from "@/components/college/college-actions";
 
@@ -48,7 +48,7 @@ export function ListingHero({
             <div className="mt-2 inline-flex items-center gap-3 rounded-full border border-line bg-surface/80 py-1.5 pl-1.5 pr-4 shadow-sm">
               {author.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={mediaUrl(author.photo)} alt={author.name} className="h-10 w-10 rounded-full object-cover ring-2 ring-brand-soft" />
+                <img src={mediaImage(author.photo, 64)} srcSet={mediaSrcSet(author.photo, 64)} sizes="40px" alt={author.name} className="h-10 w-10 rounded-full object-cover ring-2 ring-brand-soft" />
               ) : (
                 <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-brand-ink">
                   {author.name.charAt(0).toUpperCase()}

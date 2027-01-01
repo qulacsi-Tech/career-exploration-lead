@@ -996,6 +996,12 @@ body {
 }
 .tcp-float { animation: tcp-float 7s ease-in-out infinite; }
 .tcp-float-slow { animation: tcp-float 11s ease-in-out infinite reverse; }
+/* A floating poster rising into its corner (components/colleges/floating-promo.tsx). */
+@keyframes tcp-slide-up {
+  from { opacity: 0; transform: translateY(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+.tcp-slide-up { animation: tcp-slide-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 /* A soft highlight that sweeps across a banner every few seconds. */
 .tcp-shimmer::after {
   content: "";
@@ -1009,7 +1015,7 @@ body {
 .tcp-wiggle:hover { animation: tcp-wiggle 0.5s ease-in-out; }
 .tcp-live-dot { animation: tcp-pulse-dot 1.8s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .tcp-float, .tcp-float-slow, .tcp-live-dot { animation: none; }
+  .tcp-float, .tcp-float-slow, .tcp-live-dot, .tcp-slide-up { animation: none; }
   .tcp-shimmer::after { display: none; }
   .tcp-wiggle:hover { animation: none; }
 }

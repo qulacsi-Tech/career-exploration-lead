@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 
+/*
+  Where uploaded pictures are served from: the API's origin (/api/uploads/...). The image optimizer may fetch from
+  there and nowhere else, so admin uploads (often several megabytes straight off a camera) go out resized for the
+  screen and as WebP/AVIF instead of at full size. On a developer's machine the API is on localhost, which Next 16
+  refuses to fetch by default; that is allowed only then.
+*/
+const API_ORIGIN = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1");
+const API_IS_LOCAL = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(API_ORIGIN.hostname);
+
 const nextConfig: NextConfig = {
   // Self-contained server output for the Docker image (frontend/Dockerfile only).
   // Left off elsewhere: Vercel manages its own output and fails the build with it on.
@@ -28,6 +37,18 @@ const nextConfig: NextConfig = {
   },
 
   images: {
+    remotePatterns: [
+      {
+        protocol: API_ORIGIN.protocol.replace(":", "") as "http" | "https",
+        hostname: API_ORIGIN.hostname,
+        port: API_ORIGIN.port,
+        pathname: "/api/uploads/**",
+      },
+    ],
+    dangerouslyAllowLocalIP: API_IS_LOCAL,
+    // Uploads keep their quality long after the first request: cache the resized copies for a week.
+    minimumCacheTTL: 60 * 60 * 24 * 7,
+    formats: ["image/avif", "image/webp"],
     /*
       The card art under /public/images is authored in this repo and served
       from our own origin, so the usual reason the optimizer refuses SVG —

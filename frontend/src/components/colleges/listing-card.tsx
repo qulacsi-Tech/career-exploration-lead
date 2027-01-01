@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { AdmissionsOpenBadge } from "@/components/college/admissions-badge";
-import { ArrowRight, ArrowUpRight, Award, BookOpen, Download, Eye, Flame, GraduationCap, IndianRupee, MapPin, Medal, Sparkles, Star, Trophy } from "lucide-react";
+import { ArrowRight, Award, BookOpen, Download, Eye, Flame, GraduationCap, IndianRupee, MapPin, Medal, Sparkles, Star, Trophy } from "lucide-react";
 import type { College } from "@/lib/api";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet, mediaUrl } from "@/lib/media";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { CompareButton } from "@/components/colleges/compare-button";
 import { ActionButton } from "@/components/college/college-actions";
@@ -140,7 +140,7 @@ export function ListingCard({
             {college.logo || college.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={mediaUrl(college.logo || college.image || "")}
+                src={mediaImage(college.logo || college.image || "", 96)} srcSet={mediaSrcSet(college.logo || college.image || "", 96)} sizes="72px"
                 alt={`${college.name} logo`}
                 loading="lazy"
                 className="h-16 w-16 shrink-0 rounded-xl border border-line bg-white object-cover transition duration-300 group-hover:rotate-[-3deg] group-hover:scale-105 @2xl:h-[4.5rem] @2xl:w-[4.5rem]"
@@ -159,16 +159,6 @@ export function ListingCard({
                 className="font-display text-lg font-bold leading-snug text-ink transition hover:text-brand @2xl:text-xl"
               >
                 {college.name}
-              </Link>
-              {/* Opens the college's own page with its Apply Now form already showing. */}
-              <Link
-                href={`${href}?apply=1`}
-                data-track="cta_apply"
-                aria-label={`Apply to ${college.name}`}
-                className="ml-2 inline-flex min-h-6 translate-y-[-2px] items-center gap-1 whitespace-nowrap rounded-full bg-brand px-2.5 py-0.5 align-middle text-xs font-bold text-white shadow-sm transition hover:bg-brand-dark"
-              >
-                Apply
-                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
               </Link>
               <p className="mt-0.5 flex items-center gap-1.5 text-sm italic text-brand-ink/80">
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />

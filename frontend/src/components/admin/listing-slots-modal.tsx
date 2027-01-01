@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Copy, GalleryHorizontal, Image as ImageIcon, LayoutPanelTop, ListFilter, Megaphone, Plus, Trash2 } from "lucide-react";
-import { loadListingSlots, loadSlotTargets, resetListingSlots, saveListingSlots } from "@/lib/admin-actions";
+import { ArrowDown, ArrowUp, Check, Copy, GalleryHorizontal, Image as ImageIcon, LayoutPanelTop, ListFilter, Megaphone, Plus, Trash2 } from "lucide-react";
+import { loadListingSlots, loadPromoColleges, loadSlotTargets, resetListingSlots, saveListingSlots, type PromoCollege } from "@/lib/admin-actions";
 import type { ListingSlot, PromoItem, SlotGroup, SlotPage, SlotPlacement, SlotType } from "@/lib/api";
 import type { MenuGroup } from "@/components/colleges-menu";
 import { scopeOfHref } from "@/lib/listing-scope";
@@ -17,7 +17,7 @@ const TYPES: Record<SlotType, { label: string; Icon: typeof Megaphone }> = {
   banner: { label: "Banner", Icon: LayoutPanelTop },
   filter: { label: "Filter strip", Icon: ListFilter },
   ad: { label: "Ad picture", Icon: ImageIcon },
-  promo: { label: "Promotional", Icon: GalleryHorizontal },
+  promo: { label: "Promotional poster", Icon: GalleryHorizontal },
 };
 
 /** The most cards one promotional item holds (the API refuses more). */
@@ -46,20 +46,27 @@ const PAGES: Record<SlotPage, { url: string; title: string; unit: string; units:
 
 /** The positions a page has, matching its layout: the news list has filters on the left, the stories in the middle and a column on the right; a story has its sections and a right-hand column. */
 const PLACEMENTS: Record<SlotPage, { id: SlotPlacement; label: string }[]> = {
-  colleges: [{ id: "inline", label: "Between the colleges" }],
+  colleges: [
+    { id: "inline", label: "Between the colleges" },
+    { id: "floating", label: "Floating, in the corner of the screen" },
+  ],
   articles: [
     { id: "top", label: "Above the stories" },
     { id: "inline", label: "Between the stories" },
     { id: "bottom", label: "Below the stories" },
     { id: "left", label: "Left column (under the filters)" },
     { id: "sidebar", label: "Right column" },
+    { id: "floating", label: "Floating, in the corner of the screen" },
   ],
   article: [
     { id: "top", label: "Above the sections" },
     { id: "bottom", label: "Below the sections" },
     { id: "sidebar", label: "Right column" },
+    { id: "floating", label: "Floating, in the corner of the screen" },
   ],
 };
+/** Only a promotional poster can float over the page. */
+const placementsFor = (page: SlotPage, type: SlotType) => PLACEMENTS[page].filter((p) => p.id !== "floating" || type === "promo");
 const COLUMNS: SlotPlacement[] = ["left", "sidebar"];
 const placementLabel = (page: SlotPage, id: SlotPlacement | undefined) => PLACEMENTS[page].find((p) => p.id === (id ?? "inline"))?.label ?? "";
 
@@ -68,20 +75,29 @@ const typesFor = (page: SlotPage): SlotType[] => (page === "colleges" ? ["banner
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-function blankCard(n: number): PromoItem {
-  return { id: newId(), tag: "", title: `Offer ${n}`, text: "", image: "", buttonLabel: "Know more", href: "/enquiry" };
+/** A row written by hand, not picked from the colleges. */
+function customRow(): PromoItem {
+  return { id: newId(), college: "", tag: "", title: "Your offer here", text: "", image: "", buttonLabel: "Apply", href: "/enquiry" };
+}
+
+/** A row for a picked college: its name and logo, its page with the Apply form open, and the suggested line. */
+function collegeRow(c: PromoCollege): PromoItem {
+  const logo = c.logo.startsWith("/api/uploads/") || c.logo.startsWith("/images/") ? c.logo : "";
+  return { id: newId(), college: c.slug, tag: "", title: c.name.slice(0, 100), text: c.line, image: logo, buttonLabel: "Apply", href: `/college/${c.key}?apply=1` };
 }
 
 function blank(type: SlotType, after: number): ListingSlot {
   return {
     id: newId(), type, enabled: true, placement: "inline", after, every: 0,
     bgMode: "preset", bgPreset: "brand", bgFrom: "#7b1a2a", bgTo: "#ce4355", bgImage: "", tone: "light",
-    title: type === "banner" ? "Your headline here" : type === "filter" ? "Filter by location" : type === "promo" ? "Handpicked for you" : "",
+    title: type === "banner" ? "Your headline here" : type === "filter" ? "Filter by location" : type === "promo" ? "Applications for Admissions are open." : "",
     text: "", buttonLabel: type === "banner" ? "Learn more" : "", buttonHref: type === "banner" ? "/enquiry" : "",
-    icon: "sparkles", sponsored: type === "ad",
+    icon: type === "promo" ? "graduation" : "sparkles", sponsored: type === "ad",
     image: "", href: "", alt: "",
     group: "location", hint: "", limit: 8,
-    items: type === "promo" ? [blankCard(1), blankCard(2)] : [],
+    items: [],
+    // The poster reads best as a light header over a white list, like a message card.
+    ...(type === "promo" ? { bgPreset: "cream" as const, tone: "dark" as const } : {}),
   };
 }
 
@@ -466,7 +482,7 @@ function CollegeStub() {
 /** The first twenty colleges of a page with the items between them, so the spacing can be judged at a glance. */
 function PageOrder({ slots, selected, onPick, noun, nouns }: { slots: ListingSlot[]; selected: string; onPick: (id: string) => void; noun: string; nouns: string }) {
   const side = slots.filter((s) => s.enabled && COLUMNS.includes(s.placement ?? "inline")).sort((a, b) => a.after - b.after);
-  const edges = slots.filter((s) => s.enabled && (s.placement === "top" || s.placement === "bottom"));
+  const edges = slots.filter((s) => s.enabled && (s.placement === "top" || s.placement === "bottom" || s.placement === "floating"));
   const rows = useMemo(() => {
     const COUNT = 20;
     const out: { college: number; items: ListingSlot[] }[] = [];
@@ -487,7 +503,7 @@ function PageOrder({ slots, selected, onPick, noun, nouns }: { slots: ListingSlo
       )}
       {edges.length > 0 && (
         <p className="mt-2 text-xs text-ink-soft">
-          Above or below the list: {edges.map((s) => `${s.title || TYPES[s.type].label} (${s.placement})`).join(", ")}
+          Above, below or floating over the list: {edges.map((s) => `${s.title || TYPES[s.type].label} (${s.placement})`).join(", ")}
         </p>
       )}
       <ol className="mt-3 max-h-64 space-y-1 overflow-y-auto pr-1 text-sm">
@@ -545,7 +561,14 @@ function SlotForm({ slot, page, stories, onChange }: { slot: ListingSlot; page: 
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Type">
-          <select value={slot.type} onChange={(e) => onChange({ type: e.target.value as SlotType })} className={INPUT}>
+          <select
+            value={slot.type}
+            onChange={(e) => {
+              const type = e.target.value as SlotType;
+              onChange(slot.placement === "floating" && type !== "promo" ? { type, placement: PLACEMENTS[page][0].id } : { type });
+            }}
+            className={INPUT}
+          >
             {typesFor(page).map((t) => <option key={t} value={t}>{TYPES[t].label}</option>)}
           </select>
         </Field>
@@ -558,14 +581,16 @@ function SlotForm({ slot, page, stories, onChange }: { slot: ListingSlot; page: 
             }}
             className={INPUT}
           >
-            {PLACEMENTS[page].map((p) => (
+            {placementsFor(page, slot.type).map((p) => (
               <option key={p.id} value={p.id}>{p.label}</option>
             ))}
           </select>
         </Field>
       </div>
       <div className={`grid gap-4 ${place === "inline" ? "sm:grid-cols-2" : "sm:grid-cols-1"}`}>
-        {place === "top" || place === "bottom" ? (
+        {place === "floating" ? (
+          <p className="text-xs text-ink-faint">Floats in the bottom corner of the screen a moment after the page opens. Visitors can fold it to its header or close it. On a phone it starts folded. One floating poster shows at a time (the first ticked).</p>
+        ) : place === "top" || place === "bottom" ? (
           <p className="text-xs text-ink-faint">Shown {place === "top" ? "above" : "below"} everything else in the list, in the order of the items here.</p>
         ) : column ? (
           <Field label="Show after (blocks in the column)" hint="0 puts it at the top of the column. The column's own blocks are counted from the top.">
@@ -767,7 +792,12 @@ function StoryPicker({
   );
 }
 
-/** A promotional item's title and hint, then its cards: each with a picture, tag, title, text and button link, in order. */
+/**
+ * A promotional poster's settings: its header (icon, title, the line under it), then its rows. Colleges are searched
+ * and ticked: each tick adds a row with the college's name, logo and a suggested line, and its Apply button opens the
+ * college's page with the Apply form showing. Rows can also be written by hand. The rows can be reordered, and each
+ * one's line, button text and tag edited.
+ */
 function PromoFields({ slot, onChange }: { slot: ListingSlot; onChange: (change: Partial<ListingSlot>) => void }) {
   const items = slot.items ?? [];
   const setItems = (next: PromoItem[]) => onChange({ items: next });
@@ -780,46 +810,131 @@ function PromoFields({ slot, onChange }: { slot: ListingSlot; onChange: (change:
     setItems(next);
   };
 
+  // Every published college, read once when the poster's settings open, then searched here as the admin types.
+  const [colleges, setColleges] = useState<PromoCollege[] | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    let alive = true;
+    loadPromoColleges().then((result) => {
+      if (!alive) return;
+      if ("error" in result) setLoadError(result.error);
+      else setColleges(result.colleges);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const picked = new Set(items.map((it) => it.college).filter(Boolean));
+  const q = query.trim().toLowerCase();
+  const matches = (colleges ?? []).filter((c) => !q || c.name.toLowerCase().includes(q) || c.city.toLowerCase().includes(q)).slice(0, 60);
+  const full = items.length >= MAX_PROMO_ITEMS;
+  const toggle = (c: PromoCollege) => {
+    if (picked.has(c.slug)) setItems(items.filter((it) => it.college !== c.slug));
+    else if (!full) setItems([...items, collegeRow(c)]);
+  };
+
   return (
     <div className="space-y-4">
-      <Field label="Title" hint="Shown above the cards. Leave empty for none."><input value={slot.title} maxLength={140} onChange={(e) => onChange({ title: e.target.value })} className={INPUT} /></Field>
-      <Field label="Small line under the title"><input value={slot.hint} maxLength={140} onChange={(e) => onChange({ hint: e.target.value })} className={INPUT} /></Field>
+      <Field label="Poster title"><input value={slot.title} maxLength={140} onChange={(e) => onChange({ title: e.target.value })} className={INPUT} /></Field>
+      <Field label="Small line under the title" hint="Optional."><input value={slot.hint} maxLength={140} onChange={(e) => onChange({ hint: e.target.value })} className={INPUT} /></Field>
+      <div>
+        <p className="text-xs font-semibold text-ink">Icon by the title</p>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          {(Object.keys(ICONS) as (keyof typeof ICONS)[]).map((key) => {
+            const { Icon, label } = ICONS[key];
+            return (
+              <button key={key} type="button" aria-pressed={slot.icon === key} title={label} onClick={() => onChange({ icon: key })}
+                className={`grid h-9 w-9 place-items-center rounded-lg border ${slot.icon === key ? "border-brand bg-brand-soft text-brand" : "border-line text-ink-soft hover:border-brand"}`}>
+                <Icon className="h-4 w-4" />
+              </button>
+            );
+          })}
+          <button type="button" aria-pressed={slot.icon === "none"} onClick={() => onChange({ icon: "none" })}
+            className={`rounded-lg border px-3 text-xs font-medium ${slot.icon === "none" ? "border-brand bg-brand-soft text-brand" : "border-line text-ink-soft hover:border-brand"}`}>
+            None
+          </button>
+        </div>
+      </div>
+
+      {/* Search and tick colleges. */}
+      <fieldset className="rounded-lg border border-line bg-surface p-3">
+        <legend className="px-1 text-xs font-semibold text-ink">
+          Colleges on the poster <span className="font-normal text-ink-faint">· {items.length}/{MAX_PROMO_ITEMS}</span>
+        </legend>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search colleges by name or city"
+          aria-label="Search colleges"
+          className="w-full rounded-lg border border-line bg-bg px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+        />
+        {loadError && <p className="mt-2 text-xs text-red-700">{loadError}</p>}
+        {!colleges && !loadError && <p className="mt-2 text-xs text-ink-faint">Loading colleges…</p>}
+        {colleges && (
+          <ul className="mt-2 max-h-52 space-y-0.5 overflow-y-auto">
+            {matches.map((c) => {
+              const on = picked.has(c.slug);
+              return (
+                <li key={c.slug}>
+                  <label className={`flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-sm ${on ? "bg-brand-soft/60 text-ink" : "text-ink-soft hover:bg-bg-alt"} ${!on && full ? "cursor-not-allowed opacity-50" : ""}`}>
+                    <input type="checkbox" checked={on} disabled={!on && full} onChange={() => toggle(c)} className="h-4 w-4 accent-[var(--color-brand)]" />
+                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                    <span className="shrink-0 text-xs text-ink-faint">{c.city}</span>
+                  </label>
+                </li>
+              );
+            })}
+            {matches.length === 0 && <li className="px-1.5 py-1 text-xs text-ink-faint">No college matches &ldquo;{query}&rdquo;.</li>}
+          </ul>
+        )}
+        {full && <p className="mt-2 text-xs text-ink-faint">The poster is full. Untick one to add another.</p>}
+      </fieldset>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-ink">Cards ({items.length}/{MAX_PROMO_ITEMS})</p>
+        <p className="text-xs font-semibold text-ink">Rows, in order</p>
         <button
           type="button"
-          disabled={items.length >= MAX_PROMO_ITEMS}
-          onClick={() => setItems([...items, blankCard(items.length + 1)])}
+          disabled={full}
+          onClick={() => setItems([...items, customRow()])}
           className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-brand hover:text-brand disabled:opacity-40"
         >
-          <Plus className="h-3.5 w-3.5" /> Add card
+          <Plus className="h-3.5 w-3.5" /> Add a row by hand
         </button>
       </div>
-      {items.length === 0 && <p className="rounded-lg border border-dashed border-line px-4 py-4 text-center text-xs text-ink-faint">No cards yet. Nothing shows on the page until a card is added.</p>}
+      {items.length === 0 && <p className="rounded-lg border border-dashed border-line px-4 py-4 text-center text-xs text-ink-faint">No rows yet. Tick colleges above. Nothing shows on the page until there is a row.</p>}
 
       <ol className="space-y-3">
         {items.map((item, i) => (
           <li key={item.id} className="space-y-3 rounded-lg border border-line bg-bg-alt/60 p-3">
             <div className="flex items-center gap-1">
-              <span className="mr-auto text-xs font-bold text-ink">Card {i + 1}</span>
-              <IconButton label="Move card up" disabled={i === 0} onClick={() => moveItem(i, -1)}><ArrowUp className="h-4 w-4" /></IconButton>
-              <IconButton label="Move card down" disabled={i === items.length - 1} onClick={() => moveItem(i, 1)}><ArrowDown className="h-4 w-4" /></IconButton>
-              <IconButton label="Delete card" danger onClick={() => setItems(items.filter((it) => it.id !== item.id))}><Trash2 className="h-4 w-4" /></IconButton>
+              <span className="mr-auto flex min-w-0 items-center gap-1.5 text-xs font-bold text-ink">
+                {item.college && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Picked from the colleges" />}
+                <span className="truncate">{i + 1}. {item.title || "Row"}</span>
+              </span>
+              <IconButton label="Move row up" disabled={i === 0} onClick={() => moveItem(i, -1)}><ArrowUp className="h-4 w-4" /></IconButton>
+              <IconButton label="Move row down" disabled={i === items.length - 1} onClick={() => moveItem(i, 1)}><ArrowDown className="h-4 w-4" /></IconButton>
+              <IconButton label="Remove row" danger onClick={() => setItems(items.filter((it) => it.id !== item.id))}><Trash2 className="h-4 w-4" /></IconButton>
             </div>
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
-              <Field label="Title"><input value={item.title} maxLength={100} onChange={(e) => patchItem(item.id, { title: e.target.value })} className={INPUT} /></Field>
-              <Field label="Tag" hint="Optional, e.g. New"><input value={item.tag} maxLength={30} onChange={(e) => patchItem(item.id, { tag: e.target.value })} className={INPUT} /></Field>
-            </div>
-            <Field label="Text"><textarea rows={2} value={item.text} maxLength={240} onChange={(e) => patchItem(item.id, { text: e.target.value })} className={INPUT} /></Field>
+            {!item.college && (
+              <Field label="Name"><input value={item.title} maxLength={100} onChange={(e) => patchItem(item.id, { title: e.target.value })} className={INPUT} /></Field>
+            )}
+            <Field label="Line under the name" hint="e.g. NAAC A+ | Ranked #21 in NIRF 2025"><textarea rows={2} value={item.text} maxLength={240} onChange={(e) => patchItem(item.id, { text: e.target.value })} className={INPUT} /></Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Button text" hint="Empty: the title itself is the link."><input value={item.buttonLabel} maxLength={40} onChange={(e) => patchItem(item.id, { buttonLabel: e.target.value })} className={INPUT} /></Field>
-              <Field label="Link" hint="/page or https://…"><input value={item.href} maxLength={300} onChange={(e) => patchItem(item.id, { href: e.target.value })} className={INPUT} /></Field>
+              <Field label="Button text"><input value={item.buttonLabel} maxLength={40} onChange={(e) => patchItem(item.id, { buttonLabel: e.target.value })} className={INPUT} /></Field>
+              <Field label="Tag" hint="Optional, e.g. Deadline 2 Dec"><input value={item.tag} maxLength={30} onChange={(e) => patchItem(item.id, { tag: e.target.value })} className={INPUT} /></Field>
             </div>
-            <div>
-              <p className="text-xs font-semibold text-ink">Picture <span className="font-normal text-ink-faint">(optional)</span></p>
-              <ImageUploadField kind="banner" value={item.image} onChange={(image) => patchItem(item.id, { image })} fallbackNote="The card shows without a picture." />
-            </div>
+            {!item.college && (
+              <>
+                <Field label="Link" hint="/page or https://…"><input value={item.href} maxLength={300} onChange={(e) => patchItem(item.id, { href: e.target.value })} className={INPUT} /></Field>
+                <div>
+                  <p className="text-xs font-semibold text-ink">Logo <span className="font-normal text-ink-faint">(optional)</span></p>
+                  <ImageUploadField kind="logo" value={item.image} onChange={(image) => patchItem(item.id, { image })} fallbackNote="Without one the row shows the name's initials." />
+                </div>
+              </>
+            )}
           </li>
         ))}
       </ol>

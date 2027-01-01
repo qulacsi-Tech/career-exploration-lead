@@ -4,7 +4,7 @@ import Image from "next/image";
 import { MapPin, Building2, BookOpen, ArrowUpRight, GraduationCap, Layers, Medal, Star, Trophy, Wallet, type LucideIcon } from "lucide-react";
 import { DEFAULT_HOME_COPY, type LocationCardCopy, type SectionCopy } from "@/lib/home-copy";
 import type { HomeLocation } from "@/lib/api";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet, mediaUrl } from "@/lib/media";
 import type { LocationHighlights } from "@/lib/location-colleges";
 import { collegeKey } from "@/lib/entity-url";
 import { HubSlider } from "@/components/hub-slider";
@@ -166,7 +166,7 @@ function DestinationCard({
           // Uploaded in the admin: served by the API, so a plain img rather than next/image.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={mediaUrl(photo)}
+            src={mediaImage(photo, 828)} srcSet={mediaSrcSet(photo, 828)} sizes="(max-width: 768px) 90vw, 700px"
             alt={photoAlt}
             loading={index < 2 ? "eager" : "lazy"}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
