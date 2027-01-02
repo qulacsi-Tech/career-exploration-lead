@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
   // Lets a production build go in its own folder (NEXT_DIST_DIR=.next-prod), so it can run beside `next dev`.
   distDir: process.env.NEXT_DIST_DIR || undefined,
 
+  // Seconds one page may take to prerender (default 60). A page's API read can take up to about 104 s while the
+  // backend restarts during a deploy (see the retry note in lib/api.ts), and a page waits on several reads.
+  staticPageGenerationTimeout: 180,
+
   experimental: {
     // Admin image uploads go through a Server Action. The default 1 MB cap is
     // below the 4 MB the API accepts. Vercel itself caps a request body at 4.5 MB.

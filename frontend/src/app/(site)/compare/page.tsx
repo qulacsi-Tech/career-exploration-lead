@@ -33,6 +33,12 @@ export default async function CompareIndexPage() {
         from one of the comparisons below, or pick colleges from any listing.
       </p>
 
+      {pairs.length === 0 && (
+        <p className="mt-8 rounded-2xl border border-line bg-surface p-5 text-sm text-ink-soft">
+          No ready-made comparisons right now. Add colleges to Compare from any college listing to see them side by side.
+        </p>
+      )}
+
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {pairs.map(({ comparison, colleges }) => (
           <Link
