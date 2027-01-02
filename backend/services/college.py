@@ -52,6 +52,7 @@ def _to_list_schema(college: College) -> CollegeListSchema:
     placement = _latest_placement(college)
     return CollegeListSchema(
         publicId=college.public_id or 0,
+        shortName=str(page_record.get("shortName") or "").strip(),
         pinnedRanking=college.pinned_ranking or "",
         nirfRank=(college.ranking_rank or None) if "nirf" in (college.ranking_authority or "").lower() and (college.ranking_rank or 0) > 0 else None,
         placementAverage=(placement.average_package or "") if placement else "",
@@ -235,7 +236,7 @@ def _to_detail_schema(college: College) -> CollegeDetailSchema:
                 tab_videos.append(VideoItem(title=(m.title or f"Video of {college.name}")[:120] or "Video", provider=m.provider, videoId=m.videoId))
 
     return CollegeDetailSchema(
-        **base.model_dump(),
+        **base.model_dump(exclude={"shortName"}),
         established=college.established,
         about=college.about,
         ratingBreakdown=_rating_breakdown(college.reviews or []),

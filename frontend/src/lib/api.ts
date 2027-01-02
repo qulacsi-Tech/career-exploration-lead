@@ -234,6 +234,8 @@ export type College = {
   /** The number at the start of its address: /college/<publicId>-<slug>. */
   publicId?: number;
   name: string;
+  /** Its own short name (BIMS Bengaluru) where an admin saved one. */
+  shortName?: string;
   /** The default priority set in the admin: 1 is shown first. Absent: after those that have one, by NIRF rank. */
   priority?: number | null;
   /** Its NIRF rank, apart from `ranking` (which a ranking-list page swaps for the list's own rank). */

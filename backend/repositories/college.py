@@ -15,6 +15,7 @@ from models.cutoff import Cutoff
 from models.placement import Placement
 from models.ranking import RankingEntry, RankingList
 from models.review import Review
+from services.college_match import college_matches
 from services.priority_slots import arrange_layers
 from schemas.college import CollegeFilterParams
 
@@ -141,10 +142,7 @@ def _apply_filters(stmt, params: CollegeFilterParams, course_names: Optional[Lis
         list_priority = _entry(RankingEntry.priority).scalar_subquery()
         stmt = stmt.where(_entry(RankingEntry.id).exists())
     if params.q:
-        term = f"%{params.q}%"
-        stmt = stmt.where(
-            or_(College.name.ilike(term), College.city.ilike(term), College.about.ilike(term))
-        )
+        stmt = stmt.where(college_matches(params.q, include_about=True))
     if params.slugs is not None:
         stmt = stmt.where(College.slug.in_(params.slugs))
     if params.exclude_slugs:

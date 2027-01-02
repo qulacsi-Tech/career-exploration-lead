@@ -6,6 +6,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import settings
+from services.college_match import college_matches, looks_like_acronym
 from models.college import College
 from models.course_catalogue import CourseCatalogue
 from models.exam import Exam
@@ -14,17 +15,22 @@ from models.specialisation import Specialisation
 from schemas.search import SearchCollegeResult, SearchCourseResult, SearchExamResult, SearchLocationResult, SearchResultsSchema, SearchSpecialisationResult
 
 
-async def _pg_search(db: AsyncSession, q: str, limit: int) -> SearchResultsSchema:
-    """Simple PostgreSQL ILIKE fallback."""
-    term = f"%{q}%"
-
-    college_rows = (
+async def _pg_colleges(db: AsyncSession, q: str, limit: int) -> list[SearchCollegeResult]:
+    """Published colleges whose name, city, saved short name or initials match."""
+    rows = (
         await db.execute(
             select(College.slug, College.name, College.city, College.stream)
-            .where(or_(College.name.ilike(term), College.city.ilike(term)), College.status == "published")
+            .where(college_matches(q), College.status == "published")
+            .order_by(College.name)
             .limit(limit)
         )
     ).fetchall()
+    return [SearchCollegeResult(slug=r.slug, name=r.name, city=r.city, stream=r.stream) for r in rows]
+
+
+async def _pg_search(db: AsyncSession, q: str, limit: int) -> SearchResultsSchema:
+    """Simple PostgreSQL ILIKE fallback."""
+    term = f"%{q}%"
 
     exam_rows = (
         await db.execute(
@@ -39,7 +45,7 @@ async def _pg_search(db: AsyncSession, q: str, limit: int) -> SearchResultsSchem
     ).fetchall()
 
     return SearchResultsSchema(
-        colleges=[SearchCollegeResult(slug=r.slug, name=r.name, city=r.city, stream=r.stream) for r in college_rows],
+        colleges=await _pg_colleges(db, q, limit),
         exams=[SearchExamResult(slug=r.slug, name=r.name) for r in exam_rows],
         locations=[SearchLocationResult(slug=r.slug, name=r.name) for r in loc_rows],
     )
@@ -110,16 +116,19 @@ async def _search_colleges_exams_locations(db: AsyncSession, q: str, limit: int 
         exam_hits = client.index("exams").search(q, {"limit": limit}).get("hits", [])
         loc_hits = client.index("locations").search(q, {"limit": limit}).get("hits", [])
 
+        colleges = [
+            SearchCollegeResult(slug=h.get("slug", ""), name=h.get("name", ""), city=h.get("city", ""), stream=h.get("stream", ""))
+            for h in college_hits
+        ]
+        if looks_like_acronym(q):
+            # The search index knows names, not initials or saved short names: "BIMS" is looked up in the database
+            # too, and those colleges come first.
+            by_initials = await _pg_colleges(db, q, limit)
+            seen = {c.slug for c in by_initials}
+            colleges = (by_initials + [c for c in colleges if c.slug not in seen])[:limit]
+
         return SearchResultsSchema(
-            colleges=[
-                SearchCollegeResult(
-                    slug=h.get("slug", ""),
-                    name=h.get("name", ""),
-                    city=h.get("city", ""),
-                    stream=h.get("stream", ""),
-                )
-                for h in college_hits
-            ],
+            colleges=colleges,
             exams=[
                 SearchExamResult(slug=h.get("slug", ""), name=h.get("name", ""))
                 for h in exam_hits

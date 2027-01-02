@@ -1,4 +1,6 @@
-const HOST = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "") || "www.topcollegepath.com";
+// Google wants the bare domain (topcollegepath.com), so any scheme, "www." and trailing slash are dropped.
+const HOST =
+  (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "") || "topcollegepath.com";
 
 /**
  * Google's "preferred source" button. It opens Google's own page where the reader can pick this site as a

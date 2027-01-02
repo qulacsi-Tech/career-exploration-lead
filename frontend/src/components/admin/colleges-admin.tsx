@@ -21,6 +21,7 @@ import { CollegeAnalyticsModal } from "@/components/admin/college-analytics-moda
 import { StatusMessage, useFlash } from "@/components/admin/status-message";
 import { TextField, SelectField, Field, NameSlugFields } from "@/components/admin/admin-fields";
 import { feeRangeProblem, nameProblem, yearProblem } from "@/lib/college-rules";
+import { looksLikeAcronym, nameInitials } from "@/lib/college-initials";
 import { PlacementBreakdownTable } from "@/components/college/placement-breakdown";
 
 /**
@@ -96,12 +97,14 @@ export function CollegesAdmin({ colleges, geo = {}, streams = [], pools = null, 
     const inSpecialisation = specialisation
       ? inCourse.filter((c) => c.courses.some((k) => k.name === course && k.specialisation === specialisation))
       : inCourse;
-    // Every word typed must appear somewhere in the name, city, state, stream or slug ("Bengaluru Karnataka" finds both).
+    // Every word typed must appear somewhere in the name, short name, city, state, stream or slug ("Bengaluru
+    // Karnataka" finds both), or be the start of the name's initials ("BIMS" finds Bengaluru Institute of Management Studies).
     const terms = q.split(/\s+/).filter(Boolean);
     const matching = terms.length
       ? inSpecialisation.filter((c) => {
-          const haystack = [c.name, c.city, c.state, c.stream, c.slug].join(" ").toLowerCase();
-          return terms.every((term) => haystack.includes(term));
+          const haystack = [c.name, c.shortName, c.city, c.state, c.stream, c.slug].join(" ").toLowerCase();
+          const initials = nameInitials(c.name).toLowerCase();
+          return terms.every((term) => haystack.includes(term) || (looksLikeAcronym(term) && initials.startsWith(term)));
         })
       : inSpecialisation;
     if (!sort) return matching; // the order the server sent: newest first
@@ -159,7 +162,7 @@ export function CollegesAdmin({ colleges, geo = {}, streams = [], pools = null, 
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name, city, state, stream, slug"
+              placeholder="Search name, short name, city, state"
               aria-label="Search colleges"
               className="w-56 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
             />
