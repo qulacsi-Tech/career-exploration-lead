@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Exam } from "@/lib/api";
 import type { ExamCardCopy } from "@/lib/home-copy";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet } from "@/lib/media";
 import { KeyRound, Target } from "lucide-react";
 import { ExamStatusBadge } from "@/components/exam-status-badge";
 import { examKey } from "@/lib/entity-url";
@@ -28,7 +28,7 @@ export function TopExamCard({ exam, labels }: { exam: Exam; labels: ExamCardCopy
           // Uploaded in the admin: served by the API, so a plain img rather than next/image.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={mediaUrl(photo)}
+            src={mediaImage(photo, 640)} srcSet={mediaSrcSet(photo, 640)} sizes="(max-width: 768px) 100vw, 33vw"
             alt={`${exam.name} exam`}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 group-focus-within:scale-105"
           />

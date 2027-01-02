@@ -61,10 +61,23 @@ def _check_upload(value: str) -> str:
     return value
 
 
+def _check_site_image(value: str) -> str:
+    """Like _check_upload, and also one of the site's own pictures (/images/...), which a college's logo can be."""
+    value = value.strip()
+    if value and not ((value.startswith("/api/uploads/") or value.startswith("/images/")) and ".." not in value):
+        raise ValueError("must be an image on this site")
+    return value
+
+
 class PromoItem(BaseModel):
-    """One card of a promotional row: a picture (optional), a small tag, a title, a line of text and a button."""
+    """
+    One row of a promotional poster: a logo or picture, a title, a short line and a button. Picked from the colleges
+    list, `college` is the college's slug and the rest is filled from it (its name, logo, and a link to its page with
+    the Apply form open), the line still the admin's to edit. Without one it is a row the admin wrote by hand.
+    """
 
     id: str = Field(min_length=1, max_length=40)
+    college: str = Field(default="", max_length=160)
     tag: str = Field(default="", max_length=30)
     title: str = Field(default="", max_length=100)
     text: str = Field(default="", max_length=240)
@@ -82,7 +95,7 @@ class PromoItem(BaseModel):
     @field_validator("image")
     @classmethod
     def _upload_path(cls, value: str) -> str:
-        return _check_upload(value)
+        return _check_site_image(value)
 
     @field_validator("href")
     @classmethod
@@ -98,7 +111,8 @@ class Slot(BaseModel):
     # the right-hand column.
     # inline: between the listed items. top / bottom: above or below the whole list. left: the left column
     # (the news list only, under its filters). sidebar: the right-hand column.
-    placement: Literal["inline", "top", "bottom", "left", "sidebar"] = "inline"
+    # floating: a poster that floats in a corner of the screen over the page (a promotional item only).
+    placement: Literal["inline", "top", "bottom", "left", "sidebar", "floating"] = "inline"
     # Story page only: the stories (by slug) the item shows on. Empty: every story.
     articles: list[str] = Field(default_factory=list, max_length=100)
     # Inline: shown after this many items, then again every `every` (0: once). Sidebar: after this many of
@@ -258,9 +272,11 @@ async def admin_put_listing_slots(page: Page, _admin: AdminPayload, db: DbSessio
         raise ValidationError("slots: choosing stories is only for the story page")
     if page != "colleges" and any(s["type"] == "filter" for s in value["slots"]):
         raise ValidationError("slots: a filter strip is only for the colleges page")
-    allowed = {"colleges": {"inline"}, "articles": {"inline", "top", "bottom", "left", "sidebar"}, "article": {"top", "bottom", "sidebar"}}[page]
+    allowed = {"colleges": {"inline", "floating"}, "articles": {"inline", "top", "bottom", "left", "sidebar", "floating"}, "article": {"top", "bottom", "sidebar", "floating"}}[page]
     if any(s["placement"] not in allowed for s in value["slots"]):
         raise ValidationError("slots: that position is not available on this page")
+    if any(s["placement"] == "floating" and s["type"] != "promo" for s in value["slots"]):
+        raise ValidationError("slots: only a promotional poster can float on the page")
     if any(s["placement"] == "inline" and s["after"] < 1 for s in value["slots"]):
         raise ValidationError("slots: an item between the listed ones is shown after at least 1")
 

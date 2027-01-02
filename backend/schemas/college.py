@@ -131,6 +131,8 @@ class CollegeListSchema(BaseModel):
     # The number after the slug in the page's address.
     publicId: int = 0
     name: str
+    # The college's own short name (BIMS Bengaluru) where an admin saved one; search matches it too.
+    shortName: str = ""
     city: str
     state: str
     ownership: str
@@ -198,7 +200,6 @@ class CollegeDetailSchema(CollegeListSchema):
     # Every year's placement record, newest first. `placement` is the latest.
     placements: List[PlacementSchema] = []
     # The editor-written parts of the page.
-    shortName: str = ""
     tagline: str = ""
     locality: str = ""
     # When the record was last saved (ISO date).

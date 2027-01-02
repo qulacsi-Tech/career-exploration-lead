@@ -1,12 +1,14 @@
 import { PreferredSource } from "@/components/preferred-source";
 import { randomInt } from "node:crypto";
-import { Fragment } from "react";
+import { Fragment, Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Eye, Flame, SearchX, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { ListingHero, introOf } from "@/components/colleges/listing-hero";
 import { ListingCard } from "@/components/colleges/listing-card";
+import { FloatingPromo } from "@/components/colleges/floating-promo";
+import { floatingSlot } from "@/lib/slot-layout";
 import { PageJump } from "@/components/ui/page-jump";
 import { PAGE_TOKEN } from "@/lib/page-token";
 import { FilterPanel } from "@/components/colleges/filter-panel";
@@ -14,7 +16,7 @@ import { ListingFilters } from "@/components/colleges/listing-filters";
 import { ListingSlotView } from "@/components/colleges/listing-slot";
 import { Reveal } from "@/components/college/reveal";
 import { appliedFilters, simple, toggleHref, type FilterGroup } from "@/components/colleges/filter-utils";
-import { getCollegeFacets, getColleges, getListingHeader, getCollectionMeta, getListingSlots, getNavMenuConfig, getRankings, type CollectionMeta, type ListingSlot, type CollegeFacets, type CollegeParams, type RankingList } from "@/lib/api";
+import { getCollegeFacets, getColleges, getListingHeader, getCollectionMeta, getListingSlots, getNavMenuConfig, getRankings, type College, type CollectionMeta, type ListingSlot, type CollegeFacets, type CollegeParams, type RankingList } from "@/lib/api";
 import { scopeFromParams } from "@/lib/listing-scope";
 import { collegesHref as hrefOf, type Entities, type ListingSlugs } from "@/lib/listing-url";
 import { listingLinks } from "@/lib/listing-resolve";
@@ -216,11 +218,19 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
   for (const [k, v] of search) if (COLLECTION_FILTER_KEYS.some((key) => key === k)) pathFilters[k] = v;
 
   let colleges: Awaited<ReturnType<typeof getColleges>>["data"] = [];
-  let meta = { total: 0, page: 1, limit: 20, pages: 1 };
+  let meta = { total: 0, page: 1, limit: PAGE_SIZE, pages: 1 };
+
+  /*
+    A page of the list is PAGE_SIZE colleges, asked for in two halves (the API's pages of HALF): the first half is in
+    the first part of the response, so the visitor sees colleges at once, and the second half streams in under it a
+    moment later, with placeholder tiles holding its place until then. Both are in the page's HTML in the end, so
+    search engines see all of them. The seed keeps one order across the two requests.
+  */
+  const restPromise = getColleges({ page: page * 2, limit: HALF, sort, seed, ...query }).catch(() => null);
 
   // The filter menu is secondary: if its request fails the listing still renders.
   const [list, facets, header, rankingLists, slots, links] = await Promise.all([
-    getColleges({ page, limit: 20, sort, seed, ...query }).catch(() => null),
+    getColleges({ page: page * 2 - 1, limit: HALF, sort, seed, ...query }).catch(() => null),
     getCollegeFacets().catch(() => NO_FACETS),
     getListingHeader("colleges", scopeFromParams(str)).catch(() => null),
     getRankings().catch(() => [] as RankingList[]),
@@ -234,8 +244,11 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
   const applied = appliedFilters(collegesHref, groups, search);
   if (list) {
     colleges = list.data;
-    meta = list.meta;
+    // The API counted pages of HALF; the list's pages are PAGE_SIZE.
+    meta = { total: list.meta.total, page, limit: PAGE_SIZE, pages: Math.max(1, Math.ceil(list.meta.total / PAGE_SIZE)) };
   }
+  // How many colleges this page holds in all, the streamed half included.
+  const onPage = Math.max(0, Math.min(PAGE_SIZE, meta.total - (page - 1) * PAGE_SIZE));
 
   const { title: autoTitle, filtered } = listingTitle({
     q: query.q, stream: query.stream, city: query.city, state: query.state, course: query.course, specialisation: query.specialisation,
@@ -294,13 +307,16 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
    */
   const between = new Map<number, ListingSlot[]>();
   for (const slot of slotList) {
-    if (!slot.enabled) continue;
-    for (let at = slot.after; at < colleges.length; at += slot.every || colleges.length) {
+    if (!slot.enabled || slot.placement === "floating") continue;
+    for (let at = slot.after; at < onPage; at += slot.every || onPage) {
       between.set(at, [...(between.get(at) ?? []), slot]);
     }
   }
+  // A poster set to float sits in the corner of the screen; one at a time, the first ticked.
+  const floating = floatingSlot(slotList);
   return (
     <div className="mx-auto max-w-[96rem] px-4 py-5 sm:px-6 lg:px-8">
+      {floating && <FloatingPromo key={floating.id} slot={floating} />}
       <ListingHero
         crumbs={[
           { label: "Home", href: "/" },
@@ -377,18 +393,44 @@ export async function CollegesListing({ params }: { params: ListingParams }) {
             <PreferredSource />
           </div>
           <div className="space-y-5">
-            {colleges.map((college, i) => (
-              <Fragment key={college.slug}>
-                <Reveal amount={0.12}>
-                  <ListingCard college={college} badges={badgeOf(college)} selectedRanking={query.ranking_list} serial={(meta.page - 1) * meta.limit + i + 1} />
-                </Reveal>
-                {between.get(i + 1)?.map((slot) => (
+            <CardRun
+              colleges={colleges}
+              from={0}
+              serialBase={(page - 1) * PAGE_SIZE}
+              render={(college, i) => (
+                <Fragment key={college.slug}>
+                  <Reveal amount={0.12}>
+                    <ListingCard college={college} badges={badgeOf(college)} selectedRanking={query.ranking_list} serial={i} />
+                  </Reveal>
+                </Fragment>
+              )}
+              after={(n) =>
+                between.get(n)?.map((slot) => (
                   <Reveal key={slot.id} amount={0.2}>
                     <ListingSlotView slot={slot} chips={slot.type === "filter" ? chipsFor(slot.group, slot.limit) : []} />
                   </Reveal>
-                ))}
-              </Fragment>
-            ))}
+                ))
+              }
+            />
+            {onPage > colleges.length && colleges.length === HALF && (
+              <Suspense fallback={<CardSkeletons count={onPage - HALF} />}>
+                <RestOfPage
+                  promise={restPromise}
+                  from={HALF}
+                  serialBase={(page - 1) * PAGE_SIZE}
+                  render={(college, i) => (
+                    <Fragment key={college.slug}>
+                      <ListingCard college={college} badges={badgeOf(college)} selectedRanking={query.ranking_list} serial={i} />
+                    </Fragment>
+                  )}
+                  after={(n) =>
+                    between.get(n)?.map((slot) => (
+                      <ListingSlotView key={slot.id} slot={slot} chips={slot.type === "filter" ? chipsFor(slot.group, slot.limit) : []} />
+                    ))
+                  }
+                />
+              </Suspense>
+            )}
             {colleges.length === 0 && (
               <div className="rounded-2xl border border-dashed border-line bg-bg-alt px-6 py-14 text-center">
                 <SearchX className="tcp-float mx-auto h-12 w-12 text-brand/60" aria-hidden="true" />
@@ -481,4 +523,58 @@ function pageWindow(page: number, pages: number): number[] {
   const size = Math.min(5, pages);
   const first = Math.min(Math.max(1, page - 2), pages - size + 1);
   return Array.from({ length: size }, (_, i) => first + i);
+}
+
+/** Colleges on one page of the list, and the half of them that comes in the first part of the response. */
+const PAGE_SIZE = 20;
+const HALF = PAGE_SIZE / 2;
+
+type CardRender = (college: College, serial: number) => ReactNode;
+
+/**
+ * A run of college cards with the banners, strips and ads that go after them. `from` is how many cards of the page
+ * come before the run (0 for the first half), so a slot placed "after 12" lands in the right half.
+ */
+function CardRun({ colleges, from, serialBase, render, after }: { colleges: College[]; from: number; serialBase: number; render: CardRender; after: (n: number) => ReactNode }) {
+  return (
+    <>
+      {colleges.map((college, i) => (
+        <Fragment key={college.slug}>
+          {render(college, serialBase + from + i + 1)}
+          {after(from + i + 1)}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** The second half of the page, streamed in once its request answers. */
+async function RestOfPage({ promise, ...run }: { promise: Promise<{ data: College[] } | null>; from: number; serialBase: number; render: CardRender; after: (n: number) => ReactNode }) {
+  const rest = await promise;
+  return <CardRun colleges={rest?.data ?? []} {...run} />;
+}
+
+/** Grey tiles the shape of a college card, holding the place of cards still on their way. */
+function CardSkeletons({ count }: { count: number }) {
+  return (
+    <div role="status" aria-label="Loading more colleges" className="space-y-5">
+      {Array.from({ length: Math.min(count, 4) }, (_, i) => (
+        <div key={i} aria-hidden="true" className="animate-pulse rounded-2xl border border-line bg-surface p-5">
+          <div className="flex gap-4">
+            <div className="h-16 w-16 shrink-0 rounded-xl bg-bg-alt" />
+            <div className="flex-1 space-y-2.5 pt-1">
+              <div className="h-4 w-2/3 rounded bg-bg-alt" />
+              <div className="h-3 w-1/3 rounded bg-line-soft" />
+              <div className="h-3 w-1/2 rounded bg-line-soft" />
+            </div>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+            {Array.from({ length: 4 }, (_, j) => (
+              <div key={j} className="h-16 rounded-xl bg-bg-alt" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }

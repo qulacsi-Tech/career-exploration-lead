@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Clock, Newspaper } from "lucide-react";
 import type { Article } from "@/lib/api";
 import { articleImage } from "@/lib/article-images";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet } from "@/lib/media";
 import { articleKey } from "@/lib/entity-url";
 
 /**
@@ -33,7 +33,7 @@ export function NewsCard({ article, lead = false }: { article: Article; lead?: b
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={mediaUrl(image)}
+              src={mediaImage(image, 640)} srcSet={mediaSrcSet(image, 640)} sizes="(max-width: 768px) 100vw, 40vw"
               alt=""
               loading="lazy"
               className="h-full w-full object-cover transition duration-500 hover:scale-105"

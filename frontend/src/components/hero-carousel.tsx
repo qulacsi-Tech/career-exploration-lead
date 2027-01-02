@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { HeroItem } from "@/lib/api";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet, mediaUrl } from "@/lib/media";
 import { HeroBackdrop } from "@/app/(site)/hero-backdrop";
 
 /*
@@ -67,7 +67,7 @@ export function HeroCarousel({ items, children }: { items: HeroItem[]; children:
               // The picture comes from the API's own uploads, so it is a plain img rather than next/image.
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={mediaUrl(item.image)}
+                src={mediaImage(item.image, 1920)} srcSet={mediaSrcSet(item.image, 1920)} sizes="100vw"
                 alt={i === current ? item.imageAlt : ""}
                 loading={i === 0 ? "eager" : "lazy"}
                 fetchPriority={i === 0 ? "high" : "auto"}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { College } from "@/lib/api";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet } from "@/lib/media";
 import { GraduationCap, Tag } from "lucide-react";
 import { collegeKey } from "@/lib/entity-url";
 
@@ -37,7 +37,7 @@ export function TopCollegeCard({ college, buttonLabel }: { college: College; but
           // Uploaded in the admin: served by the API, so a plain img rather than next/image.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={mediaUrl(photo)}
+            src={mediaImage(photo, 640)} srcSet={mediaSrcSet(photo, 640)} sizes="(max-width: 768px) 100vw, 33vw"
             alt={`${college.name} campus photo`}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 group-focus-within:scale-105"
           />

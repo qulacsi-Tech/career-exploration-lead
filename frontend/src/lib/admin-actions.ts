@@ -4,6 +4,7 @@ import { listingEntities } from "@/lib/listing-resolve";
 import { segmentWords } from "@/lib/listing-url";
 import { applyMenuConfig, EMPTY_NAV, getCollegesMenu, getMenuSource } from "@/components/colleges-menu-data";
 import { generatedFaqs } from "@/lib/college-insights";
+import { collegeKey } from "@/lib/entity-url";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -65,6 +66,7 @@ import {
   adminRankHolder,
   type PriorityRow,
   getColleges,
+  type College,
   type CollegeParams,
   adminPreviewCollection,
   type CollectionPreview,
@@ -1760,6 +1762,37 @@ export async function loadListingSlots(page: SlotPage, scope?: string) {
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) redirect("/login");
     if (err instanceof ApiError) return { error: err.message };
     return { error: "Could not load the banners and ads. Try again." };
+  }
+}
+
+/** A college the promotional poster can list: what its row shows, and a suggested line from its approvals and best ranking. */
+export type PromoCollege = { slug: string; key: string; name: string; city: string; logo: string; line: string };
+
+/** Every published college, for the promotional poster's picker (searched in the dialog, so read once). */
+export async function loadPromoColleges(): Promise<{ colleges: PromoCollege[] } | { error: string }> {
+  await requireAdminToken();
+  try {
+    const all: College[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const { data, meta } = await getColleges({ page, limit: 100, sort: "name" });
+      all.push(...data);
+      if (page >= meta.pages) break;
+    }
+    const colleges = all.map((c) => {
+      const best = [...(c.allRankings ?? [])].sort((a, b) => a.rank - b.rank)[0];
+      const line = [
+        c.approvals.slice(0, 2).join(", "),
+        best ? `Ranked #${best.rank} in ${best.name}` : "",
+        c.admissionsOpen ? "Admissions open" : "",
+      ]
+        .filter(Boolean)
+        .join(" | ");
+      return { slug: c.slug, key: collegeKey(c), name: c.name, city: c.city, logo: c.logo || "", line: line.slice(0, 240) };
+    });
+    return { colleges: colleges.sort((a, b) => a.name.localeCompare(b.name)) };
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) redirect("/login");
+    return { error: "Could not load the colleges. Try again." };
   }
 }
 

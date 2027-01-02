@@ -13,6 +13,8 @@ import { getArticles, getHomeData, getListingSlots, type Article } from "@/lib/a
 import { FeaturedStories } from "@/components/colleges/featured-stories";
 import { ListingSlotView } from "@/components/colleges/listing-slot";
 import { inlineSlots, sidebarSlots, slotsAfter, slotsAt, withSidebarSlots } from "@/lib/slot-layout";
+import { floatingSlot } from "@/lib/slot-layout";
+import { FloatingPromo } from "@/components/colleges/floating-promo";
 import { ActionButton } from "@/components/college/college-actions";
 import { articleKey } from "@/lib/entity-url";
 
@@ -104,8 +106,11 @@ export default async function ArticlesIndexPage({
   // The stories the team has highlighted (pinned for the homepage news), shown as a banner above "Latest stories".
   const featured = (await getHomeData().catch(() => null))?.articles.slice(0, 3) ?? [];
 
+  const floating = floatingSlot(slots);
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {floating && <FloatingPromo key={floating.id} slot={floating} />}
       {/* The same bar as on a story's own page: the trail, bolder than elsewhere, and the share buttons. */}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-line bg-gradient-to-r from-brand-soft via-bg-alt to-surface px-5 py-3.5 shadow-sm">
         <Breadcrumbs

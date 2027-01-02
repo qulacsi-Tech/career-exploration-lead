@@ -10,6 +10,9 @@ export const inlineSlots = (slots: ListingSlot[]) => slots.filter((s) => s.enabl
 /** The enabled items for the right-hand column. */
 export const sidebarSlots = (slots: ListingSlot[]) => slots.filter((s) => s.enabled && s.placement === "sidebar");
 
+/** The poster that floats over the page: the first enabled promotional item set to float that has rows. */
+export const floatingSlot = (slots: ListingSlot[]) => slots.find((s) => s.enabled && s.placement === "floating" && s.type === "promo" && (s.items ?? []).length > 0);
+
 /** The enabled items at one position: "top" and "bottom" of the list, or the "left" column. */
 export const slotsAt = (slots: ListingSlot[], placement: "top" | "bottom" | "left") => slots.filter((s) => s.enabled && s.placement === placement);
 

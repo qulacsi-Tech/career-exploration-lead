@@ -14,6 +14,8 @@ import { FeaturedStories } from "@/components/colleges/featured-stories";
 import { getArticle, getArticleSlugs, getArticles, getCollege, getHomeData, getListingSlots } from "@/lib/api";
 import { ListingSlotView } from "@/components/colleges/listing-slot";
 import { sidebarSlots, slotsAt, slotsForStory, withSidebarSlots } from "@/lib/slot-layout";
+import { floatingSlot } from "@/lib/slot-layout";
+import { FloatingPromo } from "@/components/colleges/floating-promo";
 import { articleImage } from "@/lib/article-images";
 import { mediaUrl } from "@/lib/media";
 import { ActionButton } from "@/components/college/college-actions";
@@ -104,8 +106,11 @@ export default async function ArticlePage({
   // The story page's own picture when one is set; otherwise the card picture.
   const picture = article.detailImage || articleImage(article.slug, article.image);
 
+  const floating = floatingSlot(slots);
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {floating && <FloatingPromo key={floating.id} slot={floating} />}
       {/* One tinted bar from edge to edge: the trail on the left, bolder than elsewhere, and the share
           buttons at the right-hand end, so the row reads as filled and not as a few items in white space. */}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-line bg-gradient-to-r from-brand-soft via-bg-alt to-surface px-5 py-3.5 shadow-sm">

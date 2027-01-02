@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdmissionsOpenBadge } from "@/components/college/admissions-badge";
 import Image from "next/image";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet, mediaUrl } from "@/lib/media";
 import Link from "next/link";
 import { ActionButton, useCollegeActions } from "@/components/college/college-actions";
 import { loadSavedSlugs, setCollegeSaved } from "@/lib/saved-actions";
@@ -229,7 +229,7 @@ export function CollegeMasthead({
             {photo.startsWith("/api/") ? (
               // Uploaded in the admin: served by the API, so a plain img rather than next/image.
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={mediaUrl(photo)} alt={`${name} campus`} className="absolute inset-0 h-full w-full object-cover" />
+              <img src={mediaImage(photo, 1200)} srcSet={mediaSrcSet(photo, 1200)} sizes="(max-width: 1280px) 100vw, 1280px" alt={`${name} campus`} className="absolute inset-0 h-full w-full object-cover" />
             ) : (
               <Image
                 src={photo}
@@ -261,7 +261,7 @@ export function CollegeMasthead({
               <span className="relative block h-full w-full overflow-hidden rounded-xl">
                 {/* Plain img: an uploaded logo is served by the API's origin (/api/uploads/...), which the image optimiser is not set up to fetch. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={mediaUrl(logo)} alt={`${name} logo`} className="absolute inset-0 h-full w-full object-contain" />
+                <img src={mediaImage(logo, 128)} srcSet={mediaSrcSet(logo, 128)} sizes="128px" alt={`${name} logo`} className="absolute inset-0 h-full w-full object-contain" />
               </span>
             ) : (
               <span className="flex h-full w-full items-center justify-center rounded-xl bg-brand-soft font-display text-base font-extrabold tracking-tight text-brand-ink sm:text-lg">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { articleImage } from "@/lib/article-images";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet, mediaUrl } from "@/lib/media";
 import type { Article } from "@/lib/api";
 import { articleKey } from "@/lib/entity-url";
 
@@ -24,7 +24,7 @@ export function FeaturedStories({ stories }: { stories: Article[] }) {
         {picture && (
           // Plain img: an uploaded picture comes from the API's origin, and its height is not known.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={mediaUrl(picture)} alt="" className="aspect-[16/9] w-full object-cover opacity-90 transition group-hover:opacity-100" />
+          <img src={mediaImage(picture, 640)} srcSet={mediaSrcSet(picture, 640)} sizes="(max-width: 768px) 100vw, 33vw" alt="" className="aspect-[16/9] w-full object-cover opacity-90 transition group-hover:opacity-100" />
         )}
         <span className="block px-5 pt-3 font-display text-lg font-bold leading-snug group-hover:underline">{lead.title}</span>
         <span className="mt-1 line-clamp-2 block px-5 text-sm text-white/80">{lead.excerpt}</span>

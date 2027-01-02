@@ -73,7 +73,7 @@ export function GalleryViewer({ photos, videos }: { photos: CollegeGalleryItem[]
                       alt={image.alt}
                       fill
                       // An uploaded photo is served by the API on another origin, which the optimizer is not set up for.
-                      unoptimized={mediaUrl(image.src).startsWith("http")}
+                      unoptimized={mediaUrl(image.src).startsWith("http") && !image.src.startsWith("/api/uploads/")}
                       sizes={i === 0 ? "(max-width: 640px) 100vw, 66vw" : "(max-width: 640px) 100vw, 33vw"}
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />

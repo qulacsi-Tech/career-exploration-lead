@@ -7,6 +7,7 @@
  * and build-time failures that occur when Server Components call Route Handlers.)
  */
 
+import { cache } from "react";
 import { entityKey } from "@/lib/entity-url";
 import type { RichTextDoc } from "@/lib/rich-text";
 import type { HomeCopy } from "@/lib/home-copy";
@@ -62,11 +63,56 @@ const BUILDING = process.env.NEXT_PHASE === "phase-production-build";
 const DEFAULT_RETRIES = BUILDING ? 8 : 2;
 const retryDelay = (attempt: number) => (BUILDING ? Math.min(2000 * 2 ** attempt, 15000) : 600 * (attempt + 1));
 
-async function apiFetch<T>(path: string, retries = DEFAULT_RETRIES, tags?: string[]): Promise<T> {
+/**
+ * One read of a public address per page render. The header menu, the footer, the page's title and description, the
+ * redirect check and the page itself each ask for the same few things (the menu, the facets, the ranking lists, the
+ * site chrome...), and a render of the colleges list made 66 requests, most of them repeats. React's `cache` keeps the
+ * first answer for the rest of the render; the next visit reads again (through the data cache below).
+ */
+const fetchOnce = cache((path: string, retries: number, tagKey: string): Promise<unknown> =>
+  apiFetchFresh(path, retries, tagKey ? tagKey.split(",") : undefined),
+);
+const listOnce = cache((path: string, retries: number): Promise<{ data: unknown[]; meta: PaginationMeta }> => apiListFetchFresh(path, retries));
+
+function apiFetch<T>(path: string, retries = DEFAULT_RETRIES, tags?: string[]): Promise<T> {
+  return fetchOnce(path, retries, tags?.join(",") ?? "") as Promise<T>;
+}
+
+async function apiListFetch<T>(path: string, retries = DEFAULT_RETRIES): Promise<{ data: T[]; meta: PaginationMeta }> {
+  return listOnce(path, retries) as Promise<{ data: T[]; meta: PaginationMeta }>;
+}
+
+/**
+ * At most MAX_IN_FLIGHT backend requests at once per server process; the rest wait their turn.
+ * A build renders many pages in parallel, and each page asks the API several things: without a
+ * cap that opened hundreds of sockets together, and a Windows dev backend (uvicorn --reload)
+ * dies past 512 ("too many file descriptors in select()"). A slot is held until the reply is read.
+ */
+const MAX_IN_FLIGHT = 24;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+
+async function getJson(url: string, init: RequestInit): Promise<{ ok: boolean; status: number; body: unknown }> {
+  if (inFlight >= MAX_IN_FLIGHT) await new Promise<void>((go) => waiting.push(go));
+  inFlight++;
+  try {
+    const res = await fetch(url, init);
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      return { ok: false, status: res.status, body: null };
+    }
+    return { ok: true, status: res.status, body: await res.json() };
+  } finally {
+    inFlight--;
+    waiting.shift()?.();
+  }
+}
+
+async function apiFetchFresh<T>(path: string, retries = DEFAULT_RETRIES, tags?: string[]): Promise<T> {
   const url = `${API_BASE}${path}`;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(url, { next: { revalidate: PUBLIC_REVALIDATE_SECONDS, ...(tags ? { tags } : {}) } });
+      const res = await getJson(url, { next: { revalidate: PUBLIC_REVALIDATE_SECONDS, ...(tags ? { tags } : {}) } });
       if (!res.ok) {
         if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < retries) {
           await new Promise((r) => setTimeout(r, retryDelay(attempt)));
@@ -74,7 +120,7 @@ async function apiFetch<T>(path: string, retries = DEFAULT_RETRIES, tags?: strin
         }
         throw new ApiError(res.status, `API ${res.status} on ${url}`);
       }
-      const json = (await res.json()) as ApiResponse<T>;
+      const json = res.body as ApiResponse<T>;
       return json.data;
     } catch (err) {
       if (attempt < retries && !(err instanceof ApiError && err.status === 404)) {
@@ -87,14 +133,14 @@ async function apiFetch<T>(path: string, retries = DEFAULT_RETRIES, tags?: strin
   throw new ApiError(500, `API failed on ${url}`);
 }
 
-async function apiListFetch<T>(
+async function apiListFetchFresh<T>(
   path: string,
   retries = DEFAULT_RETRIES
 ): Promise<{ data: T[]; meta: PaginationMeta }> {
   const url = `${API_BASE}${path}`;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(url, { next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
+      const res = await getJson(url, { next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
       if (!res.ok) {
         if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < retries) {
           await new Promise((r) => setTimeout(r, retryDelay(attempt)));
@@ -102,7 +148,7 @@ async function apiListFetch<T>(
         }
         throw new ApiError(res.status, `API ${res.status} on ${url}`);
       }
-      const json = (await res.json()) as ApiListResponse<T>;
+      const json = res.body as ApiListResponse<T>;
       return { data: json.data, meta: json.meta };
     } catch (err) {
       if (attempt < retries && !(err instanceof ApiError && err.status === 404)) {
@@ -188,6 +234,8 @@ export type College = {
   /** The number at the start of its address: /college/<publicId>-<slug>. */
   publicId?: number;
   name: string;
+  /** Its own short name (BIMS Bengaluru) where an admin saved one. */
+  shortName?: string;
   /** The default priority set in the admin: 1 is shown first. Absent: after those that have one, by NIRF rank. */
   priority?: number | null;
   /** Its NIRF rank, apart from `ranking` (which a ranking-list page swaps for the list's own rank). */
@@ -3172,8 +3220,11 @@ export async function adminListingHeaderScopes(token: string, page: ListingPage)
 
 export type SlotType = "banner" | "filter" | "ad" | "promo";
 
-/** One card of a promotional row: an optional picture and tag, a title, a line of text and a button link. */
-export type PromoItem = { id: string; tag: string; title: string; text: string; image: string; buttonLabel: string; href: string };
+/**
+ * One row of a promotional poster: a logo or picture, a title, a short line and a button link. Picked from the colleges
+ * list, `college` is its slug and the name, logo and link (its page with Apply open) come from it; empty: written by hand.
+ */
+export type PromoItem = { id: string; college?: string; tag: string; title: string; text: string; image: string; buttonLabel: string; href: string };
 export type SlotPreset = "brand" | "amber" | "emerald" | "ocean" | "plum" | "night" | "cream";
 export type SlotIcon = "compare" | "handshake" | "target" | "sparkles" | "graduation" | "none";
 export type SlotGroup = "location" | "ranking" | "course" | "specialisation" | "credential" | "level" | "mode" | "fees" | "ownership" | "exam" | "approval";
@@ -3182,7 +3233,7 @@ export type SlotGroup = "location" | "ranking" | "course" | "specialisation" | "
 export type SlotPage = "colleges" | "articles" | "article";
 
 /** Where an item sits: between the listed items, above or below them all, in the left column (news list) or in the right-hand column. */
-export type SlotPlacement = "inline" | "top" | "bottom" | "left" | "sidebar";
+export type SlotPlacement = "inline" | "top" | "bottom" | "left" | "sidebar" | "floating";
 
 /** One item between the listed ones. Shown after `after` of them, and again every `every` more (0: once). In the sidebar, `after` counts the column's own blocks. */
 export type ListingSlot = {

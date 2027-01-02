@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { College } from "@/lib/api";
 import { Chip } from "@/components/ui/chip";
 import { RatingPill } from "@/components/ui/rating";
-import { mediaUrl } from "@/lib/media";
+import { mediaImage, mediaSrcSet, mediaUrl } from "@/lib/media";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { CompareToggle } from "@/components/compare-tray";
 import { collegeKey } from "@/lib/entity-url";
@@ -41,7 +41,7 @@ export function CollegeCard({ college }: { college: College }) {
             // origin, and a card in a long list should load lazily.
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={mediaUrl(college.image)}
+              src={mediaImage(college.image, 96)} srcSet={mediaSrcSet(college.image, 96)} sizes="96px"
               alt={`${college.name} campus`}
               loading="lazy"
               className="h-14 w-20 shrink-0 rounded-xl border border-line object-cover @2xl:h-16 @2xl:w-24"

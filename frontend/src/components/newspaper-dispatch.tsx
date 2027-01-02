@@ -376,8 +376,6 @@ function LeadPage({ lead }: { lead: Article }) {
             src={mediaUrl(lead.image)}
             alt={lead.title}
             fill
-            // An uploaded picture is served by the API on another origin, which the optimizer is not set up for.
-            unoptimized={mediaUrl(lead.image).startsWith("http")}
             sizes="(max-width: 640px) 90vw, 45vw"
             className="object-cover"
           />
