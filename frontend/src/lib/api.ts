@@ -56,11 +56,13 @@ const PUBLIC_REVALIDATE_SECONDS = 60;
 
 /**
  * `next build` prerenders every college and exam page from the live API. A deploy that restarts the
- * backend leaves the API answering 502 for up to a minute, so while building each read waits for it
- * (about a minute and a half in all) instead of failing the build. Requests from a running site keep the short retry.
+ * backend leaves the API answering 502 for a while, so while building a read is tried 5 times, with
+ * waits of 2, 4, 8 and 15 s between tries. Each try gives up after REQUEST_TIMEOUT_MS, so one read takes
+ * at most about 104 s (5 x 15 s + 29 s of waits), inside next.config's staticPageGenerationTimeout.
+ * Requests from a running site keep the short retry.
  */
 const BUILDING = process.env.NEXT_PHASE === "phase-production-build";
-const DEFAULT_RETRIES = BUILDING ? 8 : 2;
+const DEFAULT_RETRIES = BUILDING ? 4 : 2;
 const retryDelay = (attempt: number) => (BUILDING ? Math.min(2000 * 2 ** attempt, 15000) : 600 * (attempt + 1));
 
 /**
@@ -92,20 +94,46 @@ const MAX_IN_FLIGHT = 24;
 let inFlight = 0;
 const waiting: (() => void)[] = [];
 
+/** One try of one read, reply body included. Past this it is aborted and counts as a failed try. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
 async function getJson(url: string, init: RequestInit): Promise<{ ok: boolean; status: number; body: unknown }> {
   if (inFlight >= MAX_IN_FLIGHT) await new Promise<void>((go) => waiting.push(go));
   inFlight++;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The race frees the slot on time even if something below ignores the abort.
+  const timedOut = new Promise<never>((_, fail) => {
+    timer = setTimeout(() => {
+      const err = new Error(`no reply within ${REQUEST_TIMEOUT_MS / 1000}s`);
+      controller.abort(err);
+      fail(err);
+    }, REQUEST_TIMEOUT_MS);
+  });
   try {
-    const res = await fetch(url, init);
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => {});
-      return { ok: false, status: res.status, body: null };
-    }
-    return { ok: true, status: res.status, body: await res.json() };
+    return await Promise.race([readJson(url, { ...init, signal: controller.signal }), timedOut]);
   } finally {
+    clearTimeout(timer);
     inFlight--;
     waiting.shift()?.();
   }
+}
+
+async function readJson(url: string, init: RequestInit): Promise<{ ok: boolean; status: number; body: unknown }> {
+  const res = await fetch(url, init);
+  // The body is read, never cancelled, even for an error. Without a signal Next hands each caller one branch of
+  // a tee()d reply, and cancelling a branch waits until the other is read, which never happens: a 404 then hung
+  // its page for good (the deploy of 39bd0a0 timed out on /compare this way). With the signal Next skips that
+  // per-render copy (its data cache still applies); reading keeps this safe either way.
+  const text = await res.text();
+  return res.ok ? { ok: true, status: res.status, body: JSON.parse(text) } : { ok: false, status: res.status, body: null };
+}
+
+/** While building, says which read is being retried or has failed, so a slow or stuck page can be traced. */
+function logBuildRetry(path: string, problem: unknown, attempt: number, retries: number, final: boolean) {
+  if (!BUILDING) return;
+  const what = typeof problem === "number" ? `HTTP ${problem}` : problem instanceof Error ? problem.message : String(problem);
+  console.warn(`[api] ${path}: ${what} on try ${attempt + 1} of ${retries + 1}${final ? ", giving up" : ", retrying"}`);
 }
 
 async function apiFetchFresh<T>(path: string, retries = DEFAULT_RETRIES, tags?: string[]): Promise<T> {
@@ -115,6 +143,7 @@ async function apiFetchFresh<T>(path: string, retries = DEFAULT_RETRIES, tags?: 
       const res = await getJson(url, { next: { revalidate: PUBLIC_REVALIDATE_SECONDS, ...(tags ? { tags } : {}) } });
       if (!res.ok) {
         if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < retries) {
+          logBuildRetry(path, res.status, attempt, retries, false);
           await new Promise((r) => setTimeout(r, retryDelay(attempt)));
           continue;
         }
@@ -123,10 +152,13 @@ async function apiFetchFresh<T>(path: string, retries = DEFAULT_RETRIES, tags?: 
       const json = res.body as ApiResponse<T>;
       return json.data;
     } catch (err) {
-      if (attempt < retries && !(err instanceof ApiError && err.status === 404)) {
+      const missing = err instanceof ApiError && err.status === 404;
+      if (attempt < retries && !missing) {
+        logBuildRetry(path, err, attempt, retries, false);
         await new Promise((r) => setTimeout(r, retryDelay(attempt)));
         continue;
       }
+      if (!missing) logBuildRetry(path, err, attempt, retries, true);
       throw err;
     }
   }
@@ -143,6 +175,7 @@ async function apiListFetchFresh<T>(
       const res = await getJson(url, { next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
       if (!res.ok) {
         if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < retries) {
+          logBuildRetry(path, res.status, attempt, retries, false);
           await new Promise((r) => setTimeout(r, retryDelay(attempt)));
           continue;
         }
@@ -151,10 +184,13 @@ async function apiListFetchFresh<T>(
       const json = res.body as ApiListResponse<T>;
       return { data: json.data, meta: json.meta };
     } catch (err) {
-      if (attempt < retries && !(err instanceof ApiError && err.status === 404)) {
+      const missing = err instanceof ApiError && err.status === 404;
+      if (attempt < retries && !missing) {
+        logBuildRetry(path, err, attempt, retries, false);
         await new Promise((r) => setTimeout(r, retryDelay(attempt)));
         continue;
       }
+      if (!missing) logBuildRetry(path, err, attempt, retries, true);
       throw err;
     }
   }

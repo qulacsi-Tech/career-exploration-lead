@@ -7,7 +7,7 @@ import { ComparisonBoard } from "@/components/comparison-board";
 import { CollegeCard } from "@/components/college-card";
 import { getColleges } from "@/lib/api";
 import { curatedComparisons, compareUrl } from "@/lib/comparison-data";
-import { resolveComparison, similarColleges } from "@/lib/comparison-resolve";
+import { publishedComparisons, resolveComparison, similarColleges } from "@/lib/comparison-resolve";
 import { collegeKey } from "@/lib/entity-url";
 
 /**
@@ -17,12 +17,22 @@ import { collegeKey } from "@/lib/entity-url";
  * searches are the highest-intent traffic this site can attract and a modal
  * captures none of it. See lib/comparison-data for the reasoning.
  *
- * Only the curated comparisons are prerendered. Ad-hoc ones — a visitor
+ * Only the curated comparisons are prerendered, and only those whose colleges exist. Ad-hoc ones — a visitor
  * comparing two colleges from a listing — render on demand: there are
  * n-choose-2 of them, which is not a set worth building at deploy time.
  */
-export function generateStaticParams() {
-  return curatedComparisons.map((c) => ({ slug: c.slug }));
+export async function generateStaticParams() {
+  // Only the curated pairs whose colleges are all in the API: the others would build as a 404. They are still
+  // tried on request, so a pair whose colleges are added later works without a new build.
+  const published = await publishedComparisons().catch((err) => {
+    console.warn(`[compare] could not check the curated comparisons, none prerendered: ${err}`);
+    return [];
+  });
+  const skipped = curatedComparisons.filter((c) => !published.some((p) => p.comparison.slug === c.slug));
+  if (skipped.length > 0) {
+    console.warn(`[compare] not prerendered, a college is missing from the API: ${skipped.map((c) => `${c.slug} (${c.collegeSlugs.join(", ")})`).join("; ")}`);
+  }
+  return published.map(({ comparison }) => ({ slug: comparison.slug }));
 }
 
 async function pageMetadata({
